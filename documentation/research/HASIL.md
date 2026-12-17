@@ -41,4 +41,4 @@ Ukur ulang seluruh kriteria setelah tiap perubahan, dengan seed tambahan (11-20)
 
 ## Belum dikerjakan
 Analisis sensitivitas OFAT diperluas; uji statistik; penilaian kualitatif oleh manusia; evaluasi 500/1000 NPC;
-rujukan untuk topik yang ditandai "Belum dicakup"; `hsl-eval` belum dibangun/diuji di Windows.
+rujukan untuk topik yang ditandai "Belum dicakup"; `hsl-eval` belum pernah dijalankan di Windows (build CI Windows cabang ini lulus, run 50036812597).
