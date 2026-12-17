@@ -30,11 +30,20 @@ if (-not $exe) { throw 'hsl-desktop.exe tidak terpasang' }
 Write-Host "terpasang: $($exe.FullName)"
 
 Write-Host '== aplikasi (WebView2)'
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+# WebView2 150+ mengabaikan variabel lingkungan pada proses ber-hak admin (seperti runner CI),
+# jadi porta debug dibuka lewat kebijakan mesin, hanya selama uji ini.
+$policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+New-Item $policy -Force | Out-Null
+New-ItemProperty $policy -Name 'hsl-desktop.exe' -Value '--remote-debugging-port=9222' -PropertyType String -Force | Out-Null
 $app = Start-Process $exe.FullName -PassThru
 try {
     node tools/app_smoke.js
-    if ($LASTEXITCODE -ne 0) { throw 'uji GUI aplikasi gagal' }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "aplikasi masih hidup: $(-not $app.HasExited)"
+        Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
+        throw 'uji GUI aplikasi gagal'
+    }
 } finally {
     Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+    Remove-ItemProperty $policy -Name 'hsl-desktop.exe' -ErrorAction SilentlyContinue
 }
