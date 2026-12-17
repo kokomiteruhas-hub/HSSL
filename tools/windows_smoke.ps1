@@ -16,7 +16,8 @@ try {
     if ($ui.Content -notmatch 'Human Society Simulator Lab') { throw 'UI tidak tersaji' }
 } finally {
     Get-Process hsl-server -ErrorAction SilentlyContinue | Stop-Process -Force
-    if (-not $bat.HasExited) { Stop-Process -Id $bat.Id -Force }
+    # cmd bisa sudah keluar sendiri begitu server dimatikan
+    Stop-Process -Id $bat.Id -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host '== installer'
@@ -35,5 +36,5 @@ try {
     node tools/app_smoke.js
     if ($LASTEXITCODE -ne 0) { throw 'uji GUI aplikasi gagal' }
 } finally {
-    if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
+    Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 }
