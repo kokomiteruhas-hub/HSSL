@@ -12,8 +12,6 @@ hsl-sim = { path = "../core/simulation" }
 hsl-persistence = { path = "../persistence" }
 hsl-npc = { path = "../core/npc_engine" }
 hsl-social = { path = "../modules/social_media_system" }
-
-[dev-dependencies]
 hsl-love = { path = "../core/love_engine" }
 hsl-moral = { path = "../core/moral_engine" }
 hsl-events = { path = "../core/random_event_engine" }
