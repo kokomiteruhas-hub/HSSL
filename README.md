@@ -6,7 +6,7 @@ NPC, Love, Moral, dan Random Event. Tanpa LLM, tanpa layanan AI, tanpa jaringan,
 **Baca dulu [documentation/STATUS.md](documentation/STATUS.md)**: apa yang sudah diuji dan apa yang belum.
 
 ## Menjalankan
-Windows (belum diuji di Windows): pasang Rust dari https://rustup.rs lalu klik `run-windows.bat`.
+Windows (build dan installer diuji di CI): pasang Rust dari https://rustup.rs lalu klik `run-windows.bat`.
 
 Linux/macOS:
 
@@ -29,4 +29,4 @@ GUI sudah terkompilasi di `desktop/ui/dist`. Bila mengubah `src/app.ts`: `cd des
     desktop/     ui (HTML/CSS/TS), src-tauri
     schemas/  examples/  tools/  documentation/
 
-Dokumen: [Arsitektur](documentation/ARCHITECTURE.md) · [API](documentation/API.md) · [Integrasi](documentation/INTEGRATION.md)
+Dokumen: [Changelog](CHANGELOG.md) · [Status](documentation/STATUS.md) · [Arsitektur](documentation/ARCHITECTURE.md) · [API](documentation/API.md) · [Integrasi](documentation/INTEGRATION.md) · [Model](documentation/MODEL.md) · [Pengembangan](documentation/PENGEMBANGAN.md) · [Rencana](documentation/ROADMAP.md) · [Riset](documentation/research/README.md)

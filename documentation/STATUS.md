@@ -1,6 +1,7 @@
-# Status prototipe 0.1
+# Status prototipe 0.1 (diperbarui 2026-12-18)
 
-Diverifikasi di Linux x86_64 (Ubuntu 24.04, 2 CPU, Rust 1.97). **Tidak ada yang diverifikasi di Windows.**
+Diverifikasi di Linux x86_64 (Ubuntu 24.04, 2 CPU, Rust 1.97). Windows diverifikasi lewat GitHub Actions: tes, DLL, C ABI MSVC, installer, dan GUI WebView2. Belum diuji di PC pengguna.
+Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setelah perubahan perilaku.
 
 ## Selesai dan teruji
 | Bagian | Bukti |
@@ -18,7 +19,7 @@ Diverifikasi di Linux x86_64 (Ubuntu 24.04, 2 CPU, Rust 1.97). **Tidak ada yang 
 | Contoh host C dan C++ | dikompilasi dan dijalankan |
 | Skema JSON | data 100 NPC tervalidasi |
 
-Total 18 tes lolos.
+Total 22 tes lolos.
 
 | Populasi, 30 hari | Waktu | Jam-simulasi/detik | Memori puncak | Simpanan |
 |---|---|---|---|---|
@@ -27,10 +28,8 @@ Total 18 tes lolos.
 | 500 | 32 dtk | ~23 | 467 MB | 37 MB |
 
 ## Ditulis, BELUM diverifikasi
-- Aplikasi Tauri (`desktop/src-tauri`): belum pernah dikompilasi. Perlu unduhan crate Tauri dan Windows.
-- Workflow `.github/workflows/windows.yml`: belum pernah dijalankan. Belum ada .exe, .dll, atau installer.
-- `run-windows.bat`: belum dijalankan.
 - Adapter Unity, Godot .NET, Unreal.
+- DLL memerlukan VCRUNTIME140.dll pada komputer tujuan.
 
 ## Belum ada
 - GDExtension untuk GDScript.
@@ -52,7 +51,4 @@ Total 18 tes lolos.
 - Kecepatan otomatis maksimum yang tercapai bergantung populasi (lihat tabel).
 
 ## Rencana berikutnya
-1. Bangun di Windows lewat workflow, perbaiki yang gagal, hasilkan installer dan DLL.
-2. Uji adapter di Unity lalu Godot.
-3. Siklus hidup (kelahiran, penuaan) dan institusi sosial-politik.
-4. Indeks ikatan dan pengetahuan agar 500+ NPC lebih cepat.
+Lihat [ROADMAP.md](ROADMAP.md). Hasil evaluasi perilaku: [research/HASIL.md](research/HASIL.md).

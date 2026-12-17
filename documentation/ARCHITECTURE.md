@@ -16,7 +16,7 @@
 4. Urutan diacak dari PRNG; tiap NPC menyusun pilihan hanya dari yang ada di dekatnya.
 5. Moral Engine menilai pilihan bermasalah atau peduli; NPC Engine memilih (Utility AI).
 6. Akibat diterapkan: ikatan, memori, pengetahuan, uang, rasa bersalah, pembelajaran.
-7. Tengah malam: konsolidasi/pelupaan memori, peluruhan ikatan, ekonomi, karier, kesehatan.
+7. Tengah malam: konsolidasi/pelupaan memori, peluruhan ikatan, ekonomi (termasuk bagi hasil usaha), karier, kesehatan.
 
 ## Model inti
 - **Utilitas** = kebutuhan (kuadrat kekurangan) + Big Five + emosi + tujuan + pembelajaran + ingatan + hubungan + moral + dasar + derau kecil.

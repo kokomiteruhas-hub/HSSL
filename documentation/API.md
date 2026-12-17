@@ -42,7 +42,7 @@ Host C ABI memajukan waktu sendiri dengan `step`, sehingga game mengendalikan ja
 `Candidate`: action, target, gains{}, traits{}, moods{}, goal, affinity, moral, base (semua wajib).
 
 ### `hsl_love_call` / `hsl_love_free`
-new_bond (from, to, context, tick) · apply (bond, stimulus, intensity, temperament, tick, origin) · decay (bond, days) · describe (bond).
+new_bond (from, to, context, tick) · apply (bond, stimulus, intensity, temperament, tick, origin) · decay (bond, days, temperament opsional) · describe (bond).
 Stimulus: chat, gossip, help_received, help_given, gift_received, comfort_received, flirt_received, flirt_given, date, partnered, married,
 rejected, breakup, argue, insulted, betrayed, rival_seen, apology_received, lost.
 Ikatan dua arah = dua panggilan terpisah.

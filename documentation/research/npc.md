@@ -20,7 +20,7 @@ Belum dicakup: teori motivasi (mis. self-determination), model pengambilan keput
 | Kebutuhan dan laju peluruhan per jam | DESAIN |
 | Retensi memori berbentuk hukum pangkat/hiperbolik | ARAH (Murre & Dros); konstanta DESAIN |
 | Penguatan saat diingat/diulang, konsolidasi ke semantik | DESAIN (belum dicari rujukannya) |
-| Peluruhan sama untuk sedih, marah, takut, stres | Bertentangan dengan urutan Verduyn & Lavrijsen |
+| Sedih pudar paling lambat (sejak 2026-12-18) | ARAH (Verduyn & Lavrijsen); pengali DESAIN |
 | Belajar rata-rata bergerak (asimtotik) | ARAH (Lally); laju .08+.12×keterbukaan DESAIN |
 | Utilitas = jumlah berbobot + noise, argmax | DESAIN |
 | Preferensi & minat | Not implemented. Usul: minat per topik dengan intensitas 0-1 dan 4 fase (TEORI Hidi & Renninger), naik oleh paparan positif, turun tanpa paparan |

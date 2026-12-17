@@ -205,7 +205,10 @@ impl World {
             }
             if dead { self.die(id, day); }
         }
-        for b in self.bonds.values_mut() { b.decay(1.0); }
+        for b in self.bonds.values_mut() {
+            let n = self.npcs.get(&b.from).map_or(0.5, |n| n.mind.personality.neuroticism);
+            b.decay_with(1.0, n);
+        }
         // pasar luar: permintaan lemah/kuat mengurangi atau menambah kas usaha
         for &e in &employers {
             let acct = eco::business(e);
@@ -216,6 +219,16 @@ impl World {
                 let t = self.economy.balance(eco::TREASURY) / 4;
                 let _ = self.economy.transfer(eco::TREASURY, &acct, t);
             }
+        }
+        // bagi hasil: kelebihan kas usaha kembali ke pekerja dan kas negara agar uang berputar
+        let base = self.initial_business_cash / employers.len() as i64;
+        for &e in &employers {
+            let acct = eco::business(e);
+            let share = (self.economy.balance(&acct) - base).max(0) / 5;
+            let staff: Vec<NpcId> = self.careers.jobs.iter().filter(|(_, j)| j.employer == e).map(|(&id, _)| id).collect();
+            let each = share / 2 / staff.len().max(1) as i64;
+            for id in staff { let _ = self.economy.transfer(&acct, &eco::npc(id), each); }
+            let _ = self.economy.transfer(&acct, eco::TREASURY, share / 2);
         }
         let treasury = self.economy.balance(eco::TREASURY);
         let reserve = ids.len() as i64 * 60;

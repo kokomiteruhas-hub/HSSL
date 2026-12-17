@@ -1,4 +1,39 @@
-# Hasil evaluasi (Linux x86_64, `cargo run --release --bin hsl-eval`, ~6 menit)
+# Hasil evaluasi
+
+100 NPC, 30 hari, Linux x86_64 (`hsl-eval`). "Lulus" berarti memenuhi ambang di KRITERIA.md,
+bukan tervalidasi secara ilmiah. Ambang tidak diubah.
+
+## Putaran 2 (2026-12-18), setelah perbaikan
+
+| ID | Kode lama, seed 11-20 | Kode baru, seed 1-10 | Kode baru, seed 11-20 |
+|---|---|---|---|
+| N1 r ekstraversi-sosial | 0,84 GAGAL | 0,87 GAGAL | 0,85 GAGAL |
+| N2 r keramahan-prososial | 0,59 | 0,53 | 0,56 |
+| N3 paruh waktu sedih/marah | 16/16 jam GAGAL | 26/10 jam | 26/10 jam |
+| N4 bentuk pelupaan | GAGAL | GAGAL | GAGAL |
+| N5 pengulangan belajar | 20 | 20 | 20 |
+| L1 persahabatan berbalas | 77% GAGAL | 75% GAGAL | 74% GAGAL |
+| L2 percakapan hingga teman | 15 GAGAL | 50 | 50 |
+| L3 keluarga vs teman | 0,60/0,07 | 0,60/0,07 | 0,60/0,07 |
+| L4 berduka lama | 0% GAGAL | 23,8% | 23,8% |
+| M1 efek pembenaran | lulus | lulus | lulus |
+| M2 r usia-pelanggaran | -0,03 GAGAL | 0,01 GAGAL | 0,01 GAGAL |
+| M3 pernah melanggar (info) | 28% | 7% | 10% |
+| M4 curi, kerja 0,3 vs 0,9 | 0,060/0,037 | 0,023/0,005 | 0,033/0,004 |
+| E1-E4 | lulus (lihat catatan) | lulus | lulus |
+
+Kode baru: **12 lulus, 4 gagal, 1 info** pada kedua kelompok seed. Angka tanpa tanda GAGAL berarti lulus.
+
+Catatan:
+- Ukuran L4 di `hsl-eval` semula memanggil peluruhan netral; kini memakai `decay_with` seperti simulasi.
+  Diukur dengan watak seragam; pada distribusi watak di simulasi porsinya diperkirakan lebih kecil.
+- M4 bergantung seed: dengan kode lama gagal pada seed 1-10 tetapi lulus pada seed 11-20.
+  Kesimpulan putaran 1 tentang pencurian terlalu kuat. Temuan uang menumpuk di usaha diukur terpisah
+  (seed 1: kas usaha 17.006 pada hari 5 menjadi 26.636 pada hari 30).
+- L2 lulus di dekat batas bawah (50, rentang 40-200) dan konstantanya dipilih agar sekitar 50.
+  L4 dan N3 juga disetel menuju kriteria. Itu kesesuaian rancangan, bukan bukti independen.
+
+## Putaran 1 (2026-12-17), kode 0.1.0, seed 1-10
 
 100 NPC, seed 1-10, 30 hari. Bobot engine **tidak diubah**. **9 lulus, 7 gagal, 1 informasi.**
 "Lulus" berarti memenuhi ambang di KRITERIA.md, bukan tervalidasi secara ilmiah.
@@ -28,17 +63,6 @@ Diagnosis terpisah (seed 1-10): semua pencurian kecuali satu terjadi saat pelaku
 Porsi jam miskin hampir sama: 33,6% (kerja 0,3) dan 30,1% (kerja 0,9). Jadi tingkat kerja hampir tidak
 mengubah kemiskinan. Mengapa pencurian justru naik pada kerja 0,9 belum diketahui.
 
-## Rekomendasi (Proposed, belum dikerjakan)
-1. Laju peluruhan per emosi, sedih paling lambat (N3).
-2. Duka: laju pemulihan per individu, sebagian lambat (L4).
-3. Pertemanan mensyaratkan akumulasi jam interaksi (L2); tambah perbedaan persepsi antar pihak (L1).
-4. Perbesar noise/situasi atau perkecil bobot sifat, lalu ukur ulang N1 dan N2.
-5. Telusuri aliran uang (upah, biaya hidup, tunjangan) sebelum mengubah bobot mencuri (M4).
-6. Usia/perkembangan moral dan norma deskriptif (M2).
-7. Preference & Interest System.
-
-Ukur ulang seluruh kriteria setelah tiap perubahan, dengan seed tambahan (11-20) yang tidak dipakai saat menyetel.
-
 ## Belum dikerjakan
-Analisis sensitivitas OFAT diperluas; uji statistik; penilaian kualitatif oleh manusia; evaluasi 500/1000 NPC;
-rujukan untuk topik yang ditandai "Belum dicakup"; `hsl-eval` belum pernah dijalankan di Windows (build CI Windows cabang ini lulus, run 50036812597).
+N1, L1, M2/norma deskriptif, N4 (selisih tipis), Preference & Interest System; sensitivitas OFAT diperluas;
+uji statistik; penilaian kualitatif; 500/1000 NPC; topik bertanda "Belum dicakup"; `hsl-eval` belum dijalankan di Windows.

@@ -83,7 +83,7 @@ fn engine_checks() {
         let mut b = Bond::new(1, 2, "spouse", 0);
         b.apply("lost", 1.0, &t, 0, "init").unwrap();
         let g0 = b.grief;
-        for _ in 0..180 { b.decay(1.0); }
+        for _ in 0..180 { b.decay_with(1.0, t.neuroticism); }
         if b.grief >= 0.3 * g0 { chronic += 1; }
     }
     let share = chronic as f64 / 1000.0;
@@ -99,11 +99,12 @@ fn engine_checks() {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let seeds: u64 = args.iter().position(|a| a == "--seeds").and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(10);
-    println!("| ID | Hasil ({seeds} seed) | Status |\n|---|---|---|");
+    let from: u64 = args.iter().position(|a| a == "--from").and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(1);
+    println!("| ID | Hasil (seed {from}-{}) | Status |\n|---|---|---|", from + seeds - 1);
     engine_checks();
 
     let (mut n1, mut n2, mut m2, mut l1, mut m3, mut e3) = (vec![], vec![], vec![], vec![], vec![], vec![]);
-    for seed in 1..=seeds {
+    for seed in from..from + seeds {
         let (w, t) = observe(Config::standard(seed, 100), 30);
         let p = |id: &u32| &w.npcs[id].mind.personality;
         n1.push(pearson(&t.iter().map(|(id, x)| (p(id).extraversion, x.social / x.hours)).collect::<Vec<_>>()));
@@ -127,7 +128,7 @@ fn main() {
     row("M3", range(&m3), None);
     row("E3", range(&e3), Some(mean(&e3) >= 5.0));
 
-    let theft = |rate: f64| (1..=seeds).map(|s| {
+    let theft = |rate: f64| (from..from + seeds).map(|s| {
         let mut c = Config::standard(s, 100);
         c.employment_rate = rate;
         let (w, _) = observe(c, 30);
@@ -138,7 +139,7 @@ fn main() {
 
     let mut seen: BTreeMap<String, usize> = hsl_events::default_defs().into_iter().map(|d| (d.id, 0)).collect();
     let (mut ok, mut total) = (0, 0);
-    for seed in 1..=seeds {
+    for seed in from..from + seeds {
         let mut w = World::new(Config::standard(seed, 100)).expect("config");
         w.step(90 * 24);
         for e in &w.event_log { total += 1; if !e.cause.conditions.is_empty() { ok += 1; } }
@@ -148,7 +149,7 @@ fn main() {
     let dead: Vec<_> = seen.iter().filter(|(_, &n)| n < 2).collect();
     row("E2", format!("di bawah 2 seed: {dead:?}"), Some(dead.is_empty()));
 
-    let floods = |rain: f64| (1..=seeds).map(|s| {
+    let floods = |rain: f64| (from..from + seeds).map(|s| {
         let mut c = Config::standard(s, 100);
         c.start_rainfall = rain;
         let mut w = World::new(c).expect("config");

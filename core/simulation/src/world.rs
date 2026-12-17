@@ -206,7 +206,9 @@ impl World {
         let pop = self.npcs.len() as u32;
         let employers = pop / 15 + 1;
         let names = ["Pabrik Tekstil", "Pasar Induk", "Bengkel Jaya", "Koperasi Tani", "Toko Bangunan", "Klinik Sehat", "Sekolah Warga", "Percetakan"];
-        let slots = ((pop as f64 * 0.85 / employers as f64) + 1.0) as u32;
+        // kapasitas lapangan kerja mengikuti tingkat kerja; bawaan 0,75 tetap 0,85 seperti sebelumnya
+        let capacity = (self.config.employment_rate + 0.1).min(1.0);
+        let slots = ((pop as f64 * capacity / employers as f64) + 1.0) as u32;
         for i in 1..=employers {
             let wage = 3 + rng.below(2) as i64;
             self.careers.employers.insert(i, Employer { id: i, name: format!("{} {i}", names[(i as usize - 1) % names.len()]), wage, slots });

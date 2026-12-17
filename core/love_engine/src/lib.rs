@@ -68,15 +68,15 @@ impl Bond {
         let warm = 0.6 + 0.8 * t.agreeableness;
         let hurt = 0.6 + 0.8 * t.neuroticism;
         let deltas: Vec<(&str, f64)> = match stimulus {
-            "chat" => vec![("affection", 0.025 * warm), ("trust", 0.012), ("familiarity", 0.05)],
-            "gossip" => vec![("familiarity", 0.04), ("affection", 0.012 * warm), ("trust", -0.008)],
+            "chat" => vec![("affection", 0.025 * warm), ("trust", 0.012), ("familiarity", 0.012)],
+            "gossip" => vec![("familiarity", 0.01), ("affection", 0.012 * warm), ("trust", -0.008)],
             "help_received" => vec![("trust", 0.07 * warm), ("affection", 0.05 * warm), ("resentment", -0.05)],
             "help_given" => vec![("affection", 0.025 * warm), ("commitment", 0.02)],
             "gift_received" => vec![("affection", 0.06 * warm), ("resentment", -0.04)],
             "comfort_received" => vec![("attachment", 0.07), ("trust", 0.05), ("grief", -0.12), ("affection", 0.04)],
-            "flirt_received" => if self.attraction > 0.25 { vec![("attraction", 0.05), ("affection", 0.04), ("familiarity", 0.03)] } else { vec![("trust", -0.02), ("familiarity", 0.02)] },
+            "flirt_received" => if self.attraction > 0.25 { vec![("attraction", 0.05), ("affection", 0.04), ("familiarity", 0.008)] } else { vec![("trust", -0.02), ("familiarity", 0.02)] },
             "flirt_given" => vec![("attraction", 0.02), ("attachment", 0.02)],
-            "date" => vec![("affection", 0.07), ("attraction", 0.05), ("attachment", 0.06), ("commitment", 0.05), ("familiarity", 0.08), ("jealousy", -0.04)],
+            "date" => vec![("affection", 0.07), ("attraction", 0.05), ("attachment", 0.06), ("commitment", 0.05), ("familiarity", 0.02), ("jealousy", -0.04)],
             "partnered" => vec![("commitment", 0.3), ("attachment", 0.2), ("trust", 0.1)],
             "married" => vec![("commitment", 0.4), ("attachment", 0.2), ("trust", 0.15), ("affection", 0.1)],
             "rejected" => vec![("attraction", -0.12), ("grief", 0.3 * hurt * (0.3 + self.attraction)), ("resentment", 0.06 * hurt)],
@@ -98,7 +98,8 @@ impl Bond {
             *v = clamp01(before + scaled);
             if *v != before { applied.insert(dim.to_string(), *v - before); }
         }
-        if self.context == "acquaintance" && self.affection > 0.4 && self.trust > 0.42 { self.context = "friend".into(); }
+        // familiarity 0,5 kira-kira 50 percakapan penuh: pertemanan butuh waktu bersama
+        if self.context == "acquaintance" && self.affection > 0.4 && self.trust > 0.42 && self.familiarity >= 0.5 { self.context = "friend".into(); }
         if self.context == "friend" && self.affection < 0.15 { self.context = "acquaintance".into(); }
         if !applied.is_empty() {
             self.history.push_back(Change { tick, cause: stimulus.into(), origin: origin.into(), deltas: applied });
@@ -109,13 +110,19 @@ impl Bond {
 
     /// Pudar karena waktu: emosi sesaat mereda; ikatan tanpa kontak melemah (keluarga lebih tahan).
     pub fn decay(&mut self, days: f64) {
+        self.decay_with(days, 0.5);
+    }
+
+    /// Seperti `decay`, dengan neurotisisme pemilik ikatan: duka pulih dengan laju berbeda tiap orang.
+    pub fn decay_with(&mut self, days: f64, neuroticism: f64) {
         let keep = |v: f64, rate: f64| clamp01(v * (1.0 - (rate * days).min(1.0)));
         self.jealousy = keep(self.jealousy, 0.12);
         self.resentment = keep(self.resentment, 0.1);
-        self.grief = keep(self.grief, 0.05);
+        // sebagian kecil orang (neurotisisme tinggi) pulih sangat lambat; besaran keputusan desain
+        self.grief = keep(self.grief, 0.003 + 0.06 * (1.0 - clamp01(neuroticism)).powi(2));
         if self.context != "family" && self.context != "spouse" {
             self.affection = keep(self.affection, 0.012 * (1.0 - self.attachment * 0.7));
-            self.familiarity = keep(self.familiarity, 0.008);
+            self.familiarity = keep(self.familiarity, 0.002);
         }
     }
 }
@@ -131,7 +138,10 @@ pub fn dispatch(req: &Value) -> Result<Value> {
     let mut bond: Bond = req.req("bond")?;
     match op.as_str() {
         "apply" => bond.apply(&req.req::<String>("stimulus")?, req.req("intensity")?, &req.req("temperament")?, req.req("tick")?, &req.req::<String>("origin")?)?,
-        "decay" => bond.decay(req.req("days")?),
+        "decay" => match req.get("temperament") {
+            Some(_) => bond.decay_with(req.req("days")?, req.req::<Temperament>("temperament")?.neuroticism),
+            None => bond.decay(req.req("days")?),
+        },
         "describe" => {}
         other => return Err(format!("op Love Engine tidak dikenal: {other}")),
     }

@@ -227,3 +227,51 @@ fn moral_conflict_changes_the_decision() {
     assert_eq!(pick(&strict), "forage");
     assert_eq!(pick(&loose), "steal");
 }
+
+#[test]
+fn sadness_fades_slower_than_anger_and_fear() {
+    let mut rng = hsl_shared::Rng::new(1);
+    let mut m = hsl_npc::Mind::new(1, &mut rng);
+    for k in ["sadness", "anger", "fear"] { m.emotions.add(k, 1.0); }
+    m.tick(12.0);
+    assert!(m.emotions.sadness > m.emotions.anger && m.emotions.sadness > m.emotions.fear);
+}
+
+#[test]
+fn grief_recovery_differs_between_people() {
+    let after = |neuroticism: f64| {
+        let mut b = hsl_love::Bond::new(1, 2, "spouse", 0);
+        b.grief = 0.8;
+        for _ in 0..180 { b.decay_with(1.0, neuroticism); }
+        b.grief
+    };
+    assert!(after(0.2) < 0.05 && after(0.9) > 0.24);
+}
+
+#[test]
+fn friendship_needs_repeated_contact() {
+    let t = hsl_love::Temperament { extraversion: 0.5, agreeableness: 1.0, neuroticism: 0.5, openness: 0.5 };
+    let mut b = hsl_love::Bond::new(1, 2, "acquaintance", 0);
+    for i in 0..30 { b.apply("chat", 1.0, &t, i, "test").unwrap(); }
+    assert_eq!(b.context, "acquaintance");
+    for i in 30..120 { b.apply("chat", 1.0, &t, i, "test").unwrap(); }
+    assert_eq!(b.context, "friend");
+}
+
+#[test]
+fn money_circulates_and_employment_rate_persists() {
+    let state = |rate: f64| {
+        let mut c = Config::standard(1, 100);
+        c.employment_rate = rate;
+        let mut w = World::new(c).unwrap();
+        w.step(30 * 24);
+        assert_clean(&w);
+        let poor = w.npcs.keys().filter(|id| w.economy.balance(&format!("npc:{id}")) < 32).count();
+        (w.careers.jobs.len(), poor)
+    };
+    let (low_jobs, low_poor) = state(0.3);
+    let (high_jobs, high_poor) = state(0.9);
+    println!("kerja 0,3: {low_jobs} bekerja, {low_poor} miskin; kerja 0,9: {high_jobs} bekerja, {high_poor} miskin");
+    assert!(low_jobs < 60 && high_jobs > 80);
+    assert!(low_poor > high_poor && high_poor < 50);
+}

@@ -17,7 +17,7 @@ Belum dicakup: kecemburuan, penolakan romantis, konflik pasangan, kehilangan kep
 |---|---|
 | 9 dimensi hubungan, arah A→B terpisah | ARAH untuk asimetri (Almaatouq); pilihan dimensi DESAIN |
 | Perubahan per stimulus, pengali watak, hasil berkurang | DESAIN |
-| Ambang friend (afeksi >0,4 dan trust >0,42) | DESAIN, tidak dikaitkan dengan jam interaksi |
+| Ambang friend (afeksi >0,4, trust >0,42, familiarity ≥0,5 ≈ 50 percakapan penuh) | ARAH (Hall); angka DESAIN |
 | Keluarga/pasangan tidak meluruh tanpa kontak | ARAH (Roberts & Dunbar); "tidak meluruh sama sekali" DESAIN |
-| Duka meluruh 5%/hari untuk semua orang | Tidak sesuai variasi lintasan Bonanno |
+| Laju pemulihan duka bergantung neurotisisme | ARAH variasi lintasan (Bonanno); kaitan dengan neurotisisme DESAIN, belum diverifikasi |
 | Kecemburuan, breakup, rejection | DESAIN |

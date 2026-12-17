@@ -112,9 +112,9 @@ impl Mind {
         n.add("safety", 0.01 * hours); // rasa aman pulih sendiri
         // emosi meluruh; neurotisisme memperlambat pemulihan emosi negatif
         let slow = 0.02 + 0.05 * (1.0 - p.neuroticism);
-        for k in ["sadness", "anger", "fear", "stress"] {
-            let v = self.emotions.get(k);
-            self.emotions.add(k, -v * slow * hours.min(1.0 / slow));
+        // sedih paling lama (urutan Verduyn & Lavrijsen 2015); besaran pengali adalah keputusan desain
+        for (k, factor) in [("sadness", 0.6), ("anger", 1.5), ("fear", 1.5), ("stress", 1.0)] {
+            self.emotions.add(k, -self.emotions.get(k) * (slow * factor * hours).min(1.0));
         }
         self.emotions.joy = clamp01(self.emotions.joy + (0.3 - self.emotions.joy) * (0.05 * hours).min(1.0));
         if self.needs.food < 0.2 || self.needs.energy < 0.15 { self.emotions.add("stress", 0.03 * hours); }
