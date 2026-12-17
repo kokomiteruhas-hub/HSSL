@@ -1,0 +1,44 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Respons API v1",
+ "oneOf": [
+  {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "const": true
+    },
+    "result": {},
+    "api_version": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ok",
+    "result",
+    "api_version"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "ok": {
+     "const": false
+    },
+    "error": {
+     "type": "string"
+    },
+    "api_version": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ok",
+    "error",
+    "api_version"
+   ],
+   "additionalProperties": false
+  }
+ ]
+}

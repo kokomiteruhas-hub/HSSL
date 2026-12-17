@@ -1,0 +1,84 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Berkas memori per NPC",
+ "type": "object",
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "npc": {
+   "type": "string",
+   "pattern": "^[0-9]+$"
+  },
+  "memories": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "tick": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "kind": {
+      "type": "string"
+     },
+     "about": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "valence": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+     },
+     "importance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "rehearsals": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "last_access": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "origin": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "id",
+     "tick",
+     "kind",
+     "about",
+     "valence",
+     "importance",
+     "rehearsals",
+     "last_access",
+     "origin"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "schema_version",
+  "npc",
+  "memories"
+ ],
+ "additionalProperties": false
+}

@@ -1,0 +1,229 @@
+//! Bukti perilaku ujung-ke-ujung. Jalankan: cargo test --release --offline
+use hsl_api::Api;
+use hsl_shared::{Json, Value};
+use hsl_sim::{integrity, Config, World};
+use std::collections::BTreeSet;
+
+fn run(seed: u64, npcs: u32, days: u64) -> World {
+    let mut w = World::new(Config::standard(seed, npcs)).unwrap();
+    w.step(days * 24);
+    w
+}
+fn assert_clean(w: &World) {
+    let r = integrity::check(w);
+    assert!(r.ok, "{:?}", &r.issues[..r.issues.len().min(5)]);
+}
+fn tmp(name: &str) -> std::path::PathBuf {
+    let p = std::env::temp_dir().join(format!("hsl-test-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&p);
+    p
+}
+
+#[test]
+fn ten_npcs_thirty_days() {
+    let w = run(7, 10, 30);
+    assert_clean(&w);
+    assert!(w.action_counts["chat"] > 0 && w.action_counts["work"] > 0);
+}
+
+#[test]
+fn hundred_npcs_thirty_days_unattended() {
+    let w = run(7, 100, 30);
+    assert_clean(&w);
+    assert_eq!(w.tick, 720);
+    assert_eq!(w.history.len(), 30);
+    for k in ["chat", "help", "date", "post", "browse", "work", "steal", "argue"] {
+        assert!(w.action_counts.get(k).copied().unwrap_or(0) > 0, "aksi {k} tidak pernah terjadi: {:?}", w.action_counts);
+    }
+}
+
+#[test]
+fn same_seed_same_world_different_seed_differs() {
+    let (a, b, c) = (run(11, 30, 7), run(11, 30, 7), run(12, 30, 7));
+    assert_eq!(a.to_json().to_string(), b.to_json().to_string());
+    assert_ne!(a.to_json().to_string(), c.to_json().to_string());
+}
+
+#[test]
+fn personality_changes_behaviour() {
+    let w = run(5, 100, 21);
+    // bandingkan sepertiga paling ekstrover dengan sepertiga paling introver (posting/obrolan yang dipelajari)
+    let mut ids: Vec<_> = w.npcs.keys().copied().collect();
+    ids.sort_by(|a, b| w.npcs[a].mind.personality.extraversion.total_cmp(&w.npcs[b].mind.personality.extraversion));
+    let social = |set: &[u32]| w.decisions.values().filter(|d| set.contains(&d.npc) && ["chat", "gossip", "post", "flirt"].contains(&d.action.as_str())).count();
+    let (low, high) = (social(&ids[..33]), social(&ids[67..]));
+    assert!(high > low, "ekstrover {high} <= introver {low}");
+}
+
+#[test]
+fn relationships_are_asymmetric_multidimensional_and_evolve() {
+    let w = run(3, 60, 30);
+    let asym = w.bonds.values().filter(|b| w.bonds.get(&format!("{}>{}", b.to, b.from)).is_some_and(|r| (r.warmth() - b.warmth()).abs() > 0.15)).count();
+    assert!(asym > 20, "ikatan asimetris: {asym}");
+    assert!(w.bonds.values().any(|b| b.history.len() >= 5));
+    let types: BTreeSet<_> = w.bonds.values().map(|b| b.love_type()).collect();
+    assert!(types.len() >= 3, "{types:?}");
+}
+
+#[test]
+fn memories_form_fade_and_are_forgotten() {
+    let w = run(3, 40, 30);
+    assert!(w.npcs.values().all(|n| !n.mind.memories.is_empty()));
+    assert!(w.npcs.values().map(|n| n.mind.forgotten_total).sum::<u64>() > 100);
+    assert!(w.npcs.values().any(|n| !n.mind.semantic.is_empty()));
+}
+
+#[test]
+fn knowledge_is_not_omniscient() {
+    let w = run(9, 100, 30);
+    for n in w.npcs.values() {
+        assert!(n.mind.knowledge.len() < w.event_log.len() + w.npcs.len());
+        for f in n.mind.knowledge.values() {
+            if f.source == "told" || f.source == "read" { assert!(f.from.is_some()); }
+        }
+    }
+    assert!(w.npcs.values().any(|n| n.mind.knowledge.values().any(|f| f.source == "told")));
+}
+
+#[test]
+fn events_have_causes_and_chains() {
+    let w = run(7, 100, 90);
+    assert!(w.event_log.iter().all(|e| !e.cause.conditions.is_empty()));
+    assert!(w.event_log.iter().any(|e| e.cause.kind == "chain"));
+    assert_clean(&w);
+}
+
+#[test]
+fn social_media_comes_from_real_activity() {
+    let w = run(7, 100, 14);
+    assert!(!w.platform.posts.is_empty());
+    let trend = w.platform.trending(w.tick, 50);
+    assert!(!trend.is_empty());
+    for t in &trend {
+        let real = w.platform.posts.values().filter(|p| p.topic == t.topic && p.tick + 48 > w.tick).count();
+        assert_eq!(t.posts as usize, real);
+    }
+    assert!(w.platform.posts.values().all(|p| w.platform.accounts.contains_key(&p.author)));
+    assert!(w.npcs.keys().any(|id| !w.platform.accounts.contains_key(id)), "harus ada NPC tanpa akun");
+}
+
+#[test]
+fn death_keeps_world_consistent() {
+    let mut w = World::new(Config::standard(2, 30)).unwrap();
+    w.step(100);
+    let victim = w.families.kin[0].a;
+    let relative = w.families.kin[0].b;
+    w.npcs.get_mut(&victim).unwrap().health = 0.0;
+    w.npcs.get_mut(&victim).unwrap().mind.needs.food = 0.0;
+    w.step(48);
+    assert!(!w.npcs[&victim].alive);
+    assert!(w.npcs[&relative].mind.memories.iter().any(|m| m.kind == "bereavement" && m.about == Some(victim)));
+    assert_clean(&w);
+}
+
+#[test]
+fn integrity_checker_rejects_corruption() {
+    let base = run(4, 20, 5);
+    let codes = |f: &dyn Fn(&mut World)| {
+        let mut w = base.clone();
+        f(&mut w);
+        integrity::check(&w).issues.into_iter().map(|i| i.code).collect::<BTreeSet<_>>()
+    };
+    assert!(codes(&|w| { let mut b = w.bonds.values().next().unwrap().clone(); b.to = 999; w.bonds.insert("1>999".into(), b); }).contains("bond_ref"));
+    assert!(codes(&|w| { w.activities.back_mut().unwrap().source = hsl_sim::Source { kind: "decision".into(), id: 999_999 }; }).contains("activity_source"));
+    assert!(codes(&|w| { w.families.households.values_mut().next().unwrap().members.pop_first(); }).contains("orphan_npc"));
+    assert!(codes(&|w| { w.economy.balances.insert("npc:1".into(), 1_000_000); }).contains("money_conservation"));
+    assert!(codes(&|w| { let a = w.platform.accounts.values_mut().next().unwrap(); a.following.insert(999); }).contains("follow_ref"));
+    let mut bad = base.clone();
+    bad.npcs.get_mut(&1).unwrap().mind.social.insert(999, Default::default());
+    assert!(hsl_persistence::import(hsl_persistence::export(&bad)).is_err());
+}
+
+#[test]
+fn save_load_continue_equals_uninterrupted() {
+    let dir = tmp("save");
+    let mut a = run(21, 30, 5);
+    let first = hsl_persistence::save(&a, &dir).unwrap();
+    assert_eq!(first.written, 31);
+    let again = hsl_persistence::save(&a, &dir).unwrap();
+    assert_eq!((again.written, again.unchanged), (0, 31), "cache tulis");
+    let mut b = hsl_persistence::load(&dir).unwrap();
+    assert_eq!(a, b);
+    a.step(120);
+    b.step(120);
+    assert_eq!(a.to_json().to_string(), b.to_json().to_string());
+    // berkas rusak harus ditolak
+    let f = std::fs::read_dir(&dir).unwrap().flatten().find(|e| e.file_name().to_string_lossy().starts_with("memory-")).unwrap().path();
+    std::fs::write(&f, "{}").unwrap();
+    assert!(hsl_persistence::load(&dir).unwrap_err().contains("checksum"));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn migration_chain_and_future_version() {
+    use hsl_persistence::migrate_with;
+    let old = Value::parse(r#"{"schema_version":0,"nama":"x"}"#).unwrap();
+    let new = migrate_with(old, 1, &[(0, |mut d| { d.set("baru", Value::Bool(true)); Ok(d) })]).unwrap();
+    assert_eq!(new.int_of("schema_version"), Some(1));
+    assert_eq!(new.get("baru"), Some(&Value::Bool(true)));
+    let future = Value::parse(r#"{"schema_version":99}"#).unwrap();
+    assert!(migrate_with(future, 1, &[]).is_err());
+}
+
+#[test]
+fn api_contract() {
+    let mut api = Api::new(tmp("api"));
+    let mut call = |r: &str| Value::parse(&api.call(r)).unwrap();
+    let ok = |v: &Value| v.get("ok") == Some(&Value::Bool(true));
+    assert!(!ok(&call(r#"{"op":"npcs"}"#)), "sebelum create");
+    assert!(ok(&call(r#"{"op":"create","seed":1,"config":{"population":12}}"#)));
+    assert!(ok(&call(r#"{"op":"step","hours":48}"#)));
+    for op in ["dashboard", "npcs", "trending", "events", "activities", "config", "integrity", "names"] { assert!(ok(&call(&format!(r#"{{"op":"{op}"}}"#))), "{op}"); }
+    for op in ["npc", "relationships", "inspector"] { assert!(ok(&call(&format!(r#"{{"op":"{op}","id":1}}"#))), "{op}"); }
+    assert!(!ok(&call(r#"{"op":"npc","id":500}"#)));
+    assert!(!ok(&call(r#"{"op":"create","config":{"populasi":5}}"#)));
+    assert!(!ok(&call(r#"{"op":"save","slot":"../x"}"#)));
+    assert!(!ok(&call("bukan json")));
+    assert!(ok(&call(r#"{"op":"save","slot":"a"}"#)) && ok(&call(r#"{"op":"load","slot":"a"}"#)) && ok(&call(r#"{"op":"reset"}"#)));
+}
+
+/// Setiap engine dipakai sendirian lewat API JSON-nya, tanpa simulator.
+#[test]
+fn engines_work_standalone() {
+    let j = |s: &str| Value::parse(s).unwrap();
+    let mind = hsl_npc::dispatch(&j(r#"{"op":"new_mind","id":1,"seed":5}"#)).unwrap();
+    let out = hsl_npc::dispatch(&Value::obj([("op", "experience".to_string().to_json()), ("mind", mind), ("tick", Value::Int(1)), ("kind", "greet".to_string().to_json()), ("about", Value::Int(2)), ("valence", Value::Num(0.5)), ("intensity", Value::Num(0.4)), ("origin", "game:1".to_string().to_json())])).unwrap();
+    assert!(out.get("mind").is_some());
+    let bond = hsl_love::dispatch(&j(r#"{"op":"new_bond","from":1,"to":2,"context":"acquaintance","tick":0}"#)).unwrap();
+    let t = j(r#"{"extraversion":0.5,"agreeableness":0.9,"neuroticism":0.2,"openness":0.5}"#);
+    let after = hsl_love::dispatch(&Value::obj([("op", "apply".to_string().to_json()), ("bond", bond), ("stimulus", "help_received".to_string().to_json()), ("intensity", Value::Num(1.0)), ("temperament", t), ("tick", Value::Int(1)), ("origin", "game:2".to_string().to_json())])).unwrap();
+    assert!(after.req::<f64>("warmth").unwrap() > 0.1);
+    assert!(hsl_events::dispatch(&j(r#"{"op":"default_defs"}"#)).is_ok());
+    assert!(hsl_moral::dispatch(&j(r#"{"op":"standard_norms"}"#)).is_ok());
+}
+
+/// Kontrafaktual: situasi sama, hanya nilai moral yang berbeda -> keputusan berbeda.
+#[test]
+fn moral_conflict_changes_the_decision() {
+    use hsl_moral::{evaluate, Act, Norms, Situation, Values};
+    use hsl_npc::{decide, Candidate, Mind};
+    use hsl_shared::Rng;
+    let steal = Act { name: "steal".into(), harm: 0.6, deception: 0.6, unfairness: 0.9, ..Default::default() };
+    let s = Situation { need: 0.9, ..Default::default() };
+    let strict = Values { empathy: 0.9, honesty: 0.9, fairness: 0.9, loyalty: 0.9, responsibility: 0.9, principle: 0.9 };
+    let loose = Values { empathy: 0.1, honesty: 0.1, fairness: 0.1, loyalty: 0.1, responsibility: 0.1, principle: 0.1 };
+    let mut mind = Mind::new(1, &mut Rng::new(1));
+    mind.needs.food = 0.05;
+    let pick = |v: &Values| {
+        let verdict = evaluate(v, &steal, &Norms::standard(), &s);
+        assert!(!verdict.conflicts.is_empty());
+        let options = vec![
+            Candidate { action: "steal".into(), gains: [("food".to_string(), 0.6)].into(), moral: verdict.score, ..Default::default() },
+            Candidate { action: "forage".into(), gains: [("food".to_string(), 0.3)].into(), ..Default::default() },
+        ];
+        let d = decide(&mind, 0, &options, &mut Rng::new(3)).unwrap();
+        options[d.chosen].action.clone()
+    };
+    assert_eq!(pick(&strict), "forage");
+    assert_eq!(pick(&loose), "steal");
+}

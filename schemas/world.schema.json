@@ -1,0 +1,187 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Dunia (export/import). Di simpanan per berkas, mind.memories dipindah ke berkas memory",
+ "type": "object",
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "config": {},
+  "tick": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "rng": {
+   "type": "string",
+   "pattern": "^[0-9]+$"
+  },
+  "npcs": {},
+  "bonds": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "to": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "context": {
+      "enum": [
+       "acquaintance",
+       "friend",
+       "family",
+       "partner",
+       "spouse",
+       "ex"
+      ]
+     },
+     "affection": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "trust": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "attraction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "attachment": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "commitment": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "jealousy": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "resentment": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "grief": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "familiarity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "since": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "history": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "tick": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "cause": {
+         "type": "string"
+        },
+        "origin": {
+         "type": "string",
+         "minLength": 1
+        },
+        "deltas": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "number"
+         }
+        }
+       },
+       "required": [
+        "tick",
+        "cause",
+        "origin",
+        "deltas"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "from",
+     "to",
+     "context",
+     "affection",
+     "trust",
+     "attraction",
+     "attachment",
+     "commitment",
+     "jealousy",
+     "resentment",
+     "grief",
+     "familiarity",
+     "since",
+     "history"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "families": {},
+  "platform": {},
+  "economy": {},
+  "careers": {},
+  "groups": {},
+  "event_state": {},
+  "event_log": {},
+  "activities": {},
+  "decisions": {},
+  "traces": {},
+  "history": {},
+  "weather": {},
+  "next_activity": {},
+  "next_decision": {},
+  "interactions_today": {},
+  "initial_business_cash": {},
+  "action_counts": {}
+ },
+ "required": [
+  "schema_version",
+  "config",
+  "tick",
+  "rng",
+  "npcs",
+  "bonds",
+  "families",
+  "platform",
+  "economy",
+  "careers",
+  "groups",
+  "event_state",
+  "event_log",
+  "activities",
+  "decisions",
+  "traces",
+  "history",
+  "weather",
+  "next_activity",
+  "next_decision",
+  "interactions_today",
+  "initial_business_cash",
+  "action_counts"
+ ],
+ "additionalProperties": false
+}

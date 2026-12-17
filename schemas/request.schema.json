@@ -1,0 +1,38 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Permintaan API v1",
+ "type": "object",
+ "properties": {
+  "op": {
+   "enum": [
+    "status",
+    "create",
+    "reset",
+    "step",
+    "run",
+    "pause",
+    "save",
+    "load",
+    "export",
+    "import",
+    "integrity",
+    "default_config",
+    "config",
+    "names",
+    "dashboard",
+    "npcs",
+    "npc",
+    "relationships",
+    "feed",
+    "trending",
+    "events",
+    "activities",
+    "inspector"
+   ]
+  }
+ },
+ "required": [
+  "op"
+ ],
+ "additionalProperties": true
+}

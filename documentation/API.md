@@ -1,0 +1,61 @@
+# Kontrak API v1.0
+
+Permintaan: `{"op": "...", ...}`. Respons: `{"ok":true,"result":…,"api_version":"1.0"}` atau `{"ok":false,"error":"…","api_version":"1.0"}`.
+Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utama ada di `schemas/`.
+
+## Simulasi penuh: `hsl_create` / `hsl_call` / `hsl_free_string` / `hsl_destroy`
+(juga `POST /api` pada hsl-server dan perintah Tauri `hsl_call`)
+
+| op | argumen | hasil |
+|---|---|---|
+| status | | loaded, running, speed, tick, day, hour, population, seed |
+| create | seed?, config? (boleh sebagian; field tak dikenal ditolak) | status |
+| reset | | status (dunia baru dari konfigurasi yang sama) |
+| step | hours (maks 8784) | status |
+| run / pause | speed? 1–240 jam/detik | status |
+| save / load | slot `[A-Za-z0-9_-]{1,40}` | statistik tulis / status |
+| export / import | – / world | dokumen dunia / status |
+| integrity | | ok, checked, issues[] |
+| config / default_config | | Config |
+| dashboard, npcs, names | | ringkasan |
+| npc, relationships, inspector | id | rincian NPC |
+| feed | viewer (id atau null), limit? | posting |
+| trending, events, activities | limit? (1–1000) | daftar |
+
+`run` hanya menandai keadaan. Jam bergerak bila host memanggil `Api::advance` (hsl-server dan Tauri memakai `start_host`).
+Host C ABI memajukan waktu sendiri dengan `step`, sehingga game mengendalikan jamnya.
+
+## Engine mandiri (stateless: kirim state, terima state baru)
+
+### `hsl_npc_call` / `hsl_npc_free`
+| op | argumen |
+|---|---|
+| new_mind | id, seed |
+| tick | mind, hours |
+| experience | mind, tick, kind, about (id/null), valence, intensity, origin |
+| retrieve | mind, tick, about, kind (boleh null), limit |
+| consolidate | mind, tick |
+| learn | mind, action, reward |
+| learn_fact | mind, fact, trust |
+| decide | mind, tick, candidates[], seed |
+
+`Candidate`: action, target, gains{}, traits{}, moods{}, goal, affinity, moral, base (semua wajib).
+
+### `hsl_love_call` / `hsl_love_free`
+new_bond (from, to, context, tick) · apply (bond, stimulus, intensity, temperament, tick, origin) · decay (bond, days) · describe (bond).
+Stimulus: chat, gossip, help_received, help_given, gift_received, comfort_received, flirt_received, flirt_given, date, partnered, married,
+rejected, breakup, argue, insulted, betrayed, rival_seen, apology_received, lost.
+Ikatan dua arah = dua panggilan terpisah.
+
+### `hsl_moral_call` / `hsl_moral_free`
+evaluate (values, act, norms, situation) → score, personal, social, situational, conflicts[], justification ·
+aftermath (values, verdict, witnesses) → guilt, pride, reputation · standard_norms.
+
+### `hsl_events_call` / `hsl_events_free`
+default_defs · step (defs, state, world{metrik}, subjects[{id,metrics}], tick, seed) → state, fired[], seed.
+State awal: `{"next_uid":0,"active":[],"pending":[],"cooldown":{}}`.
+`seed` masuk sebagai integer i64; keluar sebagai string u64. Kurangi modulo 2^63 sebelum mengirim lagi (lihat examples/python).
+Metrik yang tidak dikirim dianggap tidak memenuhi syarat.
+
+## Aturan memori C
+Setiap string hasil `*_call` wajib dibebaskan dengan `*_free` dari library yang sama. Masukan harus UTF-8 ber-terminator NUL.

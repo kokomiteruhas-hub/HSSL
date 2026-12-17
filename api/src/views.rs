@@ -1,0 +1,108 @@
+//! Proyeksi baca-saja untuk klien. Semua angka dihitung dari keadaan simulasi.
+use hsl_shared::{Json, NpcId, Result, Value};
+use hsl_sim::World;
+use std::collections::BTreeMap;
+
+fn s(x: &str) -> Value { Value::Str(x.to_string()) }
+fn arr(v: impl Iterator<Item = Value>) -> Value { Value::Arr(v.collect()) }
+
+fn npc_row(w: &World, id: NpcId) -> Value {
+    let n = &w.npcs[&id];
+    let job = w.careers.jobs.get(&id).and_then(|j| w.careers.employers.get(&j.employer)).map(|e| e.name.clone());
+    Value::obj([
+        ("id", id.to_json()), ("name", s(&n.name)), ("age", n.age.to_json()), ("gender", s(&n.gender)), ("alive", Value::Bool(n.alive)),
+        ("location", s(&n.location)), ("activity", s(&n.activity)), ("mood", n.mind.emotions.mood().to_json()), ("money", w.money(id).to_json()),
+        ("job", job.to_json()), ("account", w.platform.accounts.get(&id).map(|a| a.handle.clone()).to_json()),
+        ("partner", w.partner_of(id).map(|p| w.name(p).to_string()).to_json()),
+    ])
+}
+
+fn post(w: &World, p: &hsl_social::Post) -> Value {
+    let mut v = p.to_json();
+    v.set("author_name", s(w.name(p.author)));
+    v.set("handle", s(w.platform.accounts.get(&p.author).map_or("?", |a| &a.handle)));
+    v.set("like_count", p.likes.len().to_json());
+    v
+}
+
+fn names(w: &World) -> Value {
+    Value::Obj(w.npcs.values().map(|n| (n.id.to_string(), s(&n.name))).collect())
+}
+
+fn npc_arg(w: &World, v: &Value) -> Result<NpcId> {
+    let id: NpcId = v.req("id")?;
+    if w.npcs.contains_key(&id) { Ok(id) } else { Err(format!("NPC {id} tidak terdaftar")) }
+}
+
+pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
+    let limit = v.int_of("limit").unwrap_or(100).clamp(1, 1000) as usize;
+    Ok(match op {
+        "names" => names(w),
+        "dashboard" => {
+            let mut emo: BTreeMap<String, f64> = BTreeMap::new();
+            let alive: Vec<_> = w.npcs.values().filter(|n| n.alive).collect();
+            for n in &alive {
+                for k in ["joy", "sadness", "anger", "fear", "stress"] { *emo.entry(k.into()).or_default() += n.mind.emotions.get(k) / alive.len() as f64; }
+            }
+            Value::obj([
+                ("metrics", w.metrics().to_json()), ("emotions", emo.to_json()), ("alive", alive.len().to_json()),
+                ("accounts", w.platform.accounts.len().to_json()), ("posts", w.platform.posts.len().to_json()), ("bonds", w.bonds.len().to_json()),
+                ("memories", alive.iter().map(|n| n.mind.memories.len()).sum::<usize>().to_json()),
+                ("forgotten", w.npcs.values().map(|n| n.mind.forgotten_total).sum::<u64>().to_json()),
+                ("actions", w.action_counts.to_json()), ("history", w.history.to_json()),
+                ("active_events", w.event_state.active.to_json()), ("trending", w.platform.trending(w.tick, 5).to_json()),
+            ])
+        }
+        "npcs" => arr(w.npcs.keys().map(|&id| npc_row(w, id))),
+        "npc" => {
+            let id = npc_arg(w, v)?;
+            let n = &w.npcs[&id];
+            let kin = arr(w.npcs.keys().filter_map(|&o| w.families.relation(id, o).map(|r| Value::obj([("id", o.to_json()), ("name", s(w.name(o))), ("relation", s(r))]))));
+            let mut detail = n.to_json();
+            detail.set("summary", npc_row(w, id));
+            detail.set("kin", kin);
+            detail.set("groups", arr(w.groups.of(id).iter().map(|g| s(&w.groups.groups[g].name))));
+            detail.set("retention", arr(n.mind.memories.iter().map(|m| hsl_npc::memory::retention(m, w.tick).to_json())));
+            detail.set("recent", arr(w.activities.iter().rev().filter(|a| a.actor == Some(id) || a.target == Some(id)).take(40).map(Json::to_json)));
+            detail
+        }
+        "relationships" => {
+            let id = npc_arg(w, v)?;
+            arr(w.bonds.values().filter(|b| b.from == id).map(|b| {
+                let back = w.bonds.get(&format!("{}>{}", b.to, id));
+                let mut x = b.to_json();
+                x.set("to_name", s(w.name(b.to)));
+                x.set("love_type", s(b.love_type()));
+                x.set("warmth", b.warmth().to_json());
+                x.set("their_warmth", back.map(|r| r.warmth()).to_json());
+                x.set("their_love_type", back.map(|r| r.love_type().to_string()).to_json());
+                x.set("kin", w.families.relation(id, b.to).map(str::to_string).to_json());
+                x
+            }))
+        }
+        "feed" => {
+            let viewer: Option<NpcId> = v.req("viewer")?;
+            match viewer {
+                Some(id) => arr(w.platform.feed(id, w.tick, limit).into_iter().map(|p| post(w, p))),
+                None => arr(w.platform.posts.values().rev().take(limit).map(|p| post(w, p))),
+            }
+        }
+        "trending" => w.platform.trending(w.tick, limit).to_json(),
+        "events" => arr(w.event_log.iter().rev().take(limit).map(|e| {
+            let mut x = e.to_json();
+            x.set("subject_name", e.subject.map(|i| w.name(i).to_string()).to_json());
+            x
+        })),
+        "activities" => arr(w.activities.iter().rev().take(limit).map(Json::to_json)),
+        "inspector" => {
+            let id = npc_arg(w, v)?;
+            Value::obj([
+                ("name", s(w.name(id))), ("personality", w.npcs[&id].mind.personality.to_json()), ("values", w.npcs[&id].values.to_json()),
+                ("learned", w.npcs[&id].mind.learned.to_json()),
+                ("traces", arr(w.traces.get(&id).into_iter().flat_map(|q| q.iter().rev()).map(Json::to_json))),
+            ])
+        }
+        "config" => w.config.to_json(),
+        other => return Err(format!("op tidak dikenal: {other}")),
+    })
+}

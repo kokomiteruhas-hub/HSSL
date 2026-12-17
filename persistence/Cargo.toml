@@ -1,0 +1,11 @@
+[package]
+name = "hsl-persistence"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+
+[dependencies]
+hsl-shared = { path = "../core/shared" }
+hsl-sim = { path = "../core/simulation" }
+hsl-npc = { path = "../core/npc_engine" }

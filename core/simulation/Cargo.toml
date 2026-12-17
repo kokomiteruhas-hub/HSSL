@@ -1,0 +1,18 @@
+[package]
+name = "hsl-sim"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+
+[dependencies]
+hsl-shared = { path = "../shared" }
+hsl-npc = { path = "../npc_engine" }
+hsl-love = { path = "../love_engine" }
+hsl-moral = { path = "../moral_engine" }
+hsl-events = { path = "../random_event_engine" }
+hsl-family = { path = "../../modules/family_system" }
+hsl-social = { path = "../../modules/social_media_system" }
+hsl-economy = { path = "../../modules/economy_system" }
+hsl-career = { path = "../../modules/career_system" }
+hsl-groups = { path = "../../modules/social_groups" }

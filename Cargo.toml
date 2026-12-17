@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["core/*", "modules/*", "persistence", "api"]
+exclude = ["desktop/src-tauri"]
+
+[profile.release]
+opt-level = 3

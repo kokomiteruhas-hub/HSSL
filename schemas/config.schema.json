@@ -1,0 +1,259 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Konfigurasi dunia",
+ "type": "object",
+ "properties": {
+  "seed": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "population": {
+   "type": "integer",
+   "minimum": 2,
+   "maximum": 2000
+  },
+  "employment_rate": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "social_media_rate": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "start_rainfall": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "norms": {
+   "type": "object",
+   "properties": {
+    "harm": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "deception": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "unfairness": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "betrayal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "neglect": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "care": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "required": [
+    "harm",
+    "deception",
+    "unfairness",
+    "betrayal",
+    "neglect",
+    "care"
+   ],
+   "additionalProperties": false
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "category": {
+      "enum": [
+       "environment",
+       "social",
+       "economy",
+       "personal",
+       "community"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "scope": {
+      "enum": [
+       "world",
+       "person"
+      ]
+     },
+     "conditions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "metric": {
+         "type": "string"
+        },
+        "op": {
+         "enum": [
+          ">",
+          "<"
+         ]
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "metric",
+        "op",
+        "value"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1
+     },
+     "chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "modifiers": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "metric": {
+         "type": "string"
+        },
+        "weight": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "metric",
+        "weight"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "duration": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "cooldown": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "effects": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "key",
+        "value"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "branches": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "event": {
+         "type": "string"
+        },
+        "chance": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "delay": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "conditions": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "metric": {
+            "type": "string"
+           },
+           "op": {
+            "enum": [
+             ">",
+             "<"
+            ]
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "metric",
+           "op",
+           "value"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "event",
+        "chance",
+        "delay",
+        "conditions"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "id",
+     "category",
+     "title",
+     "scope",
+     "conditions",
+     "chance",
+     "modifiers",
+     "duration",
+     "cooldown",
+     "effects",
+     "branches"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "seed",
+  "population",
+  "employment_rate",
+  "social_media_rate",
+  "start_rainfall",
+  "norms",
+  "events"
+ ],
+ "additionalProperties": false
+}
