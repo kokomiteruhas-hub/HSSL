@@ -9,7 +9,14 @@ const assert = require('assert');
     try { browser = await chromium.connectOverCDP(endpoint); } catch { await new Promise(r => setTimeout(r, 500)); }
   }
   assert(browser, 'tidak bisa tersambung ke ' + endpoint);
-  const page = browser.contexts()[0].pages()[0];
+  // jendela aplikasi bisa muncul sedikit setelah porta debug terbuka
+  let page;
+  for (let i = 0; i < 60 && !page; i++) {
+    page = browser.contexts().flatMap(c => c.pages()).find(p => /^https?:|^tauri:/.test(p.url()));
+    if (!page) await new Promise(r => setTimeout(r, 500));
+  }
+  assert(page, 'halaman aplikasi tidak muncul');
+  console.log('halaman:', page.url());
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   // permintaan ikon otomatis dari browser bukan bagian aplikasi
