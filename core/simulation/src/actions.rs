@@ -17,25 +17,34 @@ fn cand(action: &str, target: Option<NpcId>, goal: &str, base: f64, gains: &[(&s
 struct Option_ { c: Candidate, verdict: Option<Verdict> }
 
 /// Konteks satu keputusan yang sedang dijalankan.
-pub(crate) struct Ctx { pub actor: NpcId, pub decision: u64, pub changes: Vec<String>, pub witnesses: Vec<NpcId> }
+pub(crate) struct Ctx { pub actor: NpcId, pub decision: u64, pub changes: Vec<String>, pub witnesses: Vec<NpcId>, pub origin: Option<String> }
 
 impl Ctx {
-    fn origin(&self) -> String { format!("decision:{}", self.decision) }
+    pub(crate) fn origin(&self) -> String { self.origin.clone().unwrap_or_else(|| format!("decision:{}", self.decision)) }
 }
 
 impl World {
-    fn bond(&self, a: NpcId, b: NpcId) -> Option<&Bond> { self.bonds.get(&bond_key(a, b)) }
+    pub(crate) fn bond(&self, a: NpcId, b: NpcId) -> Option<&Bond> { self.bonds.get(&bond_key(a, b)) }
 
-    fn romantic_ok(&self, a: NpcId, b: NpcId) -> bool {
-        let (x, y) = (&self.npcs[&a], &self.npcs[&b]);
-        x.age >= 18 && y.age >= 18 && x.attracted_to.contains(&y.gender) && self.families.relation(a, b).is_none_or(|r| r == "spouse")
+    pub(crate) fn romantic_ok(&self, a: NpcId, b: NpcId) -> bool {
+        let x = &self.npcs[&a];
+        // pihak kedua bisa NPC atau pemain
+        let (y_age, y_gender) = match (self.npcs.get(&b), self.players.get(&b)) {
+            (Some(y), _) => (y.age, y.gender.clone()),
+            (_, Some(p)) => (p.age, p.gender.clone()),
+            _ => return false,
+        };
+        x.age >= 18 && y_age >= 18 && x.attracted_to.contains(&y_gender) && self.families.relation(a, b).is_none_or(|r| r == "spouse")
     }
 
     /// Kecocokan tetap per pasangan berarah, agar ketertarikan tidak seragam.
-    fn chemistry(&self, a: NpcId, b: NpcId) -> f64 {
+    pub(crate) fn chemistry(&self, a: NpcId, b: NpcId) -> f64 {
         let h = hsl_shared::Rng::new(self.config.seed ^ ((a as u64) << 32 | b as u64)).f();
-        let (p, q) = (&self.npcs[&a].mind.personality, &self.npcs[&b].mind.personality);
-        let similar = 1.0 - ((p.openness - q.openness).abs() + (p.extraversion - q.extraversion).abs()) / 2.0;
+        // pemain tidak punya kepribadian: kemiripan netral
+        let similar = match (self.npcs.get(&a), self.npcs.get(&b)) {
+            (Some(x), Some(y)) => { let (p, q) = (&x.mind.personality, &y.mind.personality); 1.0 - ((p.openness - q.openness).abs() + (p.extraversion - q.extraversion).abs()) / 2.0 }
+            _ => 0.5,
+        };
         0.9 * h + 0.1 * similar
     }
 
@@ -188,7 +197,7 @@ impl World {
 
         self.next_decision += 1;
         let decision = self.next_decision;
-        let mut ctx = Ctx { actor: id, decision, changes: vec![], witnesses: present.iter().copied().filter(|&w| w != id && Some(w) != c.target && self.npcs[&w].activity != "sleep").take(3).collect() };
+        let mut ctx = Ctx { actor: id, decision, changes: vec![], witnesses: present.iter().copied().filter(|&w| w != id && Some(w) != c.target && self.npcs[&w].activity != "sleep").take(3).collect(), origin: None };
         // mengingat pengalaman dengan target menguatkan memorinya
         let recalled = match c.target {
             Some(t) => memory::retrieve(&mut self.npcs.get_mut(&id).unwrap().mind, tick, Some(t), None, 3),
@@ -244,10 +253,10 @@ impl World {
         }
     }
 
-    fn need(&mut self, id: NpcId, key: &str, d: f64) { self.npcs.get_mut(&id).unwrap().mind.needs.add(key, d); }
-    fn feel(&mut self, id: NpcId, key: &str, d: f64) { self.npcs.get_mut(&id).unwrap().mind.emotions.add(key, d); }
+    pub(crate) fn need(&mut self, id: NpcId, key: &str, d: f64) { self.npcs.get_mut(&id).unwrap().mind.needs.add(key, d); }
+    pub(crate) fn feel(&mut self, id: NpcId, key: &str, d: f64) { self.npcs.get_mut(&id).unwrap().mind.emotions.add(key, d); }
 
-    fn remember(&mut self, ctx: &mut Ctx, who: NpcId, kind: &str, about: Option<NpcId>, valence: f64, intensity: f64) {
+    pub(crate) fn remember(&mut self, ctx: &mut Ctx, who: NpcId, kind: &str, about: Option<NpcId>, valence: f64, intensity: f64) {
         let tick = self.tick;
         let origin = ctx.origin();
         let m = &mut self.npcs.get_mut(&who).unwrap().mind;
@@ -255,7 +264,7 @@ impl World {
         ctx.changes.push(format!("memori {who}: {kind} ({valence:+.1})"));
     }
 
-    fn feel_bond(&mut self, ctx: &mut Ctx, from: NpcId, to: NpcId, stimulus: &str, intensity: f64) {
+    pub(crate) fn feel_bond(&mut self, ctx: &mut Ctx, from: NpcId, to: NpcId, stimulus: &str, intensity: f64) {
         let tick = self.tick;
         let origin = ctx.origin();
         let t = temperament(&self.npcs[&from].mind.personality);
@@ -274,7 +283,7 @@ impl World {
         }
     }
 
-    fn tell(&mut self, ctx: &mut Ctx, listener: NpcId, mut fact: Fact, speaker: NpcId, source: &str) {
+    pub(crate) fn tell(&mut self, ctx: &mut Ctx, listener: NpcId, mut fact: Fact, speaker: NpcId, source: &str) {
         if fact.about == Some(listener) { return; }
         let trust = self.bond(listener, speaker).map_or(0.3, |b| b.trust);
         fact.source = source.into();
@@ -286,7 +295,7 @@ impl World {
         if mind.learn_fact(fact, trust) == Ok(true) { ctx.changes.push(format!("{listener} mengetahui '{key}' dari {speaker}")); }
     }
 
-    fn witness_fact(&mut self, ctx: &mut Ctx, who: NpcId, domain: &str, topic: &str, about: NpcId, valence: f64, source: &str) {
+    pub(crate) fn witness_fact(&mut self, ctx: &mut Ctx, who: NpcId, domain: &str, topic: &str, about: NpcId, valence: f64, source: &str) {
         let tick = self.tick;
         let origin = ctx.origin();
         let fact = Fact { key: format!("{topic}:{about}"), domain: domain.into(), topic: topic.into(), about: Some(about), valence, confidence: 0.95, source: source.into(), from: None, tick, origin };

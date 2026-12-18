@@ -19,7 +19,7 @@ Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setela
 | Contoh host C dan C++ | dikompilasi dan dijalankan |
 | Skema JSON | data 100 NPC tervalidasi |
 
-Total 24 tes lolos.
+Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2, simpan/muat. Total 31 tes lolos.
 
 | Populasi, 30 hari | Waktu | Jam-simulasi/detik | Memori puncak | Simpanan |
 |---|---|---|---|---|

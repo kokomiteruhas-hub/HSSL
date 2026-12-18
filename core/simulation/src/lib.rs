@@ -1,7 +1,9 @@
 //! Orkestrator: menghubungkan empat engine dan modul pendukung. Berjalan tanpa GUI.
 pub mod world;
 mod actions;
+pub mod player;
+pub mod reputation;
 mod step;
 pub mod integrity;
 
-pub use world::{Activity, Config, Npc, Source, Trace, World};
+pub use world::{Activity, Config, Npc, Player, PlayerAction, Source, Trace, World, PLAYER_BASE};

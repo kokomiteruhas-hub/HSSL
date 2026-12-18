@@ -1,5 +1,9 @@
 # Arsitektur
 
+## Player dan Reputasi (v0.2)
+`core/simulation/src/player.rs` dan `reputation.rs`: pemain sebagai entitas terpisah dari NPC di dalam orkestrator; engine tetap
+tidak saling bergantung. Rincian di [PLAYER.md](PLAYER.md).
+
 ## Arah dependensi
     GUI (TS) ── JSON ──> api ──> persistence ──> simulation ──> empat engine + modul
     host C/C++/C#/Python ── C ABI ──┘                              └──> shared
@@ -34,6 +38,6 @@ Terbukti: seed sama → dunia identik byte demi byte; simpan→muat→lanjut = j
 NPC `u32` tidak pernah dipakai ulang (NPC meninggal tetap terdaftar). Event `uid`, keputusan, aktivitas, dan posting memakai pencacah naik.
 
 ## Versi
-`schema_version` (data, saat ini 1) dan `api_version` (kontrak, "1.0"). Data lebih baru ditolak.
+`schema_version` (data, saat ini 2) dan `api_version` (kontrak, "1.0"). Data lebih baru ditolak.
 Migrasi: tambahkan `(versi_lama, fungsi)` ke `persistence::MIGRATIONS` dan naikkan `SCHEMA_VERSION`.
 Perubahan API yang merusak kompatibilitas menaikkan angka mayor.

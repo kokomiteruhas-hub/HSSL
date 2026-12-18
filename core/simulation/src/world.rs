@@ -73,6 +73,25 @@ record!(pub struct Trace {
     pub recalled: Vec<Recall>,
     pub changes: Vec<String>,
 });
+/// Id pemain dimulai di sini agar tidak pernah bentrok dengan id NPC (ruang id yang sama dipakai ikatan, memori, dan pengetahuan).
+pub const PLAYER_BASE: NpcId = 1_000_000;
+
+record!(
+/// Pemain: entitas kelas satu, bukan NPC. Tidak punya Mind dan tidak memakai `decide()`; game yang mengendalikannya.
+pub struct Player { pub id: NpcId, pub name: String, pub age: u32, pub gender: String, pub attracted_to: String, pub location: String, pub created: u64 });
+record!(
+/// Catatan satu tindakan pemain beserta respons NPC. Menjadi asal ("player:N") semua memori, ikatan, dan pengetahuan akibatnya.
+pub struct PlayerAction {
+    pub id: u64, pub tick: u64, pub player: NpcId, pub action: String, pub target: NpcId, pub location: String,
+    /// accepted | neutral | rejected | received (tindakan yang tak bisa ditolak target)
+    pub response: String,
+    pub reason: String,
+    pub witnesses: Vec<NpcId>,
+    /// penilaian moral masyarakat atas tindakan (norma dunia, nilai netral); kosong bila tidak dinilai
+    pub moral: Option<Verdict>,
+    pub changes: Vec<String>,
+});
+
 record!(pub struct DayStat { pub day: u64, pub avg_mood: f64, pub avg_trust: f64, pub unemployment: f64, pub price_index: f64, pub posts: u64, pub interactions: u64, pub events: u64, pub partners: u64, pub forgotten: u64 });
 record!(pub struct Weather { pub rainfall: f64, pub demand: f64, pub outdoor_closed_until: u64 });
 
@@ -101,6 +120,9 @@ record!(pub struct World {
     pub interactions_today: u64,
     pub initial_business_cash: i64,
     pub action_counts: BTreeMap<String, u64>,
+    pub players: BTreeMap<NpcId, Player>,
+    pub player_log: VecDeque<PlayerAction>,
+    pub next_player_action: u64,
 });
 
 pub const MAX_ACTIVITIES: usize = 20_000;
@@ -240,7 +262,11 @@ impl World {
         }
     }
 
-    pub fn name(&self, id: NpcId) -> &str { self.npcs.get(&id).map_or("?", |n| n.name.as_str()) }
+    pub fn name(&self, id: NpcId) -> &str {
+        self.npcs.get(&id).map(|n| n.name.as_str()).or_else(|| self.players.get(&id).map(|p| p.name.as_str())).unwrap_or("?")
+    }
+    /// NPC atau pemain terdaftar.
+    pub fn is_entity(&self, id: NpcId) -> bool { self.npcs.contains_key(&id) || self.players.contains_key(&id) }
     pub fn money(&self, id: NpcId) -> i64 { self.economy.balance(&eco::npc(id)) }
     pub fn day(&self) -> u64 { self.tick / 24 }
     pub fn hour(&self) -> u64 { self.tick % 24 }

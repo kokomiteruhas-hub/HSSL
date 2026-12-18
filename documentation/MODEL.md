@@ -25,6 +25,14 @@ ada di [research/](research/). Kode adalah sumber kebenaran bila berbeda.
 - Usia: bonus utilitas pelanggaran 0,3 (curi, hina) dan 0,15 (bertengkar) × (50−usia)/30 terjepit 0..1.
 - Skor = 0,7×penilaian pribadi + 0,3×sosial. Pembenaran mengurangi rasa bersalah (×0,6).
 
+## Player (`core/simulation/src/player.rs`)
+- Kesan = 0,8×kehangatan + 0,4×(kesan pertama−0,5) + 0,3×(keramahan−0,5) + 0,3×pengetahuan − 0,4×marah − 0,15×stres, ± derau 0,08.
+- Ambang terima/tolak: chat 0/−0,2; hadiah 0,05/−0,15 (ditolak bila dendam > 0,3); help dan comfort −0,1/−0,35;
+  flirt kesan+0,8×ketertarikan > 0,25 terima, < 0 tolak; date perlu kasih > 0,3 dan ketertarikan > 0,25, terima bila kesan+0,5×kasih > 0,3.
+- Pencurian: maksimum 20, ketahuan dengan peluang 0,3+0,2×jumlah saksi (sama dengan NPC).
+- Saksi: maksimum 3, hadir, terjaga. Penilaian moral memakai nilai netral 0,5 dan norma dunia.
+- Reputasi: lihat [PLAYER.md](PLAYER.md).
+
 ## Random Event
 Lihat `core/random_event_engine/default_events.json` (syarat, peluang, pengali, durasi, efek, cabang).
 

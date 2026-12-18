@@ -11,7 +11,15 @@ pub type Step = (i64, fn(Value) -> Result<Value>);
 
 /// Daftar migrasi resmi. Kosong: versi 1 adalah skema pertama.
 /// Saat skema berubah, naikkan SCHEMA_VERSION dan tambahkan langkah di sini.
-pub const MIGRATIONS: &[Step] = &[];
+pub const MIGRATIONS: &[Step] = &[(1, v1_to_v2)];
+
+/// v2 menambah Player (entitas pemain, log tindakan, penghitung). Dunia lama tidak punya pemain.
+fn v1_to_v2(mut doc: Value) -> Result<Value> {
+    for (k, v) in [("players", Value::Obj(Default::default())), ("player_log", Value::Arr(vec![])), ("next_player_action", Value::Int(0))] {
+        if doc.get(k).is_none() { doc.set(k, v); }
+    }
+    Ok(doc)
+}
 
 pub fn migrate_with(mut doc: Value, target: i64, steps: &[Step]) -> Result<Value> {
     let mut v = doc.int_of("schema_version").ok_or("dokumen tanpa schema_version")?;

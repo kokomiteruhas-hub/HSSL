@@ -298,3 +298,171 @@ fn personality_state_varies_within_person_but_is_deterministic() {
     assert_eq!(score(8), score(9), "dalam jendela 4 jam yang sama");
     assert!((0..40).map(|i| score(i * 4)).fold(0.0f64, |a, b| a.max((b - score(0)).abs())) > 0.05, "keadaan harus berubah antar jendela");
 }
+
+// ---- Tahap 3: Player dan Reputasi ----
+
+/// Dunia hari ke-3 jam 14, pemain dipindahkan ke lokasi NPC yang terjaga.
+fn world_with_player() -> (World, u32) {
+    let mut w = World::new(Config::standard(7, 100)).unwrap();
+    w.step(3 * 24 + 14);
+    let pid = w.create_player("Tester", 25, "L", "LP", "taman", 100).unwrap();
+    (w, pid)
+}
+fn awake_at(w: &World, loc: &str) -> Vec<u32> {
+    w.npcs.values().filter(|n| n.alive && n.location == loc && n.activity != "sleep").map(|n| n.id).collect()
+}
+fn busiest(w: &World) -> String {
+    let mut c = std::collections::BTreeMap::<String, usize>::new();
+    for n in w.npcs.values().filter(|n| n.alive && n.activity != "sleep") { *c.entry(n.location.clone()).or_default() += 1; }
+    c.into_iter().max_by_key(|x| x.1).unwrap().0
+}
+
+#[test]
+fn player_is_a_separate_entity_not_driven_by_the_simulation() {
+    let (mut w, pid) = world_with_player();
+    assert!(pid > hsl_sim::PLAYER_BASE && !w.npcs.contains_key(&pid));
+    let before = w.players[&pid].clone();
+    w.step(5 * 24);
+    assert_eq!(w.players[&pid].location, before.location, "simulasi tidak menggerakkan pemain");
+    assert!(w.activities.iter().all(|a| a.actor != Some(pid)), "pemain tidak mengambil keputusan sendiri");
+    assert!(w.traces.keys().all(|k| *k != pid));
+    assert_clean(&w);
+}
+
+#[test]
+fn interaction_requires_presence_and_npcs_may_refuse() {
+    let (mut w, pid) = world_with_player();
+    let loc = busiest(&w);
+    let someone = awake_at(&w, &loc)[0];
+    w.move_player(pid, "tempat-yang-tidak-ada").unwrap();
+    assert!(w.player_act(pid, "chat", someone, 5, None).is_err(), "target tidak hadir");
+    w.move_player(pid, &loc).unwrap();
+    let (mut accepted, mut other) = (0, 0);
+    for id in awake_at(&w, &loc) {
+        match w.player_act(pid, "chat", id, 5, None).unwrap().response.as_str() { "accepted" => accepted += 1, _ => other += 1 }
+    }
+    println!("chat: diterima {accepted}, lainnya {other}");
+    // tidak ada hubungan otomatis, dan tidak semua orang menolak
+    assert!(other > 0, "semua NPC menerima: respons terlalu otomatis");
+    assert!(accepted > 0 || awake_at(&w, &loc).len() < 3, "semua NPC menolak");
+    assert_clean(&w);
+}
+
+#[test]
+fn bystanders_do_not_know_what_they_did_not_witness_or_hear() {
+    let (mut w, pid) = world_with_player();
+    let loc = busiest(&w);
+    let here = awake_at(&w, &loc);
+    w.move_player(pid, &loc).unwrap();
+    let r = w.player_act(pid, "insult", here[0], 5, None).unwrap();
+    println!("saksi {:?}, target {}", r.witnesses, r.target);
+    let informed: BTreeSet<u32> = std::iter::once(r.target).chain(r.witnesses.iter().copied()).collect();
+    for n in w.npcs.values() {
+        let knows = n.mind.knowledge.values().any(|f| f.about == Some(pid));
+        assert_eq!(knows, informed.contains(&n.id), "NPC {} pengetahuannya tidak sesuai kehadiran", n.id);
+    }
+    assert_clean(&w);
+}
+
+#[test]
+fn reputation_has_evidence_sources_and_perspectives() {
+    let (mut w, pid) = world_with_player();
+    let loc = busiest(&w);
+    w.move_player(pid, &loc).unwrap();
+    for id in awake_at(&w, &loc) { let _ = w.player_act(pid, "help", id, 5, None); }
+    for id in awake_at(&w, &loc) { let _ = w.player_act(pid, "insult", id, 5, None); }
+    let society = w.reputation(pid, "society").unwrap();
+    assert!(!society.labels.is_empty(), "perilaku tersaksikan harus meninggalkan reputasi");
+    for l in &society.labels {
+        assert!(!l.evidence.is_empty());
+        assert!(l.evidence.iter().all(|e| e.origin.starts_with("player:") && ["experience", "observation", "told"].contains(&e.source.as_str())));
+    }
+    // perspektif berbeda: NPC yang tidak hadir tidak punya pendapat
+    let stranger = w.npcs.values().find(|n| n.location != loc).unwrap().id;
+    assert!(w.reputation(pid, &format!("npc:{stranger}")).unwrap().labels.is_empty());
+    assert!(w.reputation(pid, "bukan-perspektif").is_err());
+    // reputasi juga berlaku untuk NPC
+    assert!(w.reputation(1, "society").is_ok());
+    assert_clean(&w);
+}
+
+#[test]
+fn theft_makes_a_thief_and_criminal_needs_several_witnesses() {
+    let (mut w, pid) = world_with_player();
+    let loc = busiest(&w);
+    w.move_player(pid, &loc).unwrap();
+    let mut stole = false;
+    for _ in 0..4 {
+        for id in awake_at(&w, &loc) { stole |= w.player_act(pid, "steal", id, 5, None).is_ok(); }
+    }
+    assert!(stole);
+    let rep = w.reputation(pid, "society").unwrap();
+    println!("label: {:?}", rep.labels.iter().map(|l| (l.label.clone(), l.holders, l.evidence.len())).collect::<Vec<_>>());
+    let thief = rep.labels.iter().find(|l| l.label == "Thief").expect("pencurian yang ketahuan harus berlabel Thief");
+    assert!(thief.evidence.iter().all(|e| e.valence < 0.0));
+    if let Some(c) = rep.labels.iter().find(|l| l.label == "Criminal") { assert!(c.holders >= 3); }
+    assert_clean(&w);
+}
+
+#[test]
+fn told_information_keeps_its_source_and_can_spread() {
+    let (mut w, pid) = world_with_player();
+    let loc = busiest(&w);
+    let ids = awake_at(&w, &loc);
+    w.move_player(pid, &loc).unwrap();
+    let told = w.told("sosial", "kabar-uji", Some(ids[1]), -0.4, 0.8, ids[0]).unwrap();
+    let r = w.player_act(pid, "tell", ids[0], 1, Some(told)).unwrap();
+    assert!(r.witnesses.is_empty(), "kabar empat mata tanpa saksi");
+    let f = w.npcs[&ids[0]].mind.knowledge.get(&format!("kabar-uji:{}", ids[1])).expect("kabar tersimpan");
+    assert_eq!((f.source.as_str(), f.from), ("told", Some(pid)));
+    assert!(w.told("tidak-ada", "x", None, 0.0, 0.5, ids[0]).is_err());
+    w.step(48);
+    assert_clean(&w);
+}
+
+#[test]
+fn old_v1_save_migrates_to_v2_without_players() {
+    let w = run(3, 20, 2);
+    let mut doc = hsl_persistence::export(&w);
+    if let Value::Obj(m) = &mut doc { for k in ["players", "player_log", "next_player_action"] { m.remove(k); } }
+    doc.set("schema_version", Value::Int(1));
+    let loaded = hsl_persistence::import(doc).unwrap();
+    assert_eq!(loaded.schema_version, 2);
+    assert!(loaded.players.is_empty() && loaded.player_log.is_empty());
+    assert_clean(&loaded);
+}
+
+#[test]
+fn world_with_player_survives_save_and_load() {
+    let (mut w, pid) = world_with_player();
+    let loc = busiest(&w);
+    w.move_player(pid, &loc).unwrap();
+    for id in awake_at(&w, &loc).into_iter().take(3) { let _ = w.player_act(pid, "help", id, 5, None); }
+    let dir = tmp("player");
+    hsl_persistence::save(&w, &dir).unwrap();
+    let mut b = hsl_persistence::load(&dir).unwrap();
+    assert_eq!(b.players.len(), 1);
+    assert_eq!(w.reputation(pid, "society").unwrap().labels.len(), b.reputation(pid, "society").unwrap().labels.len());
+    w.step(48);
+    b.step(48);
+    assert_eq!(w.to_json().to_string(), b.to_json().to_string(), "lanjutan setelah muat harus identik");
+    assert_clean(&b);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn player_api_round_trip() {
+    let mut api = Api::new(tmp("api"));
+    let call = |api: &mut Api, req: &str| Value::parse(&api.call(req)).unwrap();
+    call(&mut api, r#"{"op":"create","seed":7}"#);
+    call(&mut api, r#"{"op":"step","hours":86}"#);
+    let p = call(&mut api, r#"{"op":"player_create","name":"Uji","gender":"P","attracted_to":"L","location":"taman"}"#);
+    let id = p.get("result").and_then(|r| r.int_of("id")).expect("id pemain");
+    let bad = call(&mut api, &format!(r#"{{"op":"player_act","id":{id},"action":"terbang","target":1}}"#));
+    assert_eq!(bad.get("ok"), Some(&Value::Bool(false)));
+    let rep = call(&mut api, &format!(r#"{{"op":"reputation","id":{id}}}"#));
+    assert_eq!(rep.get("ok"), Some(&Value::Bool(true)));
+    let view = call(&mut api, &format!(r#"{{"op":"player","id":{id}}}"#));
+    assert_eq!(view.get("ok"), Some(&Value::Bool(true)));
+    assert_eq!(call(&mut api, r#"{"op":"integrity"}"#).get("result").and_then(|r| r.get("ok")), Some(&Value::Bool(true)));
+}

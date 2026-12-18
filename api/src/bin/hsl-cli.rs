@@ -1,4 +1,4 @@
-//! Simulasi tanpa GUI.  hsl-cli [--npcs N] [--days D] [--seed S] [--save DIR]
+//! Simulasi tanpa GUI.  hsl-cli [--npcs N] [--days D] [--seed S] [--save DIR] [--demo-player]
 use hsl_sim::{integrity, Config, World};
 
 fn main() {
@@ -10,6 +10,22 @@ fn main() {
     let start = std::time::Instant::now();
     w.step(days * 24);
     let secs = start.elapsed().as_secs_f64();
+    if args.iter().any(|a| a == "--demo-player") {
+        // pemain contoh pada siang hari di lokasi paling ramai: mengobrol, membantu, menghina, mencuri; lalu waktu berjalan lagi
+        w.step(14);
+        let mut count = std::collections::BTreeMap::<String, usize>::new();
+        for n in w.npcs.values().filter(|n| n.alive && n.activity != "sleep") { *count.entry(n.location.clone()).or_default() += 1; }
+        let loc = count.into_iter().max_by_key(|x| x.1).map_or("taman".to_string(), |x| x.0);
+        let pid = w.create_player("Pemain Contoh", 25, "L", "LP", &loc, 100).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) });
+        for action in ["chat", "help", "insult", "steal"] {
+            for id in w.npcs.values().filter(|n| n.alive && n.location == loc && n.activity != "sleep").map(|n| n.id).collect::<Vec<_>>() {
+                let _ = w.player_act(pid, action, id, 5, None);
+            }
+        }
+        w.step(48);
+        let labels: Vec<String> = w.reputation(pid, "society").map(|r| r.labels.iter().map(|l| format!("{} ({} pihak)", l.label, l.holders)).collect()).unwrap_or_default();
+        println!("pemain {pid} di {loc}: {} tindakan tercatat, reputasi: {labels:?}", w.player_log.len());
+    }
     let r = integrity::check(&w);
     println!("NPC {npcs}, {days} hari, seed {seed}: {secs:.2} dtk ({:.0} jam-simulasi/dtk)", (days * 24) as f64 / secs);
     println!("hidup {}, ikatan {}, pasangan {}, posting {}, event {}, aktivitas {}",

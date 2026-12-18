@@ -29,4 +29,4 @@ GUI sudah terkompilasi di `desktop/ui/dist`. Bila mengubah `src/app.ts`: `cd des
     desktop/     ui (HTML/CSS/TS), src-tauri
     schemas/  examples/  tools/  documentation/
 
-Dokumen: [Changelog](CHANGELOG.md) · [Status](documentation/STATUS.md) · [Arsitektur](documentation/ARCHITECTURE.md) · [API](documentation/API.md) · [Integrasi](documentation/INTEGRATION.md) · [Model](documentation/MODEL.md) · [Pengembangan](documentation/PENGEMBANGAN.md) · [Rencana](documentation/ROADMAP.md) · [Riset](documentation/research/README.md)
+Dokumen: [Changelog](CHANGELOG.md) · [Status](documentation/STATUS.md) · [Arsitektur](documentation/ARCHITECTURE.md) · [API](documentation/API.md) · [Integrasi](documentation/INTEGRATION.md) · [Model](documentation/MODEL.md) · [Pengembangan](documentation/PENGEMBANGAN.md) · [Rencana](documentation/ROADMAP.md) · [Player dan Reputasi](documentation/PLAYER.md) · [Riset](documentation/research/README.md)

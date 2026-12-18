@@ -4,7 +4,7 @@
  "type": "object",
  "properties": {
   "schema_version": {
-   "const": 1
+   "const": 2
   },
   "config": {},
   "tick": {
@@ -156,7 +156,123 @@
   "next_decision": {},
   "interactions_today": {},
   "initial_business_cash": {},
-  "action_counts": {}
+  "action_counts": {},
+  "players": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "age",
+     "gender",
+     "attracted_to",
+     "location",
+     "created"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1000001
+     },
+     "name": {
+      "type": "string"
+     },
+     "age": {
+      "type": "integer"
+     },
+     "gender": {
+      "enum": [
+       "L",
+       "P"
+      ]
+     },
+     "attracted_to": {
+      "enum": [
+       "L",
+       "P",
+       "LP"
+      ]
+     },
+     "location": {
+      "type": "string",
+      "minLength": 1
+     },
+     "created": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "player_log": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "tick",
+     "player",
+     "action",
+     "target",
+     "location",
+     "response",
+     "reason",
+     "witnesses",
+     "moral",
+     "changes"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "tick": {
+      "type": "integer"
+     },
+     "player": {
+      "type": "integer"
+     },
+     "action": {
+      "type": "string"
+     },
+     "target": {
+      "type": "integer"
+     },
+     "location": {
+      "type": "string"
+     },
+     "response": {
+      "enum": [
+       "accepted",
+       "neutral",
+       "rejected",
+       "received"
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "witnesses": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "moral": {},
+     "changes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "next_player_action": {
+   "type": "integer",
+   "minimum": 0
+  }
  },
  "required": [
   "schema_version",
@@ -181,7 +297,10 @@
   "next_decision",
   "interactions_today",
   "initial_business_cash",
-  "action_counts"
+  "action_counts",
+  "players",
+  "player_log",
+  "next_player_action"
  ],
  "additionalProperties": false
 }

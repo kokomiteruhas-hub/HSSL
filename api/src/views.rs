@@ -34,6 +34,17 @@ fn npc_arg(w: &World, v: &Value) -> Result<NpcId> {
     if w.npcs.contains_key(&id) { Ok(id) } else { Err(format!("NPC {id} tidak terdaftar")) }
 }
 
+fn player_arg(w: &World, v: &Value) -> Result<NpcId> {
+    let id: NpcId = v.req("id")?;
+    if w.players.contains_key(&id) { Ok(id) } else { Err(format!("pemain {id} tidak terdaftar")) }
+}
+
+fn player_row(w: &World, id: NpcId) -> Value {
+    let mut x = w.players[&id].to_json();
+    x.set("money", w.money(id).to_json());
+    x
+}
+
 pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
     let limit = v.int_of("limit").unwrap_or(100).clamp(1, 1000) as usize;
     Ok(match op {
@@ -101,6 +112,44 @@ pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
                 ("learned", w.npcs[&id].mind.learned.to_json()),
                 ("traces", arr(w.traces.get(&id).into_iter().flat_map(|q| q.iter().rev()).map(Json::to_json))),
             ])
+        }
+        "players" => arr(w.players.keys().map(|&id| player_row(w, id))),
+        "player_create" => {
+            let id = w.create_player(&v.req::<String>("name")?, v.int_of("age").unwrap_or(25) as u32, &v.req::<String>("gender")?, &v.req::<String>("attracted_to")?,
+                v.str_of("location").unwrap_or("taman"), v.int_of("money").unwrap_or(50))?;
+            player_row(w, id)
+        }
+        "player_move" => {
+            let id = player_arg(w, v)?;
+            w.move_player(id, &v.req::<String>("location")?)?;
+            player_row(w, id)
+        }
+        "player_act" => {
+            let id = player_arg(w, v)?;
+            let (action, target): (String, NpcId) = (v.req("action")?, v.req("target")?);
+            let told = if action == "tell" {
+                Some(w.told(&v.req::<String>("domain")?, &v.req::<String>("topic")?, v.int_of("about").map(|a| a as NpcId), v.req::<Option<f64>>("valence")?.unwrap_or(0.0), v.req::<Option<f64>>("confidence")?.unwrap_or(0.7), target)?)
+            } else { None };
+            w.player_act(id, &action, target, v.int_of("value").unwrap_or(10), told)?.to_json()
+        }
+        "player" => {
+            let id = player_arg(w, v)?;
+            let mut x = player_row(w, id);
+            x.set("known_by", arr(w.npcs.values().filter(|n| n.mind.knowledge.values().any(|f| f.about == Some(id))).map(|n| n.id.to_json())));
+            x.set("bonds", arr(w.bonds.values().filter(|b| b.to == id).map(|b| {
+                let mut y = b.to_json();
+                y.set("from_name", s(w.name(b.from)));
+                y.set("love_type", s(b.love_type()));
+                y.set("warmth", b.warmth().to_json());
+                y
+            })));
+            x.set("recent", arr(w.player_log.iter().rev().filter(|p| p.player == id).take(limit.min(50)).map(Json::to_json)));
+            x.set("reputation", w.reputation(id, "society")?.to_json());
+            x
+        }
+        "reputation" => {
+            let id: NpcId = v.req("id")?;
+            w.reputation(id, v.str_of("perspective").unwrap_or("society"))?.to_json()
         }
         "config" => w.config.to_json(),
         other => return Err(format!("op tidak dikenal: {other}")),

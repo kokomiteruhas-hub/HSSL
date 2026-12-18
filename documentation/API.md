@@ -1,4 +1,4 @@
-# Kontrak API v1.0
+# Kontrak API v1.0 (ditambah op Player dan reputasi, kompatibel mundur; `schema_version` data 2)
 
 Permintaan: `{"op": "...", ...}`. Respons: `{"ok":true,"result":…,"api_version":"1.0"}` atau `{"ok":false,"error":"…","api_version":"1.0"}`.
 Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utama ada di `schemas/`.
@@ -21,6 +21,14 @@ Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utam
 | npc, relationships, inspector | id | rincian NPC |
 | feed | viewer (id atau null), limit? | posting |
 | trending, events, activities | limit? (1–1000) | daftar |
+| players | | daftar pemain |
+| player_create | name, gender `L\|P`, attracted_to `L\|P\|LP`, age? 14–100 (25), location? ("taman"), money? 0–100000 (50) | pemain |
+| player_move | id, location | pemain (game yang memindahkan; HSS tidak) |
+| player_act | id, action, target (NPC), value? 1–200 (10, nilai uang untuk gift/help), untuk `tell`: domain, topic, about?, valence? (0), confidence? (0,7) | PlayerAction: response `accepted\|neutral\|rejected\|received`, reason, witnesses, moral, changes |
+| player | id, limit? | pemain, known_by, bonds (NPC→pemain), recent, reputation |
+| reputation | id (NPC atau pemain), perspective? `society` (bawaan) `\|npc:ID\|group:ID` | label dengan bukti, sumber, pemegang |
+
+Tindakan pemain: chat, gift, help, comfort, insult, steal, flirt, date, tell. Lihat [PLAYER.md](PLAYER.md).
 
 `run` hanya menandai keadaan. Jam bergerak bila host memanggil `Api::advance` (hsl-server dan Tauri memakai `start_host`).
 Host C ABI memajukan waktu sendiri dengan `step`, sehingga game mengendalikan jamnya.
