@@ -275,3 +275,26 @@ fn money_circulates_and_employment_rate_persists() {
     assert!(low_jobs < 60 && high_jobs > 80);
     assert!(low_poor > high_poor && high_poor < 50);
 }
+
+#[test]
+fn forgetting_is_steepest_early_and_monotonic() {
+    let mut rng = hsl_shared::Rng::new(1);
+    let mut m = hsl_npc::Mind::new(1, &mut rng);
+    hsl_npc::memory::remember(&mut m, 0, "x", None, 0.5, 0.5, "test");
+    let r: Vec<f64> = (0..=6).map(|d| hsl_npc::memory::retention(&m.memories[0], d * 24)).collect();
+    assert!(r.windows(2).all(|w| w[1] < w[0]));
+    assert!(r[0] - r[1] > r[1] - r[6], "{r:?}");
+}
+
+#[test]
+fn personality_state_varies_within_person_but_is_deterministic() {
+    let mut rng = hsl_shared::Rng::new(3);
+    let mind = hsl_npc::Mind::new(5, &mut rng);
+    let cand = |t: &str| hsl_npc::Candidate { action: "x".into(), traits: [("extraversion".to_string(), 1.0)].into(), ..Default::default() };
+    let score = |tick: u64| {
+        let mut r = hsl_shared::Rng::new(1);
+        hsl_npc::decide(&mind, tick, &[cand("a")], &mut r).unwrap().ranked[0].parts["kepribadian"]
+    };
+    assert_eq!(score(8), score(9), "dalam jendela 4 jam yang sama");
+    assert!((0..40).map(|i| score(i * 4)).fold(0.0f64, |a, b| a.max((b - score(0)).abs())) > 0.05, "keadaan harus berubah antar jendela");
+}

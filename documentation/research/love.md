@@ -15,6 +15,7 @@ Belum dicakup: kecemburuan, penolakan romantis, konflik pasangan, kehilangan kep
 ## Pemetaan ke kode
 | Mekanisme | Status dasar |
 |---|---|
+| Afeksi bergerak menuju tingkat kesukaan sendiri (batas 0,85×kesukaan); kimia hampir seluruhnya terarah (0,9) | DESAIN, disetel agar L1 masuk rentang; mekanisme asimetri persepsi belum punya rujukan khusus |
 | 9 dimensi hubungan, arah A→B terpisah | ARAH untuk asimetri (Almaatouq); pilihan dimensi DESAIN |
 | Perubahan per stimulus, pengali watak, hasil berkurang | DESAIN |
 | Ambang friend (afeksi >0,4, trust >0,42, familiarity ≥0,5 ≈ 50 percakapan penuh) | ARAH (Hall); angka DESAIN |

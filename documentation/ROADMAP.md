@@ -12,7 +12,6 @@
 | 8 | Performa (1000 NPC) | Diukur sampai 500 pada 0.1.0; belum dioptimasi |
 | 9 | Validasi akhir | Belum |
 
-Sisa dari Tahap 2: sifat terlalu menentukan perilaku (N1), persahabatan terlalu simetris (L1),
-usia dan norma deskriptif (M2), Preference & Interest System, analisis sensitivitas, uji statistik.
+Sisa dari Tahap 2: Preference & Interest System, norma deskriptif, perkembangan moral anak-remaja, analisis sensitivitas (OFAT diperluas), uji statistik, penilaian kualitatif, topik riset yang belum dicakup (kecemburuan, penolakan, motivasi, kausal/hazard). Lulus pada kriteria belum berarti tervalidasi.
 
 Keputusan yang menunggu pemilik proyek: lisensi (repo publik, belum ada berkas LICENSE).

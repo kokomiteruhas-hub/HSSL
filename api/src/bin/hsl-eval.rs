@@ -128,6 +128,7 @@ fn main() {
     row("M3", range(&m3), None);
     row("E3", range(&e3), Some(mean(&e3) >= 5.0));
 
+    if args.iter().any(|a| a == "--quick") { return; }
     let theft = |rate: f64| (from..from + seeds).map(|s| {
         let mut c = Config::standard(s, 100);
         c.employment_rate = rate;
@@ -149,13 +150,19 @@ fn main() {
     let dead: Vec<_> = seen.iter().filter(|(_, &n)| n < 2).collect();
     row("E2", format!("di bawah 2 seed: {dead:?}"), Some(dead.is_empty()));
 
-    let floods = |rain: f64| (from..from + seeds).map(|s| {
-        let mut c = Config::standard(s, 100);
-        c.start_rainfall = rain;
-        let mut w = World::new(c).expect("config");
-        w.step(30 * 24);
-        w.event_log.iter().filter(|e| e.def == "flood").count() as f64
-    }).collect::<Vec<_>>();
-    let (wet, dry) = (mean(&floods(0.8)), mean(&floods(0.1)));
-    row("E4", format!("hujan 0,8: {wet:.2}; hujan 0,1: {dry:.2} banjir/seed"), Some(wet > dry));
+    // E4 (berlaku sejak 2026-12-18): laju banjir per evaluasi 6 jam menurut curah hujan saat evaluasi.
+    // Ukuran lama (hujan awal 0,8 vs 0,1) dilaporkan di HASIL.md: hujan kembali ke rata-rata musim dalam ~1 hari.
+    let (mut wet_n, mut wet_f, mut dry_n, mut dry_f) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    for seed in from..from + seeds {
+        let mut w = World::new(Config::standard(seed, 100)).expect("config");
+        for _ in 0..30 * 4 {
+            let rain = w.weather.rainfall;
+            let before = w.event_log.iter().filter(|e| e.def == "flood").count();
+            w.step(6);
+            let new = (w.event_log.iter().filter(|e| e.def == "flood").count() - before) as f64;
+            if rain >= 0.6 { wet_n += 1.0; wet_f += new } else { dry_n += 1.0; dry_f += new }
+        }
+    }
+    let (wet, dry) = (wet_f / wet_n.max(1.0), dry_f / dry_n.max(1.0));
+    row("E4", format!("banjir/evaluasi: hujan>=0,6 {wet:.4} (n={wet_n}); hujan<0,6 {dry:.4} (n={dry_n})"), Some(wet > dry));
 }

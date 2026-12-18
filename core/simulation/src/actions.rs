@@ -36,7 +36,7 @@ impl World {
         let h = hsl_shared::Rng::new(self.config.seed ^ ((a as u64) << 32 | b as u64)).f();
         let (p, q) = (&self.npcs[&a].mind.personality, &self.npcs[&b].mind.personality);
         let similar = 1.0 - ((p.openness - q.openness).abs() + (p.extraversion - q.extraversion).abs()) / 2.0;
-        0.65 * h + 0.35 * similar
+        0.9 * h + 0.1 * similar
     }
 
     fn judge(&self, actor: NpcId, target: Option<NpcId>, act: Act, witnesses: usize) -> Verdict {
@@ -74,6 +74,8 @@ impl World {
         let meal = [7, 12, 19].contains(&hour);
         let price = (3.0 * self.economy.price_index).round() as i64;
         let poverty = clamp01((40 - money) as f64 / 40.0);
+        // kesenjangan kedewasaan: pelanggaran lebih menarik bagi yang muda (usia 19 → 1, usia 50+ → 0)
+        let youth = clamp01((50.0 - n.age as f64) / 30.0);
         let witnesses = present.len().saturating_sub(2);
         let partner = self.partner_of(id);
         let mut v: Vec<Candidate> = vec![
@@ -91,12 +93,12 @@ impl World {
             v.push(cand("job_seek", None, "stability", 0.15 + 0.5 * poverty, &[("purpose", 0.4), ("safety", 0.3)], &[("conscientiousness", 0.6)], &[("stress", 0.2)]));
         }
         if self.groups.of(id).is_empty() && !night {
-            v.push(cand("join_group", None, "friendship", -0.3, &[("social", 0.35)], &[("extraversion", 0.6), ("openness", 0.4)], &[]));
+            v.push(cand("join_group", None, "friendship", -0.3, &[("social", 0.35)], &[("extraversion", 0.3), ("openness", 0.4)], &[]));
         }
         if !night && self.platform.accounts.contains_key(&id) {
             v.push(cand("browse", None, "", -0.05 + evening, &[("fun", 0.25), ("social", 0.2)], &[("openness", 0.3)], &[("sadness", 0.2)]));
             if !n.mind.knowledge.is_empty() {
-                v.push(cand("post", None, "", -0.2 + evening, &[("social", 0.3), ("purpose", 0.1)], &[("extraversion", 0.9)], &[("anger", 0.5), ("joy", 0.2), ("fear", 0.3)]));
+                v.push(cand("post", None, "", -0.2 + evening, &[("social", 0.3), ("purpose", 0.1)], &[("extraversion", 0.45)], &[("anger", 0.5), ("joy", 0.2), ("fear", 0.3)]));
             }
         }
         let mut out: Vec<Option_> = v.drain(..).map(|c| Option_ { c, verdict: None }).collect();
@@ -110,9 +112,9 @@ impl World {
             let attraction = b.map_or(0.0, |b| b.attraction);
             let mut list: Vec<(Candidate, Option<Act>)> = Vec::new();
             let act = |name: &str, harm: f64, deception: f64, unfairness: f64, betrayal: f64, care: f64| Act { name: name.into(), harm, deception, unfairness, betrayal, care, neglect: 0.0 };
-            list.push((cand("chat", Some(t), "friendship", -0.05, &[("social", 0.55), ("fun", 0.15)], &[("extraversion", 0.7)], &[("anger", -0.5)]), None));
+            list.push((cand("chat", Some(t), "friendship", -0.05, &[("social", 0.55), ("fun", 0.15)], &[("extraversion", 0.35)], &[("anger", -0.5)]), None));
             if n.mind.knowledge.values().any(|f| f.about != Some(t)) {
-                list.push((cand("gossip", Some(t), "", 0.0, &[("social", 0.4), ("fun", 0.2)], &[("extraversion", 0.6), ("conscientiousness", -0.5)], &[("fear", 0.3), ("anger", 0.3)]), Some(act("gossip", 0.15, 0.1, 0.05, 0.1, 0.0))));
+                list.push((cand("gossip", Some(t), "", 0.0, &[("social", 0.4), ("fun", 0.2)], &[("extraversion", 0.3), ("conscientiousness", -0.5)], &[("fear", 0.3), ("anger", 0.3)]), Some(act("gossip", 0.15, 0.1, 0.05, 0.1, 0.0))));
             }
             // saldo orang lain tidak terlihat: hanya tanda lapar yang tampak, atau kabar PHK yang sudah diketahui
             let heard_jobless = n.mind.knowledge.get(&format!("pekerjaan:{t}")).is_some_and(|f| f.valence < 0.0);
@@ -152,16 +154,16 @@ impl World {
             }
             let anger = n.mind.emotions.anger;
             if resent > 0.08 || anger > 0.2 || n.mind.emotions.stress > 0.45 {
-                list.push((cand("argue", Some(t), "", -0.75 + 1.3 * resent, &[], &[("agreeableness", -1.1), ("neuroticism", 0.5)], &[("anger", 1.4), ("stress", 0.5)]), Some(act("argue", 0.4, 0.0, 0.1, 0.0, 0.0))));
+                list.push((cand("argue", Some(t), "", -0.75 + 1.3 * resent + 0.15 * youth, &[], &[("agreeableness", -1.1), ("neuroticism", 0.5)], &[("anger", 1.4), ("stress", 0.5)]), Some(act("argue", 0.4, 0.0, 0.1, 0.0, 0.0))));
             }
             if resent > 0.2 || anger > 0.35 {
-                list.push((cand("insult", Some(t), "", -1.05 + 1.3 * resent, &[("fun", 0.1)], &[("agreeableness", -1.4)], &[("anger", 1.8)]), Some(act("insult", 0.7, 0.0, 0.2, 0.1, 0.0))));
+                list.push((cand("insult", Some(t), "", -1.05 + 1.3 * resent + 0.3 * youth, &[("fun", 0.1)], &[("agreeableness", -1.4)], &[("anger", 1.8)]), Some(act("insult", 0.7, 0.0, 0.2, 0.1, 0.0))));
             }
             if n.mind.memories.iter().any(|m| m.about == Some(t) && (m.kind == "argue_done" || m.kind == "insult_done" || m.kind == "theft_done")) {
                 list.push((cand("apologize", Some(t), "friendship", -0.35 + 0.9 * n.guilt, &[("purpose", 0.2), ("social", 0.2)], &[("agreeableness", 1.0), ("conscientiousness", 0.4)], &[("stress", 0.3)]), Some(act("apologize", 0.0, 0.0, 0.0, 0.0, 0.6))));
             }
             if poverty > 0.2 || resent > 0.4 {
-                list.push((cand("steal", Some(t), "", -0.65 + 1.4 * poverty, &[("food", 0.35), ("safety", 0.25)], &[("conscientiousness", -0.8), ("agreeableness", -0.6)], &[("stress", 0.5), ("anger", 0.3)]), Some(act("steal", 0.6, 0.6, 0.9, 0.2, 0.0))));
+                list.push((cand("steal", Some(t), "", -0.65 + 1.4 * poverty + 0.3 * youth, &[("food", 0.35), ("safety", 0.25)], &[("conscientiousness", -0.8), ("agreeableness", -0.6)], &[("stress", 0.5), ("anger", 0.3)]), Some(act("steal", 0.6, 0.6, 0.9, 0.2, 0.0))));
             }
             for (mut c, a) in list {
                 // tindakan bermusuhan justru terdorong oleh rasa tidak suka
@@ -439,7 +441,9 @@ impl World {
                         self.feel(x, "anger", 0.08);
                         self.remember(ctx, x, "irritated", Some(y), -0.4, 0.3);
                     } else {
-                        self.feel_bond(ctx, x, y, action, (liking - 0.3) * 2.5);
+                        // kedekatan cenderung menuju tingkat kesukaan sendiri (bukan terus naik): pihak yang kurang cocok berhenti di bawah ambang teman
+                        let room = clamp01(1.0 - self.bond(x, y).map_or(0.0, |b| b.affection) / (0.85 * liking));
+                        self.feel_bond(ctx, x, y, action, (liking - 0.38) * 4.0 * room);
                         self.need(x, "fun", 0.05);
                         let val = liking - 0.35 + 0.3 * self.bond(x, y).map_or(0.0, Bond::warmth);
                         self.remember(ctx, x, action, Some(y), val, 0.2);

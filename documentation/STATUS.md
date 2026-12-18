@@ -19,7 +19,7 @@ Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setela
 | Contoh host C dan C++ | dikompilasi dan dijalankan |
 | Skema JSON | data 100 NPC tervalidasi |
 
-Total 22 tes lolos.
+Total 24 tes lolos.
 
 | Populasi, 30 hari | Waktu | Jam-simulasi/detik | Memori puncak | Simpanan |
 |---|---|---|---|---|
@@ -51,4 +51,4 @@ Total 22 tes lolos.
 - Kecepatan otomatis maksimum yang tercapai bergantung populasi (lihat tabel).
 
 ## Rencana berikutnya
-Lihat [ROADMAP.md](ROADMAP.md). Hasil evaluasi perilaku: [research/HASIL.md](research/HASIL.md).
+Lihat [ROADMAP.md](ROADMAP.md). Hasil evaluasi perilaku (putaran 3 lulus semua kriteria dengan peringatan): [research/HASIL.md](research/HASIL.md).

@@ -94,7 +94,7 @@ impl Mind {
         let mut r = || rng.range(0.55, 0.95);
         let needs = Needs { energy: r(), food: r(), social: r(), safety: r(), purpose: r(), fun: r() };
         let mut goals = vec![Goal { kind: "stability".into(), priority: 0.4 + 0.5 * personality.conscientiousness, progress: 0.0 }];
-        if personality.extraversion > 0.5 { goals.push(Goal { kind: "friendship".into(), priority: personality.extraversion, progress: 0.0 }); }
+        goals.push(Goal { kind: "friendship".into(), priority: 0.3 + 0.4 * personality.extraversion, progress: 0.0 });
         if rng.chance(0.3 + 0.4 * personality.agreeableness) { goals.push(Goal { kind: "romance".into(), priority: rng.range(0.4, 0.9), progress: 0.0 }); }
         if personality.openness > 0.6 { goals.push(Goal { kind: "growth".into(), priority: personality.openness, progress: 0.0 }); }
         Mind { id, personality, needs, goals, emotions: Emotions { joy: 0.4, ..Default::default() }, ..Default::default() }
@@ -106,7 +106,7 @@ impl Mind {
         let n = &mut self.needs;
         n.add("energy", -0.040 * hours);
         n.add("food", -0.055 * hours);
-        n.add("social", -(0.012 + 0.022 * p.extraversion) * hours);
+        n.add("social", -(0.022 + 0.006 * p.extraversion) * hours);
         n.add("fun", -(0.012 + 0.016 * p.openness) * hours);
         n.add("purpose", -(0.006 + 0.014 * p.conscientiousness) * hours);
         n.add("safety", 0.01 * hours); // rasa aman pulih sendiri
@@ -173,6 +173,9 @@ pub struct Candidate {
 record!(pub struct Scored { pub action: String, pub target: Option<NpcId>, pub total: f64, pub parts: BTreeMap<String, f64> });
 record!(pub struct Decision { pub chosen: usize, pub ranked: Vec<Scored> });
 
+/// Setengah lebar simpangan keadaan sesaat dari sifat (keputusan desain; simpangan baku ≈ 0,17 mengikuti skala Fleeson & Gallagher).
+pub const STATE_SPREAD: f64 = 0.3;
+
 /// Utility AI. `ranked[0]` adalah pilihan; `chosen` adalah indeksnya pada daftar kandidat.
 pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -> Result<Decision> {
     if candidates.is_empty() { return Err("tidak ada kandidat aksi".into()); }
@@ -184,7 +187,12 @@ pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -
             g * lack * lack * 3.0
         }).sum();
         parts.insert("kebutuhan".to_string(), need);
-        parts.insert("kepribadian".into(), c.traits.iter().map(|(k, w)| w * (mind.personality.get(k) - 0.5)).sum());
+        // keadaan sesaat = sifat + simpangan yang berganti tiap 4 jam (variasi dalam-orang melebihi sebagian variasi antar-orang)
+        let state = |k: &str| {
+            let mut r = Rng::new(mind.id as u64 * 1_000_003 + tick / 4 * 7919 + k.len() as u64 * 104_729 + k.as_bytes()[0] as u64);
+            (mind.personality.get(k) + r.range(-STATE_SPREAD, STATE_SPREAD)).clamp(0.0, 1.0)
+        };
+        parts.insert("kepribadian".into(), c.traits.iter().map(|(k, w)| w * (state(k) - 0.5)).sum());
         parts.insert("emosi".into(), c.moods.iter().map(|(k, w)| w * mind.emotions.get(k)).sum());
         let goal: f64 = mind.goals.iter().filter(|g| g.kind == c.goal).map(|g| 0.25 * g.priority).sum();
         parts.insert("tujuan".into(), goal);
@@ -195,7 +203,7 @@ pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -
         parts.insert("hubungan".into(), 0.45 * c.affinity);
         parts.insert("moral".into(), c.moral * conscience * if c.moral < 0.0 { 1.0 } else { 0.25 });
         parts.insert("dasar".into(), c.base);
-        parts.insert("variasi".into(), rng.range(-0.12, 0.12));
+        parts.insert("variasi".into(), rng.range(-0.18, 0.18));
         let total = parts.values().sum();
         (i, Scored { action: c.action.clone(), target: c.target, total, parts })
     }).collect();

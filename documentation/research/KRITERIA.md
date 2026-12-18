@@ -24,4 +24,4 @@ diduga dari rumus; ketiganya tetap dicantumkan karena menandai kesenjangan terha
 | E1 | peristiwa dengan penyebab sah | 100% | syarat proyek |
 | E2 | tiap definisi peristiwa muncul (90 hari) | di ≥2 dari 10 seed | desain (deteksi event mati) |
 | E3 | ukuran sebaran fakta: maksimum / median | ≥5 | Watts 2002 (ekor panjang); angka: desain |
-| E4 | banjir per seed, hujan awal 0,8 vs 0,1 (30 hari) | lebih banyak pada 0,8 | desain (arah sebab-akibat) |
+| E4 | laju banjir per evaluasi 6 jam, hujan ≥0,6 vs <0,6 (30 hari) | lebih tinggi saat hujan ≥0,6 | desain (arah sebab-akibat). Diganti 2026-12-18; ukuran lama (hujan awal 0,8 vs 0,1) cacat karena hujan kembali ke rata-rata dalam ~1 hari |

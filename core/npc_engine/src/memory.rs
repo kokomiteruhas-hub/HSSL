@@ -28,7 +28,8 @@ const CAPACITY: usize = 90;
 pub fn retention(m: &Memory, tick: u64) -> f64 {
     let half = 12.0 * (1.0 + 10.0 * m.importance * m.importance) * (1.0 + 1.5 * m.rehearsals as f64);
     let age = tick.saturating_sub(m.last_access) as f64;
-    (0.3 + 0.7 * m.importance) * half / (half + age)
+    // hiperbolik dalam akar waktu: salah satu dari empat bentuk yang cocok data (Rubin & Wenzel 1996)
+    (0.3 + 0.7 * m.importance) / (1.0 + (age / half).sqrt())
 }
 
 pub fn remember(mind: &mut Mind, tick: u64, kind: &str, about: Option<NpcId>, valence: f64, intensity: f64, origin: &str) -> u64 {

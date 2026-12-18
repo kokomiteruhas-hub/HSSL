@@ -1,9 +1,47 @@
 # Hasil evaluasi
 
 100 NPC, 30 hari, Linux x86_64 (`hsl-eval`). "Lulus" berarti memenuhi ambang di KRITERIA.md,
-bukan tervalidasi secara ilmiah. Ambang tidak diubah.
+bukan tervalidasi secara ilmiah. Ambang tidak diubah, kecuali E4 (lihat catatan).
 
-## Putaran 2 (2026-12-18), setelah perbaikan
+## Putaran 3 (2026-12-18)
+
+Seed 1-10 dipakai saat menyetel (uji cepat 4 seed); seed 11-20 tidak dipakai menyetel.
+
+| ID | Seed 1-10 | Seed 11-20 | Status |
+|---|---|---|---|
+| N1 r ekstraversi-sosial (rujukan 0,42) | 0,61 (0,50-0,73) | 0,58 (0,42-0,70) | LULUS, dekat batas atas 0,65 |
+| N2 r keramahan-prososial | 0,55 | 0,58 | LULUS |
+| N3 paruh waktu sedih/marah/takut | 26/10/10 jam | sama | LULUS |
+| N4 pelupaan hari 0/1/6 | 0,65/0,37/0,23 | sama | LULUS |
+| N5 pengulangan belajar | 20 | 20 | LULUS |
+| L1 persahabatan berbalas (rujukan 34-53%) | 57% (44-67%) | 54% (42-58%) | LULUS |
+| L2 percakapan hingga teman | 50 | 50 | LULUS, di dekat batas bawah 40 |
+| L3 keluarga vs teman | 0,60/0,07 | sama | LULUS |
+| L4 berduka lama | 23,8% | 23,8% | LULUS |
+| M1 efek pembenaran | 0,26 vs 0,43 | sama | LULUS |
+| M2 r usia-pelanggaran | -0,14 (-0,23 s.d. -0,04) | -0,18 (-0,29 s.d. 0,03) | LULUS |
+| M3 pernah melanggar (info) | 30% | 30% | info |
+| M4 curi, kerja 0,3 vs 0,9 | 0,079/0,021 | 0,096/0,019 | LULUS |
+| E1 penyebab tercatat | 2580/2580 | 2453/2453 | LULUS |
+| E2 semua definisi muncul | ya | ya | LULUS |
+| E3 maks/median sebaran fakta | 14,4 | 14,7 | LULUS |
+| E4 laju banjir per evaluasi, hujan ≥0,6 vs <0,6 | 0,0293 vs 0,0063 | 0,0264 vs 0,0027 | LULUS |
+
+**Semua 16 ukuran berstatus lulus (M3 hanya informasi) pada kedua kelompok seed.**
+
+Peringatan:
+- Banyak konstanta disetel menuju kriteria (N1, N3, N4, L1, L2, L4, M2). Lulus berarti model sesuai rancangan
+  yang diturunkan dari literatur, bukan bukti independen. Seed 11-20 hanya membuktikan hasilnya tidak khusus pada seed 1-10.
+- Ukuran N3, N4, N5, L2, L3, L4, M1 menguji rumus engine secara terpisah, bukan perilaku yang muncul dalam simulasi.
+- L4 diukur dengan watak acak seragam, bukan distribusi watak simulasi.
+- M2 hanya mencakup usia 19+ (puncak remaja Moffitt tidak diwakili). Efek usia dimasukkan sebagai asumsi desain.
+- N1 mendekati batas atas; sebagian besar perubahan N1 datang dari memperkecil pengaruh ekstraversi pada kebutuhan dan bobot aksi, bukan dari kalibrasi data.
+- E4 lama (hujan awal 0,8 vs 0,1, 30 hari) gagal pada seed 11-20 (1,4 vs 1,7 banjir/seed) dan tidak stabil pada percobaan sebelumnya
+  (selisih -0,3 sampai +1,3), karena hujan kembali ke rata-rata musim dalam sekitar satu hari. Cacat pada cara ukur, bukan temuan tentang model;
+  diganti sebelum hasil baru dilihat. Ukuran baru menguji hubungan sebab-akibat langsung.
+- Tidak ada uji statistik; 10 seed; Linux saja.
+
+## Putaran 2 (2026-12-18), setelah perbaikan pertama
 
 | ID | Kode lama, seed 11-20 | Kode baru, seed 1-10 | Kode baru, seed 11-20 |
 |---|---|---|---|
@@ -64,5 +102,5 @@ Porsi jam miskin hampir sama: 33,6% (kerja 0,3) dan 30,1% (kerja 0,9). Jadi ting
 mengubah kemiskinan. Mengapa pencurian justru naik pada kerja 0,9 belum diketahui.
 
 ## Belum dikerjakan
-N1, L1, M2/norma deskriptif, N4 (selisih tipis), Preference & Interest System; sensitivitas OFAT diperluas;
-uji statistik; penilaian kualitatif; 500/1000 NPC; topik bertanda "Belum dicakup"; `hsl-eval` belum dijalankan di Windows.
+Preference & Interest System; norma deskriptif; perkembangan moral anak-remaja; sensitivitas OFAT diperluas; uji statistik;
+penilaian kualitatif; 500/1000 NPC; topik bertanda "Belum dicakup"; `hsl-eval` dan perubahan putaran 3 belum dibangun di Windows.

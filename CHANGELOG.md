@@ -4,37 +4,61 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/). Pr
 
 ## [Belum dirilis]
 
-### Ditambahkan
-- Alat evaluasi perilaku `hsl-eval` (opsi `--seeds`, `--from`).
-- Riset empat engine, kriteria evaluasi, dan hasil pengukuran di `documentation/research/`.
-- Empat tes regresi: urutan pudar emosi, pemulihan duka, syarat waktu berteman, perputaran uang.
-- Dokumen: CHANGELOG, PENGEMBANGAN, MODEL, ROADMAP.
-- API Love Engine: op `decay` menerima `temperament` (opsional).
+Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **Simulasi dan modul**
+(`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
+dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
-### Diubah (perilaku simulasi berbeda dari 0.1.0 pada seed yang sama)
-- Emosi negatif pudar dengan laju berbeda: sedih paling lambat; marah dan takut paling cepat.
-- Duka pulih dengan laju yang bergantung neurotisisme pemilik ikatan.
-- "Teman" kini mensyaratkan familiarity ≥ 0,5. Kenaikan familiarity per interaksi diperkecil (sekitar seperempat),
-  peluruhannya dari 0,8% menjadi 0,2% per hari.
-- Ekonomi: tiap hari 20% kelebihan kas usaha dibagi ke pekerja (separuh) dan kas negara (separuh).
-- `employment_rate` kini menentukan kapasitas lapangan kerja, bukan hanya keadaan awal.
+### Engine
 
-### Diperbaiki
-- Uang menumpuk di usaha sehingga sebagian besar warga miskin pada hari ke-30.
+#### NPC Engine
+- Diubah: emosi negatif pudar dengan laju berbeda; sedih paling lambat (pengali 0,6), marah dan takut 1,5.
+- Diubah: retensi memori hiperbolik dalam akar waktu, 1/(1+√(usia/H)) (Rubin & Wenzel 1996); kurva lebih curam di awal.
+- Diubah: keputusan memakai keadaan sesaat (sifat ± simpangan ±0,3 yang berganti tiap 4 jam; Fleeson & Gallagher 2009); variasi keputusan ±0,18.
+- Diubah: kebutuhan sosial hampir tidak bergantung ekstraversi (0,022+0,006×E); tujuan "friendship" dimiliki semua NPC.
+
+#### Love Engine
+- Diubah: duka pulih dengan laju yang bergantung neurotisisme pemilik ikatan (`decay_with`).
+- Diubah: "teman" mensyaratkan familiarity ≥ 0,5; kenaikan familiarity per interaksi diperkecil (sekitar seperempat), peluruhannya 0,8% → 0,2% per hari.
+- Ditambahkan: op API `decay` menerima `temperament` (opsional; tanpa itu perilaku lama dengan neurotisisme 0,5 berlaku).
+
+#### Moral Engine
+- Tidak ada perubahan.
+
+#### Random Event Engine
+- Tidak ada perubahan.
+
+### Simulasi dan modul
+- Diperbaiki: uang menumpuk di usaha sehingga sebagian besar warga miskin pada hari ke-30. Kini 20% kelebihan kas usaha dibagi tiap hari ke pekerja (separuh) dan kas negara (separuh).
+- Diubah: `employment_rate` menentukan kapasitas lapangan kerja, bukan hanya keadaan awal.
+- Diubah: bobot ekstraversi pada obrolan, gosip, posting, dan gabung kelompok diperkecil.
+- Diubah: pelanggaran lebih menarik bagi NPC muda (Moffitt 1993; Gerlach dkk. 2019), bonus 0,3 untuk curi/hina dan 0,15 untuk bertengkar pada usia 19, nol pada 50+.
+- Diubah: afeksi per obrolan bergerak menuju tingkat kesukaan sendiri dan kimia lebih terarah, sehingga persahabatan kurang simetris.
+- Diubah: kenaikan afeksi per obrolan menjadi (kesukaan−0,38)×4 × sisa ruang.
+
+### Aplikasi
+- Tidak ada perubahan pada GUI, aplikasi desktop, `hsl-cli`, `hsl-server`, adapter, dan skema. Satu-satunya perubahan antarmuka: op `decay` Love Engine (di atas).
+- Kompatibilitas: `schema_version` tetap 1. Simpanan lama bisa dimuat, tetapi kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
+- Build Windows: belum dijalankan untuk perubahan putaran 3 (ditunda atas permintaan pemilik proyek).
+
+### Alat dan dokumentasi
+- Ditambahkan: alat evaluasi perilaku `hsl-eval` (`--seeds`, `--from`, `--quick`).
+- Ditambahkan: riset empat engine, kriteria, dan hasil di `documentation/research/`.
+- Ditambahkan: enam tes regresi (urutan pudar emosi, pemulihan duka, syarat waktu berteman, perputaran uang, bentuk pelupaan, variasi keadaan sesaat).
+- Ditambahkan: CHANGELOG, MODEL, PENGEMBANGAN, ROADMAP; STATUS, README, ARSITEKTUR, API diperbarui.
+- Diubah: ukuran E4 diganti ukuran sebab-akibat langsung (alasan di research/HASIL.md).
 
 ### Hasil ukur
-`hsl-eval`: dari 9 lulus / 7 gagal menjadi 12 / 4 (N1, N4, L1, M2 masih gagal).
-
-### Kompatibilitas
-- `schema_version` tetap 1. Simpanan lama bisa dimuat, tetapi kapasitas kerja tersimpan tidak berubah
-  dan hasil lanjutannya memakai aturan baru.
+`hsl-eval`: 9 lulus / 7 gagal pada 0.1.0; 12 / 4 setelah putaran 2; putaran 3: semua kriteria lulus pada seed 1-10 dan 11-20 dengan peringatan (konstanta disetel menuju kriteria; bukan validasi). Rincian di research/HASIL.md.
 
 ## [0.1.0] - 2026-12-17
 
-### Ditambahkan
+### Engine
 - Empat engine independen (NPC, Love, Moral, Random Event) dalam Rust, masing-masing dengan C ABI.
-- Modul keluarga, media sosial, ekonomi, karier, kelompok sosial; Integrity Checker.
-- Simpan/muat JSON dengan versi skema dan migrasi.
+
+### Simulasi dan modul
+- Modul keluarga, media sosial, ekonomi, karier, kelompok sosial; Integrity Checker; simpan/muat JSON dengan versi skema dan migrasi.
+
+### Aplikasi
 - API JSON, `hsl-cli`, `hsl-server`, GUI 9 menu, aplikasi desktop Tauri.
 - Adapter generic C/C++, Unity, Godot .NET, Unreal (belum diuji di mesin game).
 - Alur build Windows (GitHub Actions): tes, DLL, installer, uji aplikasi.
