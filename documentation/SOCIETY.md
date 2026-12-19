@@ -10,6 +10,7 @@ Dua fitur opsional di lapisan Simulasi (`core/simulation/src/society.rs`). Keemp
 | Usia | `usia = (hari − born) / year_days`; `born` tersimpan per NPC (penghuni awal bernilai negatif) | aturan |
 | Kematian | Peluang harian = 0,00002·e^(0,1·usia) / year_days × (1 + 2·(1 − kesehatan)); bentuk Gompertz | **nilai rancangan, tidak dicocokkan ke tabel kematian**; tanpa kematian bayi khusus |
 | Kelahiran | Pasangan **menikah** NPC–NPC, ibu 18–42 tahun, jarak ≥ 0,75 tahun, uang gabungan ≥ 80; laju/tahun 0,15 / 0,12 / 0,07 / 0,02 menurut jumlah anak | **nilai rancangan, tidak dikalibrasi** |
+| Keinginan berkeluarga | Hanya bila siklus hidup aktif: untuk pasangan beda jenis dengan perempuan 18–40 tahun beranak < 3, kandidat `ask_partner` dan `propose` mendapat bonus +0,35 pada skor keputusan NPC (tetap lewat `hsl_npc::decide`, bukan paksaan) | nilai rancangan |
 | Pewarisan sifat | Kepribadian dan nilai moral anak = 0,5 × rata-rata orang tua + 0,5 × acak | rancangan (studi kembar melaporkan heritabilitas sifat kira-kira separuh; belum diverifikasi ulang di proyek ini) |
 | Anak (< 18) | Tidak memutuskan, tidak jadi sasaran interaksi dewasa, tidak bekerja/berkelompok/berpasangan, tinggal di rumah (sesekali ke taman); biaya hidup ditanggung orang tua terkaya, atau kas negara bila yatim piatu; orang tua merawat tiap hari (menjaga ikatan keluarga) | aturan |
 | Dewasa (18) | Dapat bekerja (peluang = `employment_rate`) dan punya akun media sosial (peluang `social_media_rate`) | aturan |
@@ -33,7 +34,7 @@ Integrity Checker: `policy_range`, `politics_off`, `head_ref`, `politics_phase`,
 ## Temuan jujur dari uji
 - Satu pemilu uji (seed 2, 60 NPC): partisipasi 29 dari 60 (48%); suara 13/9/7; alasan pilihan `reputasi` 24, `kenal` 3, `kebijakan` 2. Kampanye langsung membentuk reputasi, jadi **kebijakan hampir tidak menentukan pilihan** pada pengaturan sekarang. Bobot ini belum dikalibrasi.
 - Pergeseran norma dalam 300 hari dengan pergantian generasi: total 0,0043 (tiga norma utama) vs 0,0000 tanpa generasi. Efek nyata tetapi kecil.
-- Populasi cenderung menua dan menyusut: dengan 50 NPC awal usia 19–62, 20 "tahun" (year_days=30) menghasilkan 4 kelahiran dan 11 kematian. Hanya pasangan menikah yang beranak, dan pernikahan NPC–NPC baru hanya terjadi lewat aksi pasangan yang ada.
+- Populasi awal tidak punya anak dan sedikit perempuan subur (60 NPC: 8). Tanpa keinginan berkeluarga, 60 NPC menghasilkan 2 kelahiran dalam 10 "tahun". Dengan keinginan berkeluarga, 150 NPC (seed 5, year_days=30) dalam 10 tahun: perempuan subur yang menikah 0 → 18, 15 lahir vs 12 mati. Satu seed; populasi kecil tetap menyusut karena sedikit perempuan subur.
 - Kebijakan memengaruhi ekonomi: kas negara setelah 30 hari 1596 (standar) vs 2402 (tanpa pajak dan bantuan), pada seed dan dunia yang sama.
 
 ## Belum ada

@@ -889,3 +889,16 @@ fn api_exposes_population_politics_and_rejects_bad_year_length() {
     assert!(matches!(el.get("result"), Some(Value::Arr(a)) if !a.is_empty()));
     assert_eq!(call(&mut api, r#"{"op":"integrity"}"#).get("result").and_then(|r| r.get("ok")), Some(&Value::Bool(true)));
 }
+
+#[test]
+fn family_desire_leads_to_marriages_and_births_that_roughly_replace_deaths_in_a_larger_society() {
+    let mut w = life_world(5, 150);
+    let married_fertile = |w: &World| w.npcs.values().filter(|n| n.alive && n.gender == "P" && (18..=42).contains(&n.age)
+        && w.families.spouse(n.id).is_some_and(|s| w.npcs.get(&s).is_some_and(|x| x.gender == "L"))).count();
+    let start = married_fertile(&w);
+    for _ in 0..10 { w.step(30 * 24); assert_clean(&w); }
+    println!("150 NPC, 10 tahun: perempuan subur menikah {start} -> {}, lahir {}, mati {}", married_fertile(&w), w.births, w.deaths);
+    assert!(married_fertile(&w) > start + 5, "keinginan berkeluarga harus menghasilkan pernikahan baru");
+    assert!(w.births >= 8, "kelahiran {}", w.births);
+    assert!(w.births * 2 >= w.deaths, "kelahiran {} harus kira-kira mengimbangi kematian {}", w.births, w.deaths);
+}

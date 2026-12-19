@@ -138,6 +138,8 @@ impl World {
             }
             if self.romantic_ok(id, t) && (chem > 0.55 || attraction > 0.3) {
                 let cheating = partner.is_some_and(|p| p != t);
+                // keinginan berkeluarga (hanya bila siklus hidup aktif): pasangan beda jenis dengan perempuan subur ingin menikah dan beranak
+                let wish = if self.config.lifecycle && self.can_have_children(id, t) { 0.35 } else { 0.0 };
                 let romance = |name: &str, base: f64, social: f64| cand(name, Some(t), "romance", base + 0.5 * (chem - 0.6) + 0.6 * attraction, &[("social", social), ("fun", 0.2)], &[("extraversion", 0.4)], &[("joy", 0.2)]);
                 let wrong = |name: &str| cheating.then(|| act(name, 0.3, 0.7, 0.3, 0.95, 0.0));
                 let flirted = b.is_some_and(|b| b.history.iter().any(|h| h.cause == "flirt_given" && self.tick.saturating_sub(h.tick) < 48));
@@ -149,10 +151,10 @@ impl World {
                         list.push((romance("date", -0.45, 0.5), wrong("date")));
                     }
                     if partner.is_none() && b.attraction > 0.4 && b.affection > 0.35 {
-                        list.push((romance("ask_partner", -0.35, 0.3), None));
+                        list.push((romance("ask_partner", -0.35 + wish, 0.3), None));
                     }
                     if b.context == "partner" && b.commitment > 0.4 && self.tick.saturating_sub(b.since) > 120 {
-                        list.push((romance("propose", -0.6, 0.3), None));
+                        list.push((romance("propose", -0.6 + wish, 0.3), None));
                     }
                 }
             }

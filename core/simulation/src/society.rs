@@ -63,6 +63,13 @@ impl World {
     /// Laju kelahiran tahunan pasangan menurut jumlah anak yang sudah ada (nilai rancangan, tidak dikalibrasi).
     fn annual_birth_rate(children: usize) -> f64 { [0.15, 0.12, 0.07, 0.02][children.min(3)] }
 
+    /// Pasangan beda jenis dengan perempuan berusia subur (ADULT..=40) yang anaknya belum 3.
+    pub(crate) fn can_have_children(&self, a: NpcId, b: NpcId) -> bool {
+        let (Some(x), Some(y)) = (self.npcs.get(&a), self.npcs.get(&b)) else { return false };
+        let (m, f) = if x.gender == "P" { (y, x) } else { (x, y) };
+        f.gender == "P" && m.gender == "L" && (ADULT..=40).contains(&f.age) && self.children_of(f.id).len() < 3
+    }
+
     fn children_of(&self, parent: NpcId) -> Vec<NpcId> {
         self.families.kin.iter().filter(|k| k.relation == "parent" && k.a == parent).map(|k| k.b).collect()
     }
