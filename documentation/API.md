@@ -1,4 +1,4 @@
-# Kontrak API v1.0 (ditambah op Player dan reputasi, kompatibel mundur; `schema_version` data 3)
+# Kontrak API v1.0 (ditambah op Player dan reputasi, kompatibel mundur; `schema_version` data 4)
 
 Permintaan: `{"op": "...", ...}`. Respons: `{"ok":true,"result":…,"api_version":"1.0"}` atau `{"ok":false,"error":"…","api_version":"1.0"}`.
 Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utama ada di `schemas/`.
@@ -9,7 +9,7 @@ Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utam
 | op | argumen | hasil |
 |---|---|---|
 | status | | loaded, running, speed, tick, day, hour, population, seed |
-| create | seed?, config? (boleh sebagian; field tak dikenal ditolak) | status |
+| create | seed?, config? (boleh sebagian; field tak dikenal ditolak; config baru: `lifecycle`, `politics`, `year_days`) | status |
 | reset | | status (dunia baru dari konfigurasi yang sama) |
 | step | hours (maks 8784) | status |
 | run / pause | speed? 1–240 jam/detik | status |
@@ -21,6 +21,9 @@ Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utam
 | npc, relationships, inspector | id | rincian NPC |
 | feed | viewer (id atau null), limit? | posting |
 | trending, events, activities | limit? (1–1000) | daftar |
+| population | | hidup, lahir, mati, sebaran usia, rasio ketergantungan |
+| politics | | kepala, fase, kebijakan, norma berjalan, calon, pemilu terakhir |
+| elections | | riwayat pemilu (suara, alasan, partisipasi) |
 | version | | api_version, schema_version, package |
 | players | | daftar pemain |
 | player_create | name, gender `L\|P`, attracted_to `L\|P\|LP`, age? 14–100 (25), location? ("taman"), money? 0–100000 (50), kin? `[{npc, relation: parent\|child\|sibling}]` | pemain |

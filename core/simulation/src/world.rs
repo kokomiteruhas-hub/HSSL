@@ -225,6 +225,7 @@ impl World {
             }
         }
         w.politics.policy = crate::society::Policy::standard();
+        w.politics.phase = "idle".into();
         w.politics.next_election_day = crate::society::FIRST_ELECTION_DAY;
         w.rng = rng;
         w.log("world_init", None, None, Source { kind: "init".into(), id: 0 }, format!("Dunia dibuat: {pop} NPC, {household} rumah tangga"));

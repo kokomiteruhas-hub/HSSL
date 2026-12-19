@@ -4,7 +4,7 @@
  "type": "object",
  "properties": {
   "schema_version": {
-   "const": 3
+   "const": 4
   },
   "config": {},
   "tick": {
@@ -337,6 +337,63 @@
   "next_approach": {
    "type": "integer",
    "minimum": 0
+  },
+  "norms": {
+   "type": "object"
+  },
+  "politics": {
+   "type": "object",
+   "properties": {
+    "head": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "phase": {
+     "enum": [
+      "idle",
+      "campaign"
+     ]
+    },
+    "next_election_day": {
+     "type": "integer"
+    },
+    "term_start_day": {
+     "type": "integer"
+    },
+    "policy": {
+     "type": "object",
+     "required": [
+      "tax_rate",
+      "tax_free",
+      "welfare",
+      "welfare_line"
+     ]
+    },
+    "candidates": {
+     "type": "array"
+    },
+    "history": {
+     "type": "array"
+    }
+   },
+   "required": [
+    "head",
+    "phase",
+    "next_election_day",
+    "policy",
+    "candidates",
+    "history"
+   ]
+  },
+  "births": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "deaths": {
+   "type": "integer",
+   "minimum": 0
   }
  },
  "required": [
@@ -367,7 +424,11 @@
   "player_log",
   "next_player_action",
   "approaches",
-  "next_approach"
+  "next_approach",
+  "norms",
+  "politics",
+  "births",
+  "deaths"
  ],
  "additionalProperties": false
 }

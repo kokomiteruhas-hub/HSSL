@@ -138,6 +138,24 @@ pub fn check(w: &World) -> Report {
     }
     c.check(w.npcs.values().filter(|n| n.born >= 0).count() as u64 == w.births, "birth_count", || format!("jumlah NPC lahir {} != penghitung {}", w.npcs.values().filter(|n| n.born >= 0).count(), w.births));
     c.check(w.deaths >= w.npcs.values().filter(|n| !n.alive).count() as u64, "death_count", || "penghitung kematian lebih kecil dari NPC yang tidak hidup".to_string());
+    // Politik: pemilu, jabatan, kebijakan
+    let pol = &w.politics;
+    c.check(pol.policy.tax_rate >= 0.0 && pol.policy.tax_rate <= 0.5 && pol.policy.welfare >= 0 && pol.policy.welfare <= 50, "policy_range", || "kebijakan di luar rentang".to_string());
+    c.check(w.config.politics || (pol.history.is_empty() && pol.head.is_none()), "politics_off", || "dunia tanpa politik punya pemilu/kepala".to_string());
+    c.check(pol.head.is_none_or(|h| reg(h)), "head_ref", || "kepala desa tidak terdaftar".to_string());
+    c.check(pol.phase == "idle" || pol.phase == "campaign", "politics_phase", || format!("fase tidak sah: {}", pol.phase));
+    c.check(pol.candidates.iter().all(|k| w.npcs.get(&k.npc).is_some_and(|n| n.age >= crate::society::ADULT)), "candidate_ref", || "calon bukan NPC dewasa".to_string());
+    for (i, e) in pol.history.iter().enumerate() {
+        let sum: u32 = e.tally.values().sum();
+        let rs: u32 = e.reasons.values().sum();
+        let top = e.tally.values().max().copied().unwrap_or(0);
+        c.check(e.id == i as u64 + 1 && sum == e.ballots && rs == e.ballots && e.ballots <= e.eligible && e.day <= w.day()
+            && e.winner.is_some_and(|x| e.tally.get(&x) == Some(&top) && reg(x)) && e.tally.keys().all(|&k| reg(k)),
+            "election_tally", || format!("pemilu {}: hitungan suara tidak konsisten", e.id));
+    }
+    if let (Some(h), Some(last)) = (pol.head, pol.history.last()) {
+        c.check(last.winner == Some(h) || !w.npcs[&h].alive || pol.head != last.winner, "head_winner", || "kepala desa bukan pemenang pemilu terakhir".to_string());
+    }
     // Player/NPC: registri, akun uang, sinkronisasi ikatan
     for (&id, p) in &w.players {
         c.check(p.id == id && id > PLAYER_BASE && !w.npcs.contains_key(&id), "player_id", || format!("pemain {id}: ID tidak sah"));

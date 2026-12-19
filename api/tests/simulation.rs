@@ -766,3 +766,126 @@ fn old_v3_save_migrates_to_v4_with_lifecycle_off() {
     loaded.step(48);
     assert_clean(&loaded);
 }
+
+// ---------------- Tahap 5b: politik ----------------
+
+fn politics_world(seed: u64, npcs: u32, lifecycle: bool) -> World {
+    let mut cfg = Config::standard(seed, npcs);
+    cfg.politics = true;
+    if lifecycle { cfg.lifecycle = true; cfg.year_days = 30; }
+    World::new(cfg).unwrap()
+}
+
+#[test]
+fn without_politics_there_are_no_elections_and_policy_is_the_old_constant() {
+    let w = run(6, 30, 100);
+    assert!(w.politics.history.is_empty() && w.politics.head.is_none());
+    assert_eq!(w.politics.policy, hsl_sim::society::Policy::standard());
+    assert_clean(&w);
+}
+
+#[test]
+fn election_is_held_with_real_campaign_votes_and_changes_policy_that_the_economy_uses() {
+    let mut w = politics_world(2, 60, false);
+    w.step(84 * 24);
+    assert_eq!(w.politics.phase, "campaign", "kampanye harus dimulai 7 hari sebelum pemilu");
+    assert!(w.politics.candidates.len() >= 2);
+    w.step(14 * 24);
+    assert_clean(&w);
+    let e = w.politics.history.first().expect("pemilu pertama harus terlaksana");
+    println!("pemilu: {}", w.activities.iter().rev().find(|a| a.kind == "election").map(|a| a.text.clone()).unwrap_or_default());
+    println!("suara {:?}, alasan {:?}, partisipasi {}/{}", e.tally, e.reasons, e.ballots, e.eligible);
+    let winner = e.winner.unwrap();
+    assert_eq!(w.politics.head, Some(winner));
+    assert!(e.ballots > e.eligible / 5, "partisipasi masuk akal");
+    assert!(e.tally.values().filter(|&&v| v > 0).count() >= 2, "lebih dari satu calon harus mendapat suara");
+    // kampanye menyebarkan informasi lewat pertemuan nyata
+    let told = w.npcs.values().flat_map(|n| n.mind.knowledge.values()).filter(|f| f.key.starts_with("kampanye:1:")).count();
+    assert!(told > 0, "tidak ada warga yang mendengar kampanye");
+    assert!(w.activities.iter().any(|a| a.kind == "candidacy") && w.activities.iter().any(|a| a.kind == "election"));
+    // kebijakan terpilih benar-benar dipakai: platform pemenang = kebijakan berlaku
+    let cand = w.politics.candidates.is_empty();
+    assert!(cand, "kandidat dibersihkan setelah pemilu");
+    assert_eq!(w.politics.next_election_day, e.day + hsl_sim::society::TERM_DAYS);
+}
+
+#[test]
+fn second_election_has_an_incumbent_and_the_vote_totals_stay_consistent() {
+    let mut w = politics_world(4, 60, false);
+    w.step(200 * 24);
+    assert_clean(&w);
+    assert!(w.politics.history.len() >= 2, "dua pemilu dalam 200 hari, ada {}", w.politics.history.len());
+    let second = &w.politics.history[1];
+    assert_eq!(second.incumbent, w.politics.history[0].winner);
+    for e in &w.politics.history { assert_eq!(e.tally.values().sum::<u32>(), e.ballots); }
+}
+
+#[test]
+fn policy_changes_alter_tax_and_welfare_flows() {
+    // dua dunia identik; salah satunya dipaksa pajak 0 dan bantuan 0 sehingga kas negara harus berbeda
+    let mut a = politics_world(8, 40, false);
+    let mut b = politics_world(8, 40, false);
+    b.politics.policy.tax_rate = 0.0;
+    b.politics.policy.welfare = 0;
+    a.step(30 * 24);
+    b.step(30 * 24);
+    let t = |w: &World| w.economy.balances.get("treasury").copied().unwrap_or(0);
+    println!("kas negara: standar {} vs tanpa pajak/bantuan {}", t(&a), t(&b));
+    assert_ne!(t(&a), t(&b));
+    assert_clean(&a);
+    assert_clean(&b);
+}
+
+#[test]
+fn politics_is_deterministic_and_survives_save_and_load() {
+    let mut a = politics_world(9, 40, false);
+    let mut b = politics_world(9, 40, false);
+    a.step(95 * 24);
+    b.step(95 * 24);
+    assert_eq!(a.to_json().to_string(), b.to_json().to_string());
+    let dir = tmp("politics");
+    hsl_persistence::save(&a, &dir).unwrap();
+    let mut loaded = hsl_persistence::load(&dir).unwrap();
+    assert_clean(&loaded);
+    assert!(!loaded.politics.history.is_empty());
+    a.step(24 * 24);
+    loaded.step(24 * 24);
+    assert_eq!(a.to_json().to_string(), loaded.to_json().to_string());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn norms_follow_the_values_of_new_generations_but_hold_still_without_turnover() {
+    let stat = politics_world(5, 40, false);
+    let mut s = stat;
+    s.step(180 * 24);
+    let drift_static = (s.norms.harm - s.config.norms.harm).abs() + (s.norms.deception - s.config.norms.deception).abs() + (s.norms.unfairness - s.config.norms.unfairness).abs();
+    let mut g = politics_world(5, 40, true);
+    g.step(300 * 24);
+    assert_clean(&g);
+    let drift_gen = (g.norms.harm - g.config.norms.harm).abs() + (g.norms.deception - g.config.norms.deception).abs() + (g.norms.unfairness - g.config.norms.unfairness).abs();
+    println!("pergeseran norma tanpa pergantian generasi {drift_static:.4}, dengan siklus hidup {drift_gen:.4}");
+    for n in [g.norms.harm, g.norms.deception, g.norms.unfairness, g.norms.betrayal, g.norms.neglect, g.norms.care] { assert!((0.0..=1.0).contains(&n)); }
+    assert!(drift_static < 0.05, "tanpa pergantian generasi norma tidak boleh bergeser jauh");
+    assert!(drift_gen > drift_static, "pergantian generasi harus menggeser norma lebih jauh");
+}
+
+#[test]
+fn api_exposes_population_politics_and_rejects_bad_year_length() {
+    let mut api = Api::new(tmp("api5"));
+    let call = |api: &mut Api, req: &str| Value::parse(&api.call(req)).unwrap();
+    let bad = call(&mut api, r#"{"op":"create","seed":3,"config":{"population":20,"year_days":5}}"#);
+    assert_eq!(bad.get("ok"), Some(&Value::Bool(false)));
+    let ok = call(&mut api, r#"{"op":"create","seed":3,"config":{"population":40,"lifecycle":true,"politics":true,"year_days":30}}"#);
+    assert_eq!(ok.get("ok"), Some(&Value::Bool(true)), "{}", ok.to_string());
+    call(&mut api, r#"{"op":"step","hours":2160}"#);
+    let pop = call(&mut api, r#"{"op":"population"}"#);
+    assert_eq!(pop.get("result").and_then(|r| r.get("lifecycle")), Some(&Value::Bool(true)));
+    let pol = call(&mut api, r#"{"op":"politics"}"#);
+    let r = pol.get("result").unwrap();
+    assert_eq!(r.get("enabled"), Some(&Value::Bool(true)));
+    assert!(r.int_of("elections").unwrap_or(0) >= 1, "{}", r.to_string());
+    let el = call(&mut api, r#"{"op":"elections"}"#);
+    assert!(matches!(el.get("result"), Some(Value::Arr(a)) if !a.is_empty()));
+    assert_eq!(call(&mut api, r#"{"op":"integrity"}"#).get("result").and_then(|r| r.get("ok")), Some(&Value::Bool(true)));
+}

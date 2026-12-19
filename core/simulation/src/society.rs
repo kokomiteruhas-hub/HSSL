@@ -3,7 +3,8 @@
 use crate::world::*;
 use hsl_economy as eco;
 use hsl_npc::memory;
-use hsl_shared::{clamp01, record, NpcId};
+use crate::actions::Ctx;
+use hsl_shared::{clamp01, clamp11, record, NpcId};
 use std::collections::BTreeMap;
 
 /// Usia dewasa: mulai mengambil keputusan, bekerja, dan berpacaran.
@@ -43,6 +44,8 @@ record!(pub struct Politics {
     pub baseline_money: f64,
     pub baseline_mood: f64,
     pub last_norm_day: u64,
+    /// rata-rata nilai moral orang dewasa saat politik mulai berjalan; norma bergeser mengikuti selisihnya
+    pub value_ref: BTreeMap<String, f64>,
 });
 
 impl World {
@@ -234,6 +237,201 @@ impl World {
         ])
     }
 
-    // ---------------- politik: diisi pada langkah berikutnya ----------------
-    pub(crate) fn politics_day(&mut self, _day: u64) {}
+    // ---------------- politik ----------------
+
+    fn adults(&self) -> Vec<NpcId> { self.npcs.values().filter(|n| n.alive && n.age >= ADULT).map(|n| n.id).collect() }
+
+    /// Persentil kekayaan 0 (termiskin) .. 1 (terkaya) di antara orang dewasa.
+    fn wealth_pct(&self, adults: &[NpcId]) -> BTreeMap<NpcId, f64> {
+        let mut by: Vec<(i64, NpcId)> = adults.iter().map(|&i| (self.money(i), i)).collect();
+        by.sort();
+        let d = (by.len().max(2) - 1) as f64;
+        by.iter().enumerate().map(|(r, &(_, i))| (i, r as f64 / d)).collect()
+    }
+
+    /// Kebijakan yang diinginkan seseorang: dari kepentingan sendiri (kekayaan) dan nilai (empati, keadilan). Dipakai calon dan pemilih.
+    fn preferred_policy(&self, id: NpcId, pct: f64) -> Policy {
+        let v = &self.npcs[&id].values;
+        let base = Policy::standard();
+        Policy {
+            tax_rate: (base.tax_rate + 0.15 * (0.5 - pct) + 0.05 * (v.fairness - 0.5)).clamp(0.03, 0.30),
+            welfare: (8.0 + 10.0 * (v.empathy - 0.5) + 6.0 * (0.5 - pct)).round().clamp(2.0, 20.0) as i64,
+            ..base
+        }
+    }
+
+    pub(crate) fn politics_day(&mut self, day: u64) {
+        // jabatan kosong karena kepala meninggal: pemilu dipercepat
+        if let Some(h) = self.politics.head {
+            if !self.npcs.get(&h).is_some_and(|n| n.alive) {
+                self.politics.head = None;
+                self.politics.next_election_day = self.politics.next_election_day.min(day + CAMPAIGN_DAYS + 1);
+                let text = format!("{} meninggal; jabatan kepala desa kosong, pemilu dipercepat", self.name(h));
+                self.log("office_vacant", Some(h), None, Source { kind: "rule".into(), id: day }, text);
+            }
+        }
+        if self.politics.value_ref.is_empty() { self.record_value_reference(); }
+        if self.politics.phase == "idle" && day + CAMPAIGN_DAYS >= self.politics.next_election_day { self.start_campaign(day); }
+        else if self.politics.phase == "campaign" && day >= self.politics.next_election_day { self.hold_election(day); }
+        if day >= self.politics.last_norm_day + 30 { self.evolve_norms(day); }
+    }
+
+    fn start_campaign(&mut self, day: u64) {
+        let adults = self.adults();
+        if adults.len() < 6 { self.politics.next_election_day = day + TERM_DAYS; return; }
+        let pct = self.wealth_pct(&adults);
+        let mut scored: Vec<(f64, NpcId)> = adults.iter().map(|&id| {
+            let p = &self.npcs[&id].mind.personality;
+            let liked = self.bonds.values().filter(|b| b.to == id && b.warmth() > 0.3).count() as f64;
+            let standing = (liked / 10.0).min(1.0);
+            let incumbent = if self.politics.head == Some(id) { 0.1 } else { 0.0 };
+            (0.35 * p.extraversion + 0.25 * p.conscientiousness + 0.2 * p.agreeableness + 0.2 * standing + incumbent + self.rng.range(-0.05, 0.05), id)
+        }).collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let cands: Vec<Candidate> = scored.iter().take(3).map(|&(_, id)| Candidate { npc: id, platform: self.preferred_policy(id, pct[&id]) }).collect();
+        for c in &cands {
+            let text = format!("{} mencalonkan diri (pajak {:.1}%, bantuan {}/hari)", self.name(c.npc), c.platform.tax_rate * 100.0, c.platform.welfare);
+            self.log("candidacy", Some(c.npc), None, Source { kind: "rule".into(), id: day }, text);
+        }
+        self.politics.candidates = cands;
+        self.politics.phase = "campaign".into();
+    }
+
+    /// Dipanggil tiap petang saat masa kampanye: calon menemui warga di pasar. Informasi menyebar hanya lewat pertemuan nyata.
+    pub(crate) fn campaign_round(&mut self) {
+        let day = self.day();
+        let eid = self.politics.history.len() as u64 + 1;
+        let cands = self.politics.candidates.clone();
+        for c in cands {
+            if !self.npcs.get(&c.npc).is_some_and(|n| n.alive) { continue; }
+            self.npcs.get_mut(&c.npc).unwrap().location = "pasar".into();
+            let mut audience: Vec<NpcId> = self.npcs.values()
+                .filter(|n| n.alive && n.age >= ADULT && n.id != c.npc && n.location == "pasar" && n.activity != "sleep").map(|n| n.id).collect();
+            for i in (1..audience.len()).rev() { audience.swap(i, self.rng.below(i + 1)); }
+            audience.truncate(8);
+            let origin = format!("rule:{day}");
+            let tick = self.tick;
+            for v in audience {
+                let trust = self.bond(v, c.npc).map_or(0.4, |b| b.trust.max(0.2));
+                let fact = hsl_npc::Fact {
+                    key: format!("kampanye:{eid}:{}", c.npc), domain: "politik".into(), topic: "kampanye".into(), about: Some(c.npc),
+                    valence: 0.5, confidence: 0.6, source: "told".into(), from: Some(c.npc), tick, origin: origin.clone(),
+                };
+                let _ = self.npcs.get_mut(&v).unwrap().mind.learn_fact(fact, trust);
+                let mut ctx = Ctx { actor: c.npc, decision: 0, changes: vec![], witnesses: vec![], origin: Some(origin.clone()) };
+                self.feel_bond(&mut ctx, v, c.npc, "chat", 0.6);
+            }
+        }
+    }
+
+    fn hold_election(&mut self, day: u64) {
+        let eid = self.politics.history.len() as u64 + 1;
+        let cands: Vec<Candidate> = self.politics.candidates.iter().filter(|c| self.npcs.get(&c.npc).is_some_and(|n| n.alive)).cloned().collect();
+        let tick = self.tick;
+        if cands.len() < 2 {
+            self.politics.phase = "idle".into();
+            self.politics.candidates.clear();
+            self.politics.next_election_day = day + CAMPAIGN_DAYS + 1;
+            return;
+        }
+        let voters = self.adults();
+        let pct = self.wealth_pct(&voters);
+        let mean_money = voters.iter().map(|&v| self.money(v) as f64).sum::<f64>() / voters.len().max(1) as f64;
+        let mood = self.metrics()["avg_mood"];
+        let incumbent = self.politics.head;
+        let perf = clamp11((mean_money - self.politics.baseline_money) / self.politics.baseline_money.max(50.0)) * 0.8
+            + clamp11((mood - self.politics.baseline_mood) * 3.0) * 0.5;
+        let mut tally: BTreeMap<NpcId, u32> = cands.iter().map(|c| (c.npc, 0)).collect();
+        let mut reasons: BTreeMap<String, u32> = BTreeMap::new();
+        let mut choice: Vec<(NpcId, NpcId)> = vec![];
+        for &v in &voters {
+            let n = &self.npcs[&v];
+            let turnout = (0.3 + 0.45 * n.mind.personality.conscientiousness + 0.15 * n.mind.personality.extraversion).clamp(0.0, 0.95);
+            if !self.rng.chance(turnout) { continue; }
+            let pref = self.preferred_policy(v, pct[&v]);
+            // komponen tiap calon: [kebijakan, kenal, reputasi, kinerja]
+            let comps: Vec<[f64; 4]> = cands.iter().map(|c| {
+                let fit = -((pref.tax_rate - c.platform.tax_rate).abs() / 0.15 + (pref.welfare - c.platform.welfare).abs() as f64 / 10.0);
+                let warmth = if c.npc == v { 1.0 } else { self.bond(v, c.npc).map_or(0.0, |b| b.warmth()) };
+                let rep = (self.npcs[&v].mind.knowledge.values().filter(|f| f.about == Some(c.npc)).map(|f| f.valence * f.confidence).sum::<f64>()).clamp(-1.0, 1.0) * 0.8;
+                [fit, warmth, rep, if Some(c.npc) == incumbent { perf } else { 0.0 }]
+            }).collect();
+            let mean_fit = comps.iter().map(|c| c[0]).sum::<f64>() / comps.len() as f64;
+            let noise: Vec<f64> = cands.iter().map(|_| self.rng.range(-0.15, 0.15)).collect();
+            let (bi, bu) = comps.iter().enumerate().map(|(i, c)| (i, c.iter().sum::<f64>() + noise[i])).fold((0, f64::MIN), |a, x| if x.1 > a.1 { x } else { a });
+            if bu < -1.2 { continue; } // semua calon terlalu jauh dari keinginan: golput
+            let c = comps[bi];
+            let why = [("kebijakan", c[0] - mean_fit), ("kenal", c[1]), ("reputasi", c[2]), ("kinerja", c[3])].into_iter().fold(("kebijakan", f64::MIN), |a, x| if x.1 > a.1 { x } else { a }).0;
+            *reasons.entry(why.into()).or_default() += 1;
+            *tally.get_mut(&cands[bi].npc).unwrap() += 1;
+            choice.push((v, cands[bi].npc));
+        }
+        let ballots = choice.len() as u32;
+        let winner = tally.iter().max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0))).map(|(&id, _)| id).unwrap();
+        let platform = cands.iter().find(|c| c.npc == winner).unwrap().platform.clone();
+        let origin = format!("rule:{day}");
+        for &(v, c) in &choice {
+            let mind = &mut self.npcs.get_mut(&v).unwrap().mind;
+            let about = if v == winner { None } else { Some(winner) };
+            if c == winner { mind.emotions.add("joy", 0.1); memory::remember(mind, tick, "candidate_won", about, 0.3, 0.4, &origin); }
+            else { mind.emotions.add("anger", 0.05); memory::remember(mind, tick, "candidate_lost", about, -0.2, 0.4, &origin); }
+        }
+        for c in &cands {
+            let mind = &mut self.npcs.get_mut(&c.npc).unwrap().mind;
+            if c.npc == winner { mind.emotions.add("joy", 0.4); memory::remember(mind, tick, "won_election", None, 0.8, 0.9, &origin); }
+            else { mind.emotions.add("sadness", 0.2); memory::remember(mind, tick, "lost_election", None, -0.6, 0.8, &origin); }
+        }
+        let old = self.politics.policy.clone();
+        self.politics.policy = Policy { tax_rate: platform.tax_rate, welfare: platform.welfare, ..old.clone() };
+        self.politics.head = Some(winner);
+        self.politics.term_start_day = day;
+        self.politics.baseline_money = mean_money;
+        self.politics.baseline_mood = mood;
+        self.politics.next_election_day = day + TERM_DAYS;
+        self.politics.phase = "idle".into();
+        self.politics.candidates.clear();
+        self.politics.history.push(Election { id: eid, day, eligible: voters.len() as u32, ballots, incumbent, winner: Some(winner), tally: tally.clone(), reasons });
+        let text = format!("Pemilu {eid}: {} terpilih ({} dari {} suara, partisipasi {:.0}%); pajak {:.1}%→{:.1}%, bantuan {}→{}",
+            self.name(winner), tally[&winner], ballots, 100.0 * ballots as f64 / voters.len().max(1) as f64, old.tax_rate * 100.0, platform.tax_rate * 100.0, old.welfare, platform.welfare);
+        self.log("election", Some(winner), None, Source { kind: "rule".into(), id: day }, text);
+    }
+
+    const NORM_MAP: [(&'static str, &'static str); 6] = [("harm", "empathy"), ("deception", "honesty"), ("unfairness", "fairness"), ("betrayal", "loyalty"), ("neglect", "responsibility"), ("care", "empathy")];
+
+    fn value_means(&self) -> BTreeMap<String, f64> {
+        let adults = self.adults();
+        let n = adults.len().max(1) as f64;
+        let get = |k: &str, v: &hsl_moral::Values| match k { "empathy" => v.empathy, "honesty" => v.honesty, "fairness" => v.fairness, "loyalty" => v.loyalty, _ => v.responsibility };
+        ["empathy", "honesty", "fairness", "loyalty", "responsibility"].iter()
+            .map(|k| (k.to_string(), adults.iter().map(|i| get(k, &self.npcs[i].values)).sum::<f64>() / n)).collect()
+    }
+
+    fn record_value_reference(&mut self) {
+        self.politics.value_ref = self.value_means();
+        self.politics.last_norm_day = self.day();
+        self.politics.baseline_money = { let a = self.adults(); a.iter().map(|&i| self.money(i) as f64).sum::<f64>() / a.len().max(1) as f64 };
+        self.politics.baseline_mood = self.metrics()["avg_mood"];
+    }
+
+    /// Norma mengikuti nilai warga: tiap 30 hari bergerak 20% menuju (norma awal + 0,8 × selisih rata-rata nilai orang dewasa dari acuan).
+    /// Tanpa pergantian generasi nilai warga tetap, sehingga norma nyaris tidak bergeser; model ini sengaja sederhana (konformitas saja).
+    fn evolve_norms(&mut self, day: u64) {
+        self.politics.last_norm_day = day;
+        let now = self.value_means();
+        let init = &self.config.norms;
+        let mut moved = vec![];
+        for (nk, vk) in Self::NORM_MAP {
+            let shift = now[vk] - self.politics.value_ref[vk];
+            let initial = match nk { "harm" => init.harm, "deception" => init.deception, "unfairness" => init.unfairness, "betrayal" => init.betrayal, "neglect" => init.neglect, _ => init.care };
+            let cur = match nk { "harm" => &mut self.norms.harm, "deception" => &mut self.norms.deception, "unfairness" => &mut self.norms.unfairness, "betrayal" => &mut self.norms.betrayal, "neglect" => &mut self.norms.neglect, _ => &mut self.norms.care };
+            let target = clamp01(initial + 0.8 * shift);
+            let next = *cur + 0.2 * (target - *cur);
+            if (next - *cur).abs() >= 0.002 { moved.push(format!("{nk} {:.3}→{:.3}", *cur, next)); }
+            *cur = next;
+        }
+        if !moved.is_empty() {
+            let text = format!("Norma bergeser: {}", moved.join(", "));
+            self.log("norm_shift", None, None, Source { kind: "rule".into(), id: day }, text);
+        }
+    }
 }

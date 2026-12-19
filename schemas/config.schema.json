@@ -244,6 +244,17 @@
     ],
     "additionalProperties": false
    }
+  },
+  "lifecycle": {
+   "type": "boolean"
+  },
+  "politics": {
+   "type": "boolean"
+  },
+  "year_days": {
+   "type": "integer",
+   "minimum": 30,
+   "maximum": 720
   }
  },
  "required": [

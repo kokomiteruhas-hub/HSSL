@@ -8,6 +8,9 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Siklus hidup dan institusi (Tahap 5)
+Lihat [documentation/SOCIETY.md](documentation/SOCIETY.md). Opsional dan mati secara default; dunia lama tidak berubah (diukur: N1 0,59, N2 0,52, L1 0,54, M2 −0,15 sama). Empat engine tidak diubah.
+
 ### Fitur: Player dan Reputasi (Tahap 3)
 Lihat [documentation/PLAYER.md](documentation/PLAYER.md). Perilaku NPC tanpa pemain tidak berubah (diukur: N1, N2, L1, M2 sama).
 
@@ -16,6 +19,13 @@ Lihat [documentation/SDK.md](documentation/SDK.md). Empat engine dan simulasi ti
 
 ### Fitur: Player 3b — NPC memulai interaksi, pasangan/keluarga, event dunia
 Lihat PLAYER.md. Ini lapisan Simulasi (orkestrator `core/simulation`), bukan perubahan empat engine. Dunia tanpa pemain tidak berubah (diukur: N1 0,59, N2 0,52, L1 0,54, M2 −0,15 sama).
+
+### Simulasi dan modul (Tahap 5)
+- Ditambahkan: `config.lifecycle` (usia dari tanggal lahir, kematian Gompertz menurut usia, kelahiran pasangan menikah, anak < 18 tanpa keputusan, pewarisan sifat 50%, warisan harta), `config.politics` (pencalonan, kampanye lewat pertemuan nyata, pemilu kepala desa tiap 90 hari, kebijakan pajak/bantuan yang dipakai ekonomi, norma bergeser mengikuti nilai warga), `config.year_days`.
+- Diubah: pajak dan bantuan sosial sekarang hanya untuk dewasa dan membaca kebijakan berlaku (nilai awal sama dengan konstanta lama); norma berjalan disimpan di `World.norms` (awal = `config.norms`); `schema_version` 3 → 4 dengan migrasi v3→v4 (tanggal lahir NPC dari usia, config baru bernilai mati, politik awal).
+- Diperbaiki (selama uji): saudara kandung baru tidak punya ikatan (ditangkap Integrity Checker `desync_kin`); memori pemilih tentang dirinya sendiri; fase politik awal kosong.
+- Integrity Checker: `age_born`, `child_state`, `birth_kin`, `birth_count`, `death_count`, `npc_account`, `policy_range`, `politics_off`, `head_ref`, `politics_phase`, `candidate_ref`, `election_tally`, `head_winner`.
+- Tes baru (13): siklus hidup mati secara default, usia/kelahiran/anak/kematian konsisten 20 tahun, kemiripan sifat anak-orang tua, warisan ke pasangan, determinisme dan simpan/muat (siklus hidup dan politik), migrasi v3→v4, pemilu dengan kampanye dan suara, pemilu kedua dengan petahana, kebijakan mengubah kas negara, norma menurut generasi, tanpa politik tidak ada pemilu.
 
 ### Engine
 
@@ -52,10 +62,11 @@ Lihat PLAYER.md. Ini lapisan Simulasi (orkestrator `core/simulation`), bukan per
 - Diubah: kenaikan afeksi per obrolan menjadi (kesukaan−0,38)×4 × sisa ruang.
 
 ### Aplikasi
+- Ditambahkan (Tahap 5): op API `population`, `politics`, `elections`; parameter `lifecycle`, `politics`, `year_days` pada `create`; skema JSON versi 4.
 - Ditambahkan (3b): op API `player_inbox`, `player_respond`, parameter `kin` pada `player_create`; skema JSON versi 3.
 - Ditambahkan: op API `players`, `player_create`, `player_move`, `player_act`, `player`, `reputation`; `hsl-cli --demo-player`; skema JSON versi 2. GUI belum memiliki tampilan pemain (Tahap 7).
 - Tidak ada perubahan pada GUI, aplikasi desktop, `hsl-cli`, `hsl-server`, adapter, dan skema. Satu-satunya perubahan antarmuka: op `decay` Love Engine (di atas).
-- Kompatibilitas: `schema_version` 3. Simpanan v1 dan v2 dimigrasi otomatis. Kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
+- Kompatibilitas: `schema_version` 4. Simpanan v1, v2, dan v3 dimigrasi otomatis. Kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
 - Build Windows: belum dijalankan untuk perubahan putaran 3 (ditunda atas permintaan pemilik proyek).
 
 - Ditambahkan (Tahap 4): fungsi C ABI `hsl_abi_version`, op API `version`; adapter C# kini thread-safe, memuat `AbiVersion`, `CallOrThrow`, dan `SmokeTest`; uji asap Unity, Godot .NET, dan Unreal (`SelfTest`); Godot `Call_` diganti `CallJson`.

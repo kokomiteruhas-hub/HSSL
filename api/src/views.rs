@@ -114,6 +114,19 @@ pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
             ])
         }
         "population" => w.population_stats(),
+        "politics" => {
+            let p = &w.politics;
+            Value::obj([
+                ("enabled", Value::Bool(w.config.politics)),
+                ("head", p.head.map_or(Value::Null, |h| Value::obj([("id", h.to_json()), ("name", s(w.name(h)))]))),
+                ("phase", s(&p.phase)), ("next_election_day", p.next_election_day.to_json()), ("term_start_day", p.term_start_day.to_json()),
+                ("policy", p.policy.to_json()), ("norms", w.norms.to_json()),
+                ("candidates", arr(p.candidates.iter().map(|c| Value::obj([("id", c.npc.to_json()), ("name", s(w.name(c.npc))), ("platform", c.platform.to_json())])))),
+                ("elections", p.history.len().to_json()),
+                ("last_election", p.history.last().map_or(Value::Null, |e| e.to_json())),
+            ])
+        }
+        "elections" => arr(w.politics.history.iter().map(|e| e.to_json())),
         "players" => arr(w.players.keys().map(|&id| player_row(w, id))),
         "player_create" => {
             let mut kin: Vec<(NpcId, String)> = vec![];

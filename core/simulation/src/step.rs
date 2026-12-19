@@ -40,6 +40,7 @@ impl World {
             let present = at[&self.npcs[&id].location].clone();
             self.act(id, &present);
         }
+        if self.config.politics && self.politics.phase == "campaign" && hour == 18 { self.campaign_round(); }
         if !self.players.is_empty() { self.npc_approaches(); }
         if hour == 0 { self.end_of_day(); }
     }

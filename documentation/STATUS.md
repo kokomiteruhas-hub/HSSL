@@ -19,7 +19,7 @@ Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setela
 | Contoh host C dan C++ | dikompilasi dan dijalankan |
 | Skema JSON | data 100 NPC tervalidasi |
 
-Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2 dan v2→v3, simpan/muat; Tahap 3b: pendekatan NPC, pasangan/nikah/putus, validasi keluarga, event pemain, determinisme. 38 tes integrasi simulasi lolos (31 + 7), 0 gagal; `hsl-eval --quick --seeds 4` identik dengan sebelum 3b. Hanya Linux.
+Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2 dan v2→v3, simpan/muat; Tahap 3b: pendekatan NPC, pasangan/nikah/putus, validasi keluarga, event pemain, determinisme. Tahap 5: siklus hidup (usia, kematian, kelahiran, warisan, anak, pewarisan sifat, determinisme, migrasi v3→v4) dan politik (kampanye, pemilu, kebijakan yang dipakai ekonomi, norma, petahana, simpan/muat, API). 51 tes integrasi simulasi lolos, 0 gagal; `hsl-eval --quick --seeds 4` identik dengan sebelum Tahap 5. Hanya Linux.
 
 | Populasi, 30 hari | Waktu | Jam-simulasi/detik | Memori puncak | Simpanan |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bysta
 ## Belum ada
 - GDExtension untuk GDScript.
 - Kelahiran, anak, penuaan. Semua NPC dewasa (19+).
-- Pemilu atau institusi politik; politik baru berupa perdebatan subsidi. Norma masyarakat tidak berubah sendiri.
+- Institusi selain kepala desa (dewan, pengadilan, polisi, partai); pemain tidak ikut pemilu. Pemilu dan siklus hidup opsional (lihat SOCIETY.md); norma bergeser hanya bila `politics` aktif.
 - Grafik relasi visual (Relationship Explorer berupa tabel).
 - Komunikasi bahasa alami: NPC bertukar fakta terstruktur, teks posting dari templat.
 - Entitas pemain.
