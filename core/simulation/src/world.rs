@@ -20,14 +20,21 @@ record!(pub struct Config {
     pub norms: Norms,
     /// kosong = definisi bawaan engine
     pub events: Vec<EventDef>,
+    /// siklus hidup: usia bertambah, kematian menurut usia, kelahiran, warisan (mati = perilaku lama)
+    pub lifecycle: bool,
+    /// institusi politik: pemilu dan kebijakan pajak/bantuan, evolusi norma (mati = perilaku lama)
+    pub politics: bool,
+    /// hari per tahun simulasi (30..720)
+    pub year_days: u32,
 });
 
 impl Config {
     pub fn standard(seed: u64, population: u32) -> Self {
-        Config { seed, population, employment_rate: 0.75, social_media_rate: 0.7, start_rainfall: 0.45, norms: Norms::standard(), events: vec![] }
+        Config { seed, population, employment_rate: 0.75, social_media_rate: 0.7, start_rainfall: 0.45, norms: Norms::standard(), events: vec![], lifecycle: false, politics: false, year_days: 360 }
     }
     pub fn validate(&self) -> Result<()> {
         if !(2..=2000).contains(&self.population) { return Err("populasi harus 2..2000".into()); }
+        if !(30..=720).contains(&self.year_days) { return Err("year_days harus 30..720".into()); }
         for (k, v) in [("employment_rate", self.employment_rate), ("social_media_rate", self.social_media_rate), ("start_rainfall", self.start_rainfall)] {
             if !(0.0..=1.0).contains(&v) { return Err(format!("{k} harus 0..1")); }
         }
@@ -42,6 +49,8 @@ record!(pub struct Npc {
     pub id: NpcId,
     pub name: String,
     pub age: u32,
+    /// hari kelahiran (bisa negatif untuk penghuni awal); usia = (hari − born) / year_days saat siklus hidup aktif
+    pub born: i64,
     /// "L" | "P"
     pub gender: String,
     /// "L" | "P" | "LP"
@@ -142,6 +151,11 @@ record!(pub struct World {
     pub next_player_action: u64,
     pub approaches: VecDeque<Approach>,
     pub next_approach: u64,
+    /// norma masyarakat yang berlaku; awalnya sama dengan config.norms dan bergeser bila politics aktif
+    pub norms: Norms,
+    pub politics: crate::society::Politics,
+    pub births: u64,
+    pub deaths: u64,
 });
 
 pub const MAX_ACTIVITIES: usize = 20_000;
@@ -166,10 +180,12 @@ impl World {
             weather: Weather { rainfall: config.start_rainfall, demand: 1.0, outdoor_closed_until: 0 },
             economy: Economy { price_index: 1.0, ..Default::default() },
             groups: Groups::standard(),
+            norms: config.norms.clone(),
             config,
             ..Default::default()
         };
         let pop = w.config.population;
+        let yd = w.config.year_days as i64;
         let mut next: NpcId = 1;
         let mut household = 0u32;
         while next <= pop {
@@ -192,7 +208,7 @@ impl World {
                 let mind = Mind::new(id, &mut rng);
                 let values = Values::random(&mut rng, mind.personality.agreeableness, mind.personality.conscientiousness);
                 w.npcs.insert(id, Npc {
-                    id, name: format!("{first} {surname}"), age, gender: gender.into(), attracted_to: attracted.into(), alive: true,
+                    id, name: format!("{first} {surname}"), age, born: -(age as i64 * yd) - (id as i64 * 37 % yd), gender: gender.into(), attracted_to: attracted.into(), alive: true,
                     health: rng.range(0.75, 1.0), guilt: 0.0, location: format!("home:{household}"), activity: "idle".into(), values, mind,
                 });
                 members.push(id);
@@ -208,6 +224,8 @@ impl World {
                 w.platform.accounts.insert(id, Account { npc: id, handle: format!("{first}{id}"), following: BTreeSet::new() });
             }
         }
+        w.politics.policy = crate::society::Policy::standard();
+        w.politics.next_election_day = crate::society::FIRST_ELECTION_DAY;
         w.rng = rng;
         w.log("world_init", None, None, Source { kind: "init".into(), id: 0 }, format!("Dunia dibuat: {pop} NPC, {household} rumah tangga"));
         Ok(w)

@@ -113,6 +113,7 @@ pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
                 ("traces", arr(w.traces.get(&id).into_iter().flat_map(|q| q.iter().rev()).map(Json::to_json))),
             ])
         }
+        "population" => w.population_stats(),
         "players" => arr(w.players.keys().map(|&id| player_row(w, id))),
         "player_create" => {
             let mut kin: Vec<(NpcId, String)> = vec![];

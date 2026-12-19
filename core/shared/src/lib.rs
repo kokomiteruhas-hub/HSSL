@@ -8,7 +8,7 @@ pub use json::{Json, Value};
 pub use rng::Rng;
 
 /// Versi skema data yang ditulis oleh build ini.
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 /// Versi kontrak API (lihat documentation/API.md).
 pub const API_VERSION: &str = "1.0";
 

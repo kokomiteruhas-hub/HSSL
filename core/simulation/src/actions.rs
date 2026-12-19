@@ -58,7 +58,7 @@ impl World {
             closeness: bond.map_or(0.0, Bond::warmth),
             witnesses: witnesses as u32,
         };
-        hsl_moral::evaluate(&n.values, &act, &self.config.norms, &s)
+        hsl_moral::evaluate(&n.values, &act, &self.norms, &s)
     }
 
     fn social_targets(&mut self, actor: NpcId, present: &[NpcId]) -> Vec<NpcId> {

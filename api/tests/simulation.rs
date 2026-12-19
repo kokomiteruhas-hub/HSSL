@@ -427,7 +427,7 @@ fn old_v1_save_migrates_to_v2_without_players() {
     if let Value::Obj(m) = &mut doc { for k in ["players", "player_log", "next_player_action"] { m.remove(k); } }
     doc.set("schema_version", Value::Int(1));
     let loaded = hsl_persistence::import(doc).unwrap();
-    assert_eq!(loaded.schema_version, 3);
+    assert_eq!(loaded.schema_version, hsl_shared::SCHEMA_VERSION);
     assert!(loaded.players.is_empty() && loaded.player_log.is_empty());
     assert_clean(&loaded);
 }
@@ -609,7 +609,7 @@ fn old_v2_save_migrates_to_v3_without_approaches() {
     if let Value::Obj(m) = &mut doc { for k in ["approaches", "next_approach"] { m.remove(k); } }
     doc.set("schema_version", Value::Int(2));
     let loaded = hsl_persistence::import(doc).unwrap();
-    assert_eq!(loaded.schema_version, 3);
+    assert_eq!(loaded.schema_version, hsl_shared::SCHEMA_VERSION);
     assert!(loaded.approaches.is_empty());
     assert_clean(&loaded);
 }
@@ -633,3 +633,136 @@ fn world_with_relationship_and_approaches_survives_save_and_load() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+
+// ---------------- Tahap 5a: siklus hidup ----------------
+
+fn life_world(seed: u64, npcs: u32) -> World {
+    let mut cfg = Config::standard(seed, npcs);
+    cfg.lifecycle = true;
+    cfg.year_days = 30;
+    World::new(cfg).unwrap()
+}
+
+#[test]
+fn lifecycle_is_off_by_default_so_ages_and_population_stay_fixed() {
+    let w = run(5, 30, 40);
+    assert!(!w.config.lifecycle && !w.config.politics);
+    assert_eq!(w.births, 0);
+    assert!(w.npcs.values().all(|n| n.age >= 19 && n.born < 0));
+    assert_clean(&w);
+}
+
+#[test]
+fn lifecycle_ages_people_and_keeps_births_children_and_deaths_consistent() {
+    let mut w = life_world(3, 50);
+    let start_ages: Vec<(u32, u32)> = w.npcs.values().map(|n| (n.id, n.age)).collect();
+    let (mut max_children, mut grew_up) = (0usize, 0usize);
+    for _ in 0..20 {
+        w.step(30 * 24); // satu "tahun"
+        assert_clean(&w);
+        max_children = max_children.max(w.npcs.values().filter(|n| n.alive && n.age < 18).count());
+        grew_up = grew_up.max(w.npcs.values().filter(|n| n.born >= 0 && n.age >= 18).count());
+    }
+    let stats = w.population_stats();
+    println!("20 tahun: lahir {} mati {} hidup {} anak maks {} anak yang dewasa {}", w.births, w.deaths, w.npcs.values().filter(|n| n.alive).count(), max_children, grew_up);
+    println!("{}", stats.to_string());
+    assert!(w.births > 0, "harus ada kelahiran");
+    assert!(w.deaths > 0, "dalam 20 tahun dengan usia awal 19-62 harus ada kematian");
+    assert!(max_children > 0);
+    // setiap NPC awal yang masih hidup bertambah tua tepat 20 tahun
+    for (id, a0) in start_ages {
+        let n = &w.npcs[&id];
+        if n.alive { assert_eq!(n.age, a0 + 20, "NPC {id}"); }
+    }
+    // kematian menurut usia: yang meninggal rata-rata lebih tua dari yang bertahan hidup
+    let dead_avg = |alive: bool| { let v: Vec<f64> = w.npcs.values().filter(|n| n.alive == alive && n.born < 0).map(|n| n.age as f64).collect(); v.iter().sum::<f64>() / v.len().max(1) as f64 };
+    println!("rata-rata usia awal-cohort: hidup {:.1}, mati {:.1}", dead_avg(true), dead_avg(false));
+    assert!(w.npcs.values().all(|n| n.alive || n.age <= 120));
+    // anak lahir mewarisi sebagian sifat orang tua
+    let mut pairs = 0;
+    for n in w.npcs.values().filter(|n| n.born >= 0) {
+        let ps: Vec<&hsl_sim::Npc> = w.families.kin.iter().filter(|k| k.relation == "parent" && k.b == n.id).map(|k| &w.npcs[&k.a]).collect();
+        assert_eq!(ps.len(), 2);
+        pairs += 1;
+    }
+    assert!(pairs > 0);
+}
+
+#[test]
+fn heredity_is_measurable_children_resemble_parents_more_than_strangers() {
+    let (mut near, mut far, mut n) = (0.0, 0.0, 0);
+    for seed in 1..=2u64 {
+        let mut w = life_world(seed, 60);
+        w.step(14 * 30 * 24);
+        assert_clean(&w);
+        let kids: Vec<u32> = w.npcs.values().filter(|x| x.born >= 0).map(|x| x.id).collect();
+        let all: Vec<u32> = w.npcs.keys().copied().collect();
+        for k in kids {
+            let ps: Vec<u32> = w.families.kin.iter().filter(|x| x.relation == "parent" && x.b == k).map(|x| x.a).collect();
+            let mid = |f: fn(&hsl_npc::Personality) -> f64| ps.iter().map(|p| f(&w.npcs[p].mind.personality)).sum::<f64>() / 2.0;
+            let dist = |m: f64, o: f64| (m - o).abs();
+            let c = &w.npcs[&k].mind.personality;
+            near += dist(mid(|p| p.agreeableness), c.agreeableness) + dist(mid(|p| p.conscientiousness), c.conscientiousness);
+            let stranger = all[(k as usize * 7 + 3) % all.len()];
+            if ps.contains(&stranger) || stranger == k { continue; }
+            let s = &w.npcs[&stranger].mind.personality;
+            far += dist(s.agreeableness, c.agreeableness) + dist(s.conscientiousness, c.conscientiousness);
+            n += 1;
+        }
+    }
+    println!("jarak sifat anak-orang tua {:.3} vs anak-orang asing {:.3} (n={n})", near / n.max(1) as f64, far / n.max(1) as f64);
+    assert!(n >= 4, "perlu cukup anak: {n}");
+    assert!(near / (n as f64) < far / (n as f64), "anak harus lebih mirip orang tuanya");
+}
+
+#[test]
+fn death_passes_wealth_to_spouse_or_children_and_keeps_money_conserved() {
+    let mut w = life_world(7, 40);
+    let (id, spouse) = w.npcs.keys().copied().find_map(|i| w.families.spouse(i).map(|s| (i, s))).expect("ada pasangan menikah");
+    let (before_dead, before_sp) = (w.money(id), w.money(spouse));
+    assert!(before_dead > 0);
+    w.npcs.get_mut(&id).unwrap().health = 0.01;
+    w.step(24);
+    assert!(!w.npcs[&id].alive, "NPC dengan kesehatan 0,01 harus meninggal");
+    assert_eq!(w.money(id), 0, "harta harus sudah diwariskan");
+    assert!(w.money(spouse) > before_sp, "pasangan harus mewarisi");
+    assert!(w.activities.iter().any(|a| a.kind == "death" && a.actor == Some(id)));
+    assert_clean(&w);
+    assert!(w.economy.balanced());
+}
+
+#[test]
+fn lifecycle_is_deterministic_and_survives_save_and_load() {
+    let mut a = life_world(11, 30);
+    let mut b = life_world(11, 30);
+    a.step(6 * 30 * 24);
+    b.step(6 * 30 * 24);
+    assert_eq!(a.to_json().to_string(), b.to_json().to_string());
+    let dir = tmp("life");
+    hsl_persistence::save(&a, &dir).unwrap();
+    let mut loaded = hsl_persistence::load(&dir).unwrap();
+    assert_clean(&loaded);
+    a.step(30 * 24);
+    loaded.step(30 * 24);
+    assert_eq!(a.to_json().to_string(), loaded.to_json().to_string());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn old_v3_save_migrates_to_v4_with_lifecycle_off() {
+    let w = run(4, 20, 2);
+    let ages: Vec<(u32, u32)> = w.npcs.values().map(|n| (n.id, n.age)).collect();
+    let mut doc = hsl_persistence::export(&w);
+    if let Value::Obj(m) = &mut doc {
+        for k in ["norms", "politics", "births", "deaths"] { m.remove(k); }
+        if let Some(Value::Obj(c)) = m.get_mut("config") { for k in ["lifecycle", "politics", "year_days"] { c.remove(k); } }
+        if let Some(Value::Obj(npcs)) = m.get_mut("npcs") { for n in npcs.values_mut() { if let Value::Obj(o) = n { o.remove("born"); } } }
+    }
+    doc.set("schema_version", Value::Int(3));
+    let mut loaded = hsl_persistence::import(doc).unwrap();
+    assert_eq!(loaded.schema_version, hsl_shared::SCHEMA_VERSION);
+    assert!(!loaded.config.lifecycle && !loaded.config.politics && loaded.config.year_days == 360);
+    for (id, a) in ages { assert_eq!(loaded.npcs[&id].age, a); }
+    loaded.step(48);
+    assert_clean(&loaded);
+}

@@ -11,7 +11,35 @@ pub type Step = (i64, fn(Value) -> Result<Value>);
 
 /// Daftar migrasi resmi. Kosong: versi 1 adalah skema pertama.
 /// Saat skema berubah, naikkan SCHEMA_VERSION dan tambahkan langkah di sini.
-pub const MIGRATIONS: &[Step] = &[(1, v1_to_v2), (2, v2_to_v3)];
+pub const MIGRATIONS: &[Step] = &[(1, v1_to_v2), (2, v2_to_v3), (3, v3_to_v4)];
+
+/// v4 menambah siklus hidup dan politik (keduanya mati pada dunia lama), tanggal lahir NPC, norma berjalan, dan penghitung.
+/// Tanggal lahir lama dihitung dari usia dengan 360 hari per tahun; dunia lama tetap berperilaku sama karena fiturnya mati.
+fn v3_to_v4(mut doc: Value) -> Result<Value> {
+    let Value::Obj(root) = &mut doc else { return Err("dunia bukan objek".into()) };
+    if let Some(Value::Obj(cfg)) = root.get_mut("config") {
+        for (k, v) in [("lifecycle", Value::Bool(false)), ("politics", Value::Bool(false)), ("year_days", Value::Int(360))] {
+            cfg.entry(k.to_string()).or_insert(v);
+        }
+    }
+    if let Some(Value::Obj(npcs)) = root.get_mut("npcs") {
+        for (id, npc) in npcs.iter_mut() {
+            let idn: i64 = id.parse().unwrap_or(0);
+            if let Value::Obj(n) = npc {
+                let age = match n.get("age") { Some(Value::Int(a)) => *a, _ => 30 };
+                n.entry("born".to_string()).or_insert(Value::Int(-(age * 360) - (idn * 37 % 360)));
+            }
+        }
+    }
+    if !root.contains_key("norms") {
+        if let Some(n) = root.get("config").and_then(|c| c.get("norms")).cloned() { root.insert("norms".into(), n); }
+    }
+    let politics = hsl_sim::society::Politics { policy: hsl_sim::society::Policy::standard(), phase: "idle".into(), next_election_day: hsl_sim::society::FIRST_ELECTION_DAY, ..Default::default() };
+    for (k, v) in [("politics", politics.to_json()), ("births", Value::Int(0)), ("deaths", Value::Int(0))] {
+        root.entry(k.to_string()).or_insert(v);
+    }
+    Ok(doc)
+}
 
 /// v3 menambah kotak masuk pendekatan NPC ke pemain. Dunia lama tidak punya pendekatan.
 fn v2_to_v3(mut doc: Value) -> Result<Value> {

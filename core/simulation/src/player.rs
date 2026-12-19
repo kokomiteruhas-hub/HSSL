@@ -115,7 +115,7 @@ impl World {
 
         let moral = act.map(|a| {
             let s = Situation { need: 0.0, provocation: 0.0, closeness: 0.0, witnesses: ctx.witnesses.len() as u32 };
-            hsl_moral::evaluate(&neutral(), &a, &self.config.norms, &s)
+            hsl_moral::evaluate(&neutral(), &a, &self.norms, &s)
         });
         let record = PlayerAction { id, tick: self.tick, player: pid, action: action.into(), target, location: player.location.clone(), response: response.into(), reason, witnesses: ctx.witnesses.clone(), moral, changes: ctx.changes };
         let text = format!("{} → {} {} [{}]", player.name, action, self.name(target), record.response);

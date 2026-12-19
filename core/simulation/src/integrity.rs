@@ -116,6 +116,28 @@ pub fn check(w: &World) -> Report {
     for g in w.groups.groups.values() {
         for &m in &g.members { c.check(reg(m), "group_ref", || format!("kelompok {} anggota tidak sah {m}", g.id)); }
     }
+    // Siklus hidup: usia, anak, kelahiran
+    let yd = w.config.year_days as i64;
+    let adult = crate::society::ADULT;
+    for (&id, n) in &w.npcs {
+        c.check(id < PLAYER_BASE && w.economy.balances.contains_key(&hsl_economy::npc(id)), "npc_account", || format!("NPC {id}: ID/akun uang tidak sah"));
+        if n.alive && w.config.lifecycle {
+            let expect = ((w.day() as i64 - n.born).max(0) / yd) as u32;
+            c.check(n.age == expect, "age_born", || format!("NPC {id}: usia {} tidak cocok dengan tanggal lahir (seharusnya {expect})", n.age));
+        }
+        if n.alive && n.age < adult {
+            c.check(!w.careers.jobs.contains_key(&id) && !w.groups.groups.values().any(|g| g.members.contains(&id)) && w.partner_of(id).is_none(),
+                "child_state", || format!("NPC {id} (usia {}) belum dewasa tetapi bekerja/berkelompok/berpasangan", n.age));
+        }
+        if n.born >= 0 {
+            let parents: Vec<NpcId> = w.families.kin.iter().filter(|k| k.relation == "parent" && k.b == id).map(|k| k.a).collect();
+            let ok = parents.len() == 2 && parents.iter().all(|p| w.npcs.get(p).is_some_and(|x| x.born + adult as i64 * yd <= n.born))
+                && parents.iter().filter_map(|p| w.npcs.get(p)).map(|x| x.gender.as_str()).collect::<std::collections::BTreeSet<_>>().len() == 2;
+            c.check(ok, "birth_kin", || format!("NPC {id} lahir dalam simulasi tetapi orang tuanya tidak sah ({parents:?})"));
+        }
+    }
+    c.check(w.npcs.values().filter(|n| n.born >= 0).count() as u64 == w.births, "birth_count", || format!("jumlah NPC lahir {} != penghitung {}", w.npcs.values().filter(|n| n.born >= 0).count(), w.births));
+    c.check(w.deaths >= w.npcs.values().filter(|n| !n.alive).count() as u64, "death_count", || "penghitung kematian lebih kecil dari NPC yang tidak hidup".to_string());
     // Player/NPC: registri, akun uang, sinkronisasi ikatan
     for (&id, p) in &w.players {
         c.check(p.id == id && id > PLAYER_BASE && !w.npcs.contains_key(&id), "player_id", || format!("pemain {id}: ID tidak sah"));

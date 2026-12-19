@@ -29,9 +29,11 @@ impl World {
             n.mind.tick(1.0);
         }
         if hour % 3 == 2 || self.tick == 1 || hour == 8 || hour == 16 { self.relocate(&alive); }
+        // anak (< 18 tahun) tidak mengambil keputusan dan tidak menjadi sasaran interaksi dewasa
+        let adults: Vec<NpcId> = alive.iter().copied().filter(|id| self.npcs[id].age >= crate::society::ADULT).collect();
         let mut at: BTreeMap<String, Vec<NpcId>> = BTreeMap::new();
-        for &id in &alive { at.entry(self.npcs[&id].location.clone()).or_default().push(id); }
-        let mut order = alive.clone();
+        for &id in &adults { at.entry(self.npcs[&id].location.clone()).or_default().push(id); }
+        let mut order = adults.clone();
         for i in (1..order.len()).rev() { order.swap(i, self.rng.below(i + 1)); }
         for id in order {
             if !self.npcs[&id].alive { continue; }
@@ -48,7 +50,9 @@ impl World {
         for &id in alive {
             let home = format!("home:{}", self.families.household_of(id).unwrap_or(0));
             let p = self.npcs[&id].mind.personality.extraversion;
-            let loc = if !(6..22).contains(&hour) {
+            let loc = if self.npcs[&id].age < crate::society::ADULT {
+                if (9..17).contains(&hour) && !closed && self.rng.chance(0.4) { "taman".to_string() } else { home }
+            } else if !(6..22).contains(&hour) {
                 home
             } else if let Some(j) = self.careers.jobs.get(&id).filter(|_| (8..16).contains(&hour) && day % 7 < 5) {
                 format!("work:{}", j.employer)
@@ -211,15 +215,19 @@ impl World {
             n.guilt *= 0.85;
             n.health = clamp01(n.health + 0.025 * n.mind.needs.food);
             let dead = n.health <= 0.04;
-            // biaya hidup
+            let adult = n.age >= crate::society::ADULT;
+            // biaya hidup (anak ditanggung orang tua, atau kas negara bila yatim piatu)
             let shop = employers[self.rng.below(employers.len())];
             let cost = (9.0 * self.economy.price_index).round() as i64;
-            let paid = self.economy.transfer(&eco::npc(id), &eco::business(shop), cost).is_ok();
-            if !paid { self.npcs.get_mut(&id).unwrap().mind.needs.add("safety", -0.2); }
-            // pajak progresif dan bantuan sosial
+            let payer = if adult { eco::npc(id) } else { self.cost_payer(id) };
+            let paid = self.economy.transfer(&payer, &eco::business(shop), cost).is_ok();
+            if !paid && adult { self.npcs.get_mut(&id).unwrap().mind.needs.add("safety", -0.2); }
+            // pajak progresif dan bantuan sosial (hanya dewasa); angka dari kebijakan yang berlaku
             let money = self.money(id);
-            if money > 300 { let _ = self.economy.transfer(&eco::npc(id), eco::TREASURY, (money - 300) / 8); }
-            else if money < 30 { let _ = self.economy.transfer(eco::TREASURY, &eco::npc(id), 8); }
+            let pol = if self.config.politics { self.politics.policy.clone() } else { crate::society::Policy::standard() };
+            if !adult {}
+            else if money > pol.tax_free { let _ = self.economy.transfer(&eco::npc(id), eco::TREASURY, ((money - pol.tax_free) as f64 * pol.tax_rate) as i64); }
+            else if money < pol.welfare_line { let _ = self.economy.transfer(eco::TREASURY, &eco::npc(id), pol.welfare); }
             if let Some(j) = self.careers.jobs.get(&id).cloned() {
                 if j.performance > 0.68 && self.tick - j.since > 240 && j.level < 3 && self.rng.chance(0.03) {
                     self.careers.promote(id);
@@ -264,6 +272,8 @@ impl World {
         }
         self.weather.demand += (1.0 - self.weather.demand) * 0.15;
         self.economy.price_index += (1.0 - self.economy.price_index) * 0.04;
+        if self.config.lifecycle { self.lifecycle_day(day); }
+        if self.config.politics { self.politics_day(day); }
         let m = self.metrics();
         let partners = self.bonds.values().filter(|b| self.npcs.contains_key(&b.to) && (b.context == "partner" || b.context == "spouse")).count() as u64 / 2;
         let since = self.tick - 24;
@@ -277,8 +287,10 @@ impl World {
     }
 
     /// NPC meninggal tetap terdaftar (riwayat sah), tetapi keluar dari peran aktif.
-    fn die(&mut self, id: NpcId, day: u64) {
+    pub(crate) fn die(&mut self, id: NpcId, day: u64) {
         let tick = self.tick;
+        self.deaths += 1;
+        if self.config.lifecycle { self.settle_estate(id); }
         self.npcs.get_mut(&id).unwrap().alive = false;
         self.careers.fire(id);
         for g in self.groups.groups.values_mut() { g.members.remove(&id); }

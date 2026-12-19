@@ -1,0 +1,239 @@
+//! Siklus hidup (usia, kematian menurut usia, kelahiran, anak, warisan) dan institusi politik (pemilu, kebijakan, norma).
+//! Keduanya opsional (`Config.lifecycle`, `Config.politics`); bila mati, dunia berperilaku seperti sebelum Tahap 5.
+use crate::world::*;
+use hsl_economy as eco;
+use hsl_npc::memory;
+use hsl_shared::{clamp01, record, NpcId};
+use std::collections::BTreeMap;
+
+/// Usia dewasa: mulai mengambil keputusan, bekerja, dan berpacaran.
+pub const ADULT: u32 = 18;
+pub const FIRST_ELECTION_DAY: u64 = 90;
+pub const TERM_DAYS: u64 = 90;
+pub const CAMPAIGN_DAYS: u64 = 7;
+
+record!(
+/// Kebijakan yang benar-benar dipakai ekonomi harian: pajak atas kelebihan di atas `tax_free`, bantuan harian bagi yang di bawah `welfare_line`.
+pub struct Policy { pub tax_rate: f64, pub tax_free: i64, pub welfare: i64, pub welfare_line: i64 });
+impl Policy {
+    /// Nilai yang sebelumnya ditanam di kode: pajak (uang−300)/8, bantuan 8 bila uang < 30.
+    pub fn standard() -> Self { Policy { tax_rate: 0.125, tax_free: 300, welfare: 8, welfare_line: 30 } }
+}
+
+record!(pub struct Candidate { pub npc: NpcId, pub platform: Policy });
+record!(pub struct Election {
+    pub id: u64, pub day: u64, pub eligible: u32, pub ballots: u32,
+    pub incumbent: Option<NpcId>, pub winner: Option<NpcId>,
+    /// suara per kandidat
+    pub tally: BTreeMap<NpcId, u32>,
+    /// dasar pilihan pemilih pemenang, terhitung dari alasan nyata: kebijakan | kenal | kinerja | reputasi
+    pub reasons: BTreeMap<String, u32>,
+});
+record!(pub struct Politics {
+    /// kepala desa (jabatan terpilih); kosong sebelum pemilu pertama
+    pub head: Option<NpcId>,
+    pub term_start_day: u64,
+    pub policy: Policy,
+    /// idle | campaign
+    pub phase: String,
+    pub next_election_day: u64,
+    pub candidates: Vec<Candidate>,
+    pub history: Vec<Election>,
+    /// uang rata-rata warga saat jabatan dimulai; dasar penilaian kinerja petahana
+    pub baseline_money: f64,
+    pub baseline_mood: f64,
+    pub last_norm_day: u64,
+});
+
+impl World {
+    // ---------------- siklus hidup ----------------
+
+    pub fn age_days(&self, id: NpcId) -> i64 { self.day() as i64 - self.npcs[&id].born }
+
+    /// Peluang meninggal per hari: bentuk Gompertz (laju kematian naik eksponensial menurut usia), dikali kesehatan.
+    /// Parameter 0,00002·e^(0,1·usia) per tahun adalah nilai rancangan yang masuk akal, BUKAN hasil penyesuaian pada tabel kematian.
+    pub fn daily_death_chance(age: u32, health: f64, year_days: u32) -> f64 {
+        let annual = (0.00002 * (0.1 * age as f64).exp()).min(1.0);
+        (annual / year_days as f64 * (1.0 + 2.0 * (1.0 - health))).min(1.0)
+    }
+
+    /// Laju kelahiran tahunan pasangan menurut jumlah anak yang sudah ada (nilai rancangan, tidak dikalibrasi).
+    fn annual_birth_rate(children: usize) -> f64 { [0.15, 0.12, 0.07, 0.02][children.min(3)] }
+
+    fn children_of(&self, parent: NpcId) -> Vec<NpcId> {
+        self.families.kin.iter().filter(|k| k.relation == "parent" && k.a == parent).map(|k| k.b).collect()
+    }
+
+    pub(crate) fn lifecycle_day(&mut self, day: u64) {
+        let yd = self.config.year_days;
+        let ids: Vec<NpcId> = self.npcs.values().filter(|n| n.alive).map(|n| n.id).collect();
+        for &id in &ids {
+            let n = self.npcs.get_mut(&id).unwrap();
+            let new_age = ((day as i64 - n.born).max(0) / yd as i64) as u32;
+            let grew = new_age > n.age;
+            n.age = new_age.max(n.age);
+            let (age, health) = (n.age, n.health);
+            if grew && age == ADULT { self.come_of_age(id, day); }
+            if self.rng.chance(Self::daily_death_chance(age, health, yd)) { self.die(id, day); }
+        }
+        self.family_care(day);
+        self.births_today(day);
+    }
+
+    /// Orang tua merawat anak di rumah: ikatan keluarga tetap hidup walau anak belum mengambil keputusan sendiri.
+    fn family_care(&mut self, day: u64) {
+        let tick = self.tick;
+        let pairs: Vec<(NpcId, NpcId)> = self.families.kin.iter()
+            .filter(|k| k.relation == "parent" && self.npcs.get(&k.a).is_some_and(|p| p.alive) && self.npcs.get(&k.b).is_some_and(|c| c.alive && c.age < ADULT))
+            .map(|k| (k.a, k.b)).collect();
+        let origin = format!("rule:{day}");
+        for (p, c) in pairs {
+            for (from, to) in [(p, c), (c, p)] {
+                let t = temperament(&self.npcs[&from].mind.personality);
+                if let Some(b) = self.bonds.get_mut(&bond_key(from, to)) { let _ = b.apply("chat", 1.0, &t, tick, &origin); }
+            }
+        }
+    }
+
+    fn come_of_age(&mut self, id: NpcId, day: u64) {
+        let tick = self.tick;
+        let employers: Vec<u32> = self.careers.employers.keys().copied().collect();
+        if !employers.is_empty() && self.rng.chance(self.config.employment_rate) {
+            let e = employers[self.rng.below(employers.len())];
+            if self.careers.hire(id, e, tick).is_err() {
+                if let Some(v) = self.careers.vacancy() { let _ = self.careers.hire(id, v, tick); }
+            }
+        }
+        if self.rng.chance(self.config.social_media_rate) {
+            let first = self.npcs[&id].name.split(' ').next().unwrap_or("warga").to_lowercase();
+            self.platform.accounts.insert(id, hsl_social::Account { npc: id, handle: format!("{first}{id}"), following: Default::default() });
+        }
+        let text = format!("{} menjadi dewasa", self.name(id));
+        self.log("comes_of_age", Some(id), None, Source { kind: "rule".into(), id: day }, text);
+    }
+
+    fn births_today(&mut self, day: u64) {
+        let yd = self.config.year_days as f64;
+        let mothers: Vec<NpcId> = self.npcs.values()
+            .filter(|n| n.alive && n.gender == "P" && (ADULT..=42).contains(&n.age)).map(|n| n.id).collect();
+        for m in mothers {
+            let Some(f) = self.families.spouse(m).filter(|f| self.npcs.get(f).is_some_and(|x| x.alive && x.gender == "L" && x.age >= ADULT)) else { continue };
+            let kids = self.children_of(m);
+            let youngest = kids.iter().filter_map(|k| self.npcs.get(k)).map(|k| k.born).max();
+            if youngest.is_some_and(|b| (day as i64 - b) < (0.75 * yd) as i64) { continue; }
+            if self.money(m) + self.money(f) < 80 { continue; }
+            let p = Self::annual_birth_rate(kids.len()) / yd;
+            if self.rng.chance(p) { self.give_birth(m, f, day); }
+        }
+    }
+
+    fn give_birth(&mut self, mother: NpcId, father: NpcId, day: u64) {
+        let id = self.npcs.keys().next_back().copied().unwrap_or(0) + 1;
+        if id >= PLAYER_BASE { return; }
+        let tick = self.tick;
+        let gender = if self.rng.chance(0.5) { "L" } else { "P" };
+        let surname = self.npcs[&father].name.split(' ').next_back().unwrap_or("").to_string();
+        let first = {
+            const MALE: [&str; 8] = ["Arya", "Bayu", "Damar", "Raka", "Satria", "Tirta", "Yoga", "Zaki"];
+            const FEMALE: [&str; 8] = ["Alya", "Bella", "Dara", "Kirana", "Nadia", "Salsa", "Tiara", "Zahra"];
+            if gender == "L" { MALE[self.rng.below(8)] } else { FEMALE[self.rng.below(8)] }
+        };
+        let mut mind = hsl_npc::Mind::new(id, &mut self.rng);
+        // pewarisan: separuh dari rata-rata orang tua, separuh acak (nilai rancangan; kembaran-studi melaporkan heritabilitas sifat sekitar separuh)
+        let (pm, pf) = (self.npcs[&mother].mind.personality.clone(), self.npcs[&father].mind.personality.clone());
+        let blend = |own: f64, a: f64, b: f64| clamp01(0.5 * (a + b) / 2.0 + 0.5 * own);
+        let own = mind.personality.clone();
+        mind.personality = hsl_npc::Personality {
+            openness: blend(own.openness, pm.openness, pf.openness), conscientiousness: blend(own.conscientiousness, pm.conscientiousness, pf.conscientiousness),
+            extraversion: blend(own.extraversion, pm.extraversion, pf.extraversion), agreeableness: blend(own.agreeableness, pm.agreeableness, pf.agreeableness),
+            neuroticism: blend(own.neuroticism, pm.neuroticism, pf.neuroticism),
+        };
+        let mut values = hsl_moral::Values::random(&mut self.rng, mind.personality.agreeableness, mind.personality.conscientiousness);
+        let (vm, vf) = (self.npcs[&mother].values.clone(), self.npcs[&father].values.clone());
+        values.empathy = blend(values.empathy, vm.empathy, vf.empathy);
+        values.honesty = blend(values.honesty, vm.honesty, vf.honesty);
+        values.fairness = blend(values.fairness, vm.fairness, vf.fairness);
+        values.loyalty = blend(values.loyalty, vm.loyalty, vf.loyalty);
+        values.responsibility = blend(values.responsibility, vm.responsibility, vf.responsibility);
+        values.principle = blend(values.principle, vm.principle, vf.principle);
+        let attracted = if self.rng.chance(0.06) { "LP".to_string() } else if self.rng.chance(0.04) { gender.to_string() } else if gender == "L" { "P".into() } else { "L".into() };
+        let household = self.families.household_of(mother).unwrap_or(0);
+        self.npcs.insert(id, Npc {
+            id, name: format!("{first} {surname}"), age: 0, born: day as i64, gender: gender.into(), attracted_to: attracted, alive: true,
+            health: 1.0, guilt: 0.0, location: format!("home:{household}"), activity: "idle".into(), values, mind,
+        });
+        self.economy.mint(&eco::npc(id), 0);
+        self.families.move_to(id, household);
+        let registry: std::collections::BTreeSet<NpcId> = self.npcs.keys().copied().collect();
+        let siblings = self.children_of(mother);
+        for p in [mother, father] { let _ = self.families.link(&registry, p, id, "parent"); }
+        for &s in &siblings {
+            let _ = self.families.link(&registry, id, s, "sibling");
+            for (from, to) in [(id, s), (s, id)] {
+                let mut b = hsl_love::Bond::new(from, to, "family", tick);
+                b.affection = 0.5; b.trust = 0.55; b.familiarity = 0.5;
+                self.bonds.insert(bond_key(from, to), b);
+            }
+        }
+        for p in [mother, father] {
+            for (from, to) in [(p, id), (id, p)] {
+                let mut b = hsl_love::Bond::new(from, to, "family", tick);
+                b.affection = if from == p { 0.8 } else { 0.55 };
+                b.trust = if from == p { 0.8 } else { 0.55 };
+                b.familiarity = 0.6;
+                self.bonds.insert(bond_key(from, to), b);
+            }
+        }
+        let origin = format!("rule:{day}");
+        for p in [mother, father] {
+            let mind = &mut self.npcs.get_mut(&p).unwrap().mind;
+            mind.emotions.add("joy", 0.5);
+            memory::remember(mind, tick, "child_born", Some(id), 0.9, 1.0, &origin);
+        }
+        self.births += 1;
+        let text = format!("{} lahir dari {} dan {}", self.name(id), self.name(mother), self.name(father));
+        self.log("birth", Some(id), None, Source { kind: "rule".into(), id: day }, text);
+    }
+
+    /// Warisan: harta orang yang meninggal ke pasangan, atau anak-anaknya sama rata, atau kas negara. Hanya bila siklus hidup aktif.
+    pub(crate) fn settle_estate(&mut self, id: NpcId) {
+        let money = self.money(id);
+        if money <= 0 { return; }
+        let alive = |w: &World, x: NpcId| w.npcs.get(&x).is_some_and(|n| n.alive && x != id);
+        let mut heirs: Vec<NpcId> = self.families.spouse(id).into_iter().filter(|&s| alive(self, s)).collect();
+        if heirs.is_empty() { heirs = self.children_of(id).into_iter().filter(|&c| alive(self, c)).collect(); }
+        let acct = eco::npc(id);
+        if heirs.is_empty() { let _ = self.economy.transfer(&acct, eco::TREASURY, money); return; }
+        let each = money / heirs.len() as i64;
+        for &h in &heirs { let _ = self.economy.transfer(&acct, &eco::npc(h), each); }
+        let rest = self.money(id);
+        let _ = self.economy.transfer(&acct, &eco::npc(heirs[0]), rest);
+    }
+
+    /// Penanggung biaya hidup anak: orang tua kandung yang masih hidup dan berpenghasilan terbanyak; yatim piatu ditanggung kas negara.
+    pub(crate) fn cost_payer(&self, id: NpcId) -> String {
+        let parents = self.families.kin.iter().filter(|k| k.relation == "parent" && k.b == id)
+            .map(|k| k.a).filter(|p| self.npcs.get(p).is_some_and(|n| n.alive));
+        parents.max_by_key(|&p| self.money(p)).map_or(eco::TREASURY.to_string(), eco::npc)
+    }
+
+    pub fn population_stats(&self) -> hsl_shared::Value {
+        use hsl_shared::{Json, Value};
+        let alive: Vec<&Npc> = self.npcs.values().filter(|n| n.alive).collect();
+        let bucket = |lo: u32, hi: u32| alive.iter().filter(|n| (lo..=hi).contains(&n.age)).count();
+        let mean = alive.iter().map(|n| n.age as f64).sum::<f64>() / alive.len().max(1) as f64;
+        let adults = alive.iter().filter(|n| n.age >= ADULT).count();
+        Value::obj([
+            ("alive", alive.len().to_json()), ("registered", self.npcs.len().to_json()),
+            ("births", self.births.to_json()), ("deaths", self.deaths.to_json()),
+            ("age_0_17", bucket(0, 17).to_json()), ("age_18_39", bucket(18, 39).to_json()),
+            ("age_40_64", bucket(40, 64).to_json()), ("age_65_plus", bucket(65, 200).to_json()),
+            ("mean_age", mean.to_json()),
+            ("dependency_ratio", ((alive.len() - adults + bucket(65, 200).min(adults)) as f64 / adults.max(1) as f64).to_json()),
+            ("year_days", self.config.year_days.to_json()), ("lifecycle", Value::Bool(self.config.lifecycle)),
+        ])
+    }
+
+    // ---------------- politik: diisi pada langkah berikutnya ----------------
+    pub(crate) fn politics_day(&mut self, _day: u64) {}
+}
