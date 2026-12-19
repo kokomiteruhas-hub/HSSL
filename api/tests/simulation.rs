@@ -305,7 +305,7 @@ fn personality_state_varies_within_person_but_is_deterministic() {
 fn world_with_player() -> (World, u32) {
     let mut w = World::new(Config::standard(7, 100)).unwrap();
     w.step(3 * 24 + 14);
-    let pid = w.create_player("Tester", 25, "L", "LP", "taman", 100).unwrap();
+    let pid = w.create_player("Tester", 25, "L", "LP", "taman", 100, &[]).unwrap();
     (w, pid)
 }
 fn awake_at(w: &World, loc: &str) -> Vec<u32> {
@@ -314,7 +314,7 @@ fn awake_at(w: &World, loc: &str) -> Vec<u32> {
 fn busiest(w: &World) -> String {
     let mut c = std::collections::BTreeMap::<String, usize>::new();
     for n in w.npcs.values().filter(|n| n.alive && n.activity != "sleep") { *c.entry(n.location.clone()).or_default() += 1; }
-    c.into_iter().max_by_key(|x| x.1).unwrap().0
+    c.into_iter().max_by_key(|x| x.1).map(|x| x.0).unwrap_or_else(|| "taman".into())
 }
 
 #[test]
@@ -427,7 +427,7 @@ fn old_v1_save_migrates_to_v2_without_players() {
     if let Value::Obj(m) = &mut doc { for k in ["players", "player_log", "next_player_action"] { m.remove(k); } }
     doc.set("schema_version", Value::Int(1));
     let loaded = hsl_persistence::import(doc).unwrap();
-    assert_eq!(loaded.schema_version, 2);
+    assert_eq!(loaded.schema_version, 3);
     assert!(loaded.players.is_empty() && loaded.player_log.is_empty());
     assert_clean(&loaded);
 }
@@ -466,3 +466,170 @@ fn player_api_round_trip() {
     assert_eq!(view.get("ok"), Some(&Value::Bool(true)));
     assert_eq!(call(&mut api, r#"{"op":"integrity"}"#).get("result").and_then(|r| r.get("ok")), Some(&Value::Bool(true)));
 }
+
+// ---- Tahap 3b: NPC mendekati pemain, pasangan/nikah/keluarga, event tentang pemain ----
+
+/// Pemain menetap di tempat paling ramai selama `hours` jam, dipindahkan tiap 3 jam.
+fn linger(w: &mut World, pid: u32, hours: u64) {
+    for _ in 0..hours / 3 {
+        let loc = busiest(w);
+        w.move_player(pid, &loc).unwrap();
+        w.step(3);
+    }
+}
+fn date_candidate(w: &World, pid: u32) -> u32 {
+    let loc = busiest(w);
+    *awake_at(w, &loc).iter().find(|&&id| {
+        let n = &w.npcs[&id];
+        n.age >= 18 && n.attracted_to.contains('L') && w.partner_of(id).is_none() && w.families.relation(id, pid).is_none()
+    }).expect("ada NPC yang cocok di tempat ramai")
+}
+fn warm_bond(w: &mut World, npc: u32, pid: u32) {
+    let mut b = hsl_love::Bond::new(npc, pid, "acquaintance", w.tick);
+    for v in [&mut b.affection, &mut b.attraction, &mut b.trust, &mut b.attachment, &mut b.commitment] { *v = 0.7; }
+    b.since = w.tick.saturating_sub(100);
+    w.bonds.insert(format!("{npc}>{pid}"), b);
+}
+
+#[test]
+fn npcs_approach_the_player_on_their_own_and_the_player_may_answer() {
+    let (mut w, pid) = world_with_player();
+    linger(&mut w, pid, 48);
+    assert!(!w.approaches.is_empty(), "NPC yang hadir seharusnya kadang mendekati pemain");
+    assert!(w.traces.keys().all(|k| *k != pid), "pemain tidak memakai decide()");
+    let kinds: BTreeSet<&str> = w.approaches.iter().map(|a| a.kind.as_str()).collect();
+    println!("pendekatan: {} total, jenis {kinds:?}", w.approaches.len());
+    let pending = w.approaches.iter().find(|a| a.status == "pending").map(|a| (a.id, a.kind.clone())).expect("ada yang menunggu");
+    assert!(w.respond_approach(pid, pending.0, "terbang", 5).is_err());
+    let answer = if pending.1 == "argue" { "apologize" } else { "accept" };
+    let done = w.respond_approach(pid, pending.0, answer, 5).unwrap();
+    assert_ne!(done.status, "pending");
+    assert!(w.respond_approach(pid, pending.0, answer, 5).is_err(), "tidak boleh dijawab dua kali");
+    // yang tidak dijawab kedaluwarsa, bukan hilang
+    w.step(24);
+    assert!(w.approaches.iter().all(|a| a.status != "pending" || w.tick - a.tick < 12));
+    assert_clean(&w);
+}
+
+#[test]
+fn approaches_are_deterministic_and_do_not_change_worlds_without_players() {
+    let run_with = |seed| { let mut w = World::new(Config::standard(seed, 60)).unwrap(); w.step(3 * 24 + 14); let p = w.create_player("A", 25, "L", "LP", "taman", 50, &[]).unwrap(); linger(&mut w, p, 24); w.to_json().to_string() };
+    assert_eq!(run_with(4), run_with(4));
+    // dunia tanpa pemain: aliran acak tidak tersentuh fitur pemain
+    let plain = |seed| run(seed, 60, 3).to_json().to_string();
+    assert_eq!(plain(4), plain(4));
+}
+
+#[test]
+fn player_can_become_partner_marry_and_break_up() {
+    let (mut w, pid) = world_with_player();
+    let npc = date_candidate(&w, pid);
+    w.move_player(pid, &w.npcs[&npc].location.clone()).unwrap();
+    // tanpa kedekatan: ditolak, tidak ada hubungan otomatis
+    let first = w.player_act(pid, "propose", npc, 1, None).unwrap();
+    assert_eq!(first.response, "rejected");
+    warm_bond(&mut w, npc, pid);
+    let r = w.player_act(pid, "propose", npc, 1, None).unwrap();
+    assert_eq!(r.response, "accepted", "{}", r.reason);
+    assert_eq!(w.player_partner(pid), Some(npc));
+    assert_eq!(w.partner_of(npc), Some(pid));
+    assert_clean(&w);
+    // satu pasangan per pemain
+    let other = awake_at(&w, &w.players[&pid].location.clone()).into_iter().find(|&i| i != npc && w.npcs[&i].attracted_to.contains('L') && w.partner_of(i).is_none());
+    if let Some(o) = other { warm_bond(&mut w, o, pid); assert_eq!(w.player_act(pid, "propose", o, 1, None).unwrap().response, "rejected"); }
+    // nikah terlalu cepat ditolak; setelah 3 hari berpasangan boleh
+    assert_eq!(w.player_act(pid, "marry", npc, 1, None).unwrap().response, "rejected");
+    w.step(72);
+    assert_clean(&w);
+    if w.player_partner(pid) != Some(npc) { return; }
+    w.move_player(pid, &w.npcs[&npc].location.clone()).unwrap();
+    if let Some(b) = w.bonds.get_mut(&format!("{npc}>{pid}")) { for v in [&mut b.affection, &mut b.attachment, &mut b.commitment, &mut b.trust] { *v = v.max(0.7); } }
+    let m = w.player_act(pid, "marry", npc, 1, None).unwrap();
+    assert_eq!(m.response, "accepted", "{}", m.reason);
+    assert_eq!(w.families.spouse(npc), Some(pid));
+    assert_clean(&w);
+    // dunia tetap berjalan dengan NPC yang pasangannya pemain (cemburu, kematian, pindah) tanpa galat
+    w.step(5 * 24);
+    assert_clean(&w);
+    let still = w.player_partner(pid);
+    if still == Some(npc) {
+        w.move_player(pid, &w.npcs[&npc].location.clone()).ok();
+        if w.npcs[&npc].activity != "sleep" {
+            let b = w.player_act(pid, "breakup", npc, 1, None).unwrap();
+            assert_eq!(b.response, "received");
+            assert!(w.player_partner(pid).is_none() && w.families.spouse(npc).is_none());
+            assert_clean(&w);
+        }
+    }
+}
+
+#[test]
+fn player_family_background_is_validated_and_has_no_side_effects_on_failure() {
+    let (mut w, _) = world_with_player();
+    let older = w.npcs.values().filter(|n| n.age >= 45).map(|n| n.id).next().expect("ada NPC dewasa tua");
+    let younger = w.npcs.values().filter(|n| n.age <= 25).map(|n| n.id).next().unwrap();
+    let (players, money) = (w.players.len(), w.economy.total());
+    assert!(w.create_player("B", 25, "P", "L", "taman", 10, &[(younger, "parent".into())]).is_err(), "orang tua lebih muda tidak masuk akal");
+    assert!(w.create_player("B", 25, "P", "L", "taman", 10, &[(older, "sibling".into()), (older, "sibling".into())]).is_err(), "kerabat ganda");
+    assert!(w.create_player("B", 25, "P", "L", "taman", 10, &[(older, "kakek".into())]).is_err());
+    assert_eq!((w.players.len(), w.economy.total()), (players, money), "kegagalan tidak boleh meninggalkan jejak");
+    let id = w.create_player("B", 20, "P", "L", "taman", 10, &[(older, "parent".into())]).unwrap();
+    assert_eq!(w.families.relation(older, id), Some("child"));
+    assert!(w.bonds.contains_key(&format!("{older}>{id}")));
+    assert_clean(&w);
+    w.step(48);
+    assert_clean(&w);
+    // anggota keluarga tidak bisa dijadikan pasangan
+    w.move_player(id, &w.npcs[&older].location.clone()).unwrap();
+    if w.npcs[&older].activity != "sleep" {
+        assert_eq!(w.player_act(id, "propose", older, 1, None).unwrap().response, "rejected");
+    }
+}
+
+#[test]
+fn events_about_the_player_have_valid_causes_and_only_affect_those_who_know() {
+    for (action, event) in [("insult", "player_scandal"), ("help", "player_acclaim")] {
+        let (mut w, pid) = world_with_player();
+        let loc = busiest(&w);
+        w.move_player(pid, &loc).unwrap();
+        for id in awake_at(&w, &loc) { let _ = w.player_act(pid, action, id, 5, None); }
+        linger(&mut w, pid, 30 * 24);
+        let found = w.event_log.iter().filter(|e| e.def == event).count();
+        println!("{event}: {found} kali; event pemain total {}", w.event_log.iter().filter(|e| e.subject == Some(pid)).count());
+        assert!(found > 0, "{event} seharusnya terjadi");
+        assert!(w.event_log.iter().filter(|e| e.def == event).all(|e| e.subject == Some(pid) && !e.cause.conditions.is_empty()));
+        assert_clean(&w);
+    }
+}
+
+#[test]
+fn old_v2_save_migrates_to_v3_without_approaches() {
+    let w = run(3, 20, 2);
+    let mut doc = hsl_persistence::export(&w);
+    if let Value::Obj(m) = &mut doc { for k in ["approaches", "next_approach"] { m.remove(k); } }
+    doc.set("schema_version", Value::Int(2));
+    let loaded = hsl_persistence::import(doc).unwrap();
+    assert_eq!(loaded.schema_version, 3);
+    assert!(loaded.approaches.is_empty());
+    assert_clean(&loaded);
+}
+
+#[test]
+fn world_with_relationship_and_approaches_survives_save_and_load() {
+    let (mut w, pid) = world_with_player();
+    let npc = date_candidate(&w, pid);
+    w.move_player(pid, &w.npcs[&npc].location.clone()).unwrap();
+    warm_bond(&mut w, npc, pid);
+    assert_eq!(w.player_act(pid, "propose", npc, 1, None).unwrap().response, "accepted");
+    linger(&mut w, pid, 24);
+    let dir = tmp("rel");
+    hsl_persistence::save(&w, &dir).unwrap();
+    let mut b = hsl_persistence::load(&dir).unwrap();
+    assert_eq!(b.player_partner(pid), w.player_partner(pid));
+    w.step(24);
+    b.step(24);
+    assert_eq!(w.to_json().to_string(), b.to_json().to_string());
+    assert_clean(&b);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+

@@ -68,7 +68,7 @@ pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
         "npc" => {
             let id = npc_arg(w, v)?;
             let n = &w.npcs[&id];
-            let kin = arr(w.npcs.keys().filter_map(|&o| w.families.relation(id, o).map(|r| Value::obj([("id", o.to_json()), ("name", s(w.name(o))), ("relation", s(r))]))));
+            let kin = arr(w.npcs.keys().chain(w.players.keys()).filter_map(|&o| w.families.relation(id, o).map(|r| Value::obj([("id", o.to_json()), ("name", s(w.name(o))), ("relation", s(r))]))));
             let mut detail = n.to_json();
             detail.set("summary", npc_row(w, id));
             detail.set("kin", kin);
@@ -115,8 +115,12 @@ pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
         }
         "players" => arr(w.players.keys().map(|&id| player_row(w, id))),
         "player_create" => {
+            let mut kin: Vec<(NpcId, String)> = vec![];
+            if let Some(Value::Arr(list)) = v.get("kin") {
+                for k in list { kin.push((k.int_of("npc").ok_or("kin: npc wajib")? as NpcId, k.str_of("relation").ok_or("kin: relation wajib")?.to_string())); }
+            }
             let id = w.create_player(&v.req::<String>("name")?, v.int_of("age").unwrap_or(25) as u32, &v.req::<String>("gender")?, &v.req::<String>("attracted_to")?,
-                v.str_of("location").unwrap_or("taman"), v.int_of("money").unwrap_or(50))?;
+                v.str_of("location").unwrap_or("taman"), v.int_of("money").unwrap_or(50), &kin)?;
             player_row(w, id)
         }
         "player_move" => {
@@ -132,9 +136,24 @@ pub fn view(w: &mut World, op: &str, v: &Value) -> Result<Value> {
             } else { None };
             w.player_act(id, &action, target, v.int_of("value").unwrap_or(10), told)?.to_json()
         }
+        "player_inbox" => {
+            let id = player_arg(w, v)?;
+            arr(w.approaches.iter().rev().filter(|a| a.player == id).take(limit.min(100)).map(|a| {
+                let mut x = a.to_json();
+                x.set("npc_name", s(w.name(a.npc)));
+                x
+            }))
+        }
+        "player_respond" => {
+            let id = player_arg(w, v)?;
+            w.respond_approach(id, v.req("approach")?, &v.req::<String>("response")?, v.int_of("value").unwrap_or(12))?.to_json()
+        }
         "player" => {
             let id = player_arg(w, v)?;
             let mut x = player_row(w, id);
+            x.set("partner", w.player_partner(id).map(|p| w.name(p).to_string()).to_json());
+            x.set("kin", arr(w.npcs.keys().filter_map(|&o| w.families.relation(id, o).map(|r| Value::obj([("id", o.to_json()), ("name", s(w.name(o))), ("relation", s(r))])))));
+            x.set("pending_approaches", w.approaches.iter().filter(|a| a.player == id && a.status == "pending").count().to_json());
             x.set("known_by", arr(w.npcs.values().filter(|n| n.mind.knowledge.values().any(|f| f.about == Some(id))).map(|n| n.id.to_json())));
             x.set("bonds", arr(w.bonds.values().filter(|b| b.to == id).map(|b| {
                 let mut y = b.to_json();

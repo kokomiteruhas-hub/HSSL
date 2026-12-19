@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 fn map(v: &[(&str, f64)]) -> BTreeMap<String, f64> { v.iter().map(|(k, x)| (k.to_string(), *x)).collect() }
 
-fn cand(action: &str, target: Option<NpcId>, goal: &str, base: f64, gains: &[(&str, f64)], traits: &[(&str, f64)], moods: &[(&str, f64)]) -> Candidate {
+pub(crate) fn cand(action: &str, target: Option<NpcId>, goal: &str, base: f64, gains: &[(&str, f64)], traits: &[(&str, f64)], moods: &[(&str, f64)]) -> Candidate {
     Candidate { action: action.into(), target, goal: goal.into(), base, gains: map(gains), traits: map(traits), moods: map(moods), ..Default::default() }
 }
 
@@ -48,7 +48,7 @@ impl World {
         0.9 * h + 0.1 * similar
     }
 
-    fn judge(&self, actor: NpcId, target: Option<NpcId>, act: Act, witnesses: usize) -> Verdict {
+    pub(crate) fn judge(&self, actor: NpcId, target: Option<NpcId>, act: Act, witnesses: usize) -> Verdict {
         let n = &self.npcs[&actor];
         let bond = target.and_then(|t| self.bond(actor, t));
         let need = clamp01((40 - self.money(actor)) as f64 / 40.0).max(clamp01((0.35 - n.mind.needs.food) * 3.0));
@@ -624,7 +624,7 @@ impl World {
     /// Pasangan yang hadir dan melihat kedekatan romantis merasa cemburu.
     fn jealousy_check(&mut self, ctx: &mut Ctx, a: NpcId, t: NpcId) {
         for (subject, other) in [(a, t), (t, a)] {
-            if let Some(p) = self.partner_of(subject).filter(|&p| p != other) {
+            if let Some(p) = self.partner_of(subject).filter(|&p| p != other && self.npcs.contains_key(&p)) {
                 let here = self.npcs[&p].location == self.npcs[&subject].location;
                 if here && self.npcs[&p].alive && self.npcs[&p].activity != "sleep" {
                     self.feel_bond(ctx, p, subject, "rival_seen", 1.0);

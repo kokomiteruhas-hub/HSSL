@@ -92,6 +92,23 @@ pub struct PlayerAction {
     pub changes: Vec<String>,
 });
 
+record!(
+/// NPC yang mendekati pemain (atas kemauan NPC sendiri atau dipicu event). Pemain menjawab lewat `player_respond`.
+pub struct Approach {
+    pub id: u64, pub tick: u64, pub player: NpcId, pub npc: NpcId,
+    /// chat | flirt | ask_help | argue | thank | breakup
+    pub kind: String,
+    /// pending | accepted | declined | apologized | ignored | notice
+    pub status: String,
+    pub reason: String,
+    /// "npc" atau "event:N"
+    pub source: String,
+    pub resolved: Option<u64>,
+    /// penilaian moral atas tindakan NPC (hanya untuk argue)
+    pub moral: Option<Verdict>,
+    pub changes: Vec<String>,
+});
+
 record!(pub struct DayStat { pub day: u64, pub avg_mood: f64, pub avg_trust: f64, pub unemployment: f64, pub price_index: f64, pub posts: u64, pub interactions: u64, pub events: u64, pub partners: u64, pub forgotten: u64 });
 record!(pub struct Weather { pub rainfall: f64, pub demand: f64, pub outdoor_closed_until: u64 });
 
@@ -123,6 +140,8 @@ record!(pub struct World {
     pub players: BTreeMap<NpcId, Player>,
     pub player_log: VecDeque<PlayerAction>,
     pub next_player_action: u64,
+    pub approaches: VecDeque<Approach>,
+    pub next_approach: u64,
 });
 
 pub const MAX_ACTIVITIES: usize = 20_000;

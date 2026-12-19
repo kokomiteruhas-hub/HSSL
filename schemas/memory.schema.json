@@ -4,7 +4,7 @@
  "type": "object",
  "properties": {
   "schema_version": {
-   "const": 2
+   "const": 3
   },
   "npc": {
    "type": "string",

@@ -29,6 +29,17 @@ const RULES: [(&str, &str, f64, usize); 7] = [
 const MIN_CONFIDENCE: f64 = 0.3;
 
 impl World {
+    /// NPC yang memegang bukti negatif / positif tentang `subject` (dipakai event dan hitungan notoriety).
+    pub(crate) fn holders_by_sign(&self, subject: NpcId) -> (Vec<NpcId>, Vec<NpcId>) {
+        let (mut neg, mut pos) = (vec![], vec![]);
+        for (&h, n) in self.npcs.iter().filter(|(&h, _)| h != subject) {
+            let facts = || n.mind.knowledge.values().filter(|f| f.about == Some(subject) && f.confidence >= MIN_CONFIDENCE);
+            if facts().any(|f| RULES.iter().any(|(_, t, sign, _)| *t == f.topic && f.valence * sign > 0.0 && *sign < 0.0)) { neg.push(h); }
+            if facts().any(|f| RULES.iter().any(|(_, t, sign, _)| *t == f.topic && f.valence * sign > 0.0 && *sign > 0.0)) { pos.push(h); }
+        }
+        (neg, pos)
+    }
+
     /// `perspective`: "society" | "npc:ID" | "group:ID".
     pub fn reputation(&self, subject: NpcId, perspective: &str) -> Result<Reputation> {
         if !self.is_entity(subject) { return Err(format!("{subject} tidak terdaftar")); }

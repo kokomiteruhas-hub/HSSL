@@ -6,4 +6,4 @@ pub mod reputation;
 mod step;
 pub mod integrity;
 
-pub use world::{Activity, Config, Npc, Player, PlayerAction, Source, Trace, World, PLAYER_BASE};
+pub use world::{Activity, Approach, Config, Npc, Player, PlayerAction, Source, Trace, World, PLAYER_BASE};

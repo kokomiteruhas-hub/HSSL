@@ -16,7 +16,7 @@ fn main() {
         let mut count = std::collections::BTreeMap::<String, usize>::new();
         for n in w.npcs.values().filter(|n| n.alive && n.activity != "sleep") { *count.entry(n.location.clone()).or_default() += 1; }
         let loc = count.into_iter().max_by_key(|x| x.1).map_or("taman".to_string(), |x| x.0);
-        let pid = w.create_player("Pemain Contoh", 25, "L", "LP", &loc, 100).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) });
+        let pid = w.create_player("Pemain Contoh", 25, "L", "LP", &loc, 100, &[]).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) });
         for action in ["chat", "help", "insult", "steal"] {
             for id in w.npcs.values().filter(|n| n.alive && n.location == loc && n.activity != "sleep").map(|n| n.id).collect::<Vec<_>>() {
                 let _ = w.player_act(pid, action, id, 5, None);

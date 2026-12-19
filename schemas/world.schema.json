@@ -4,7 +4,7 @@
  "type": "object",
  "properties": {
   "schema_version": {
-   "const": 2
+   "const": 3
   },
   "config": {},
   "tick": {
@@ -272,6 +272,71 @@
   "next_player_action": {
    "type": "integer",
    "minimum": 0
+  },
+  "approaches": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "tick": {
+      "type": "integer"
+     },
+     "player": {
+      "type": "integer"
+     },
+     "npc": {
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "chat",
+       "flirt",
+       "ask_help",
+       "argue",
+       "thank",
+       "breakup"
+      ]
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "accepted",
+       "declined",
+       "apologized",
+       "ignored",
+       "notice"
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "resolved": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "tick",
+     "player",
+     "npc",
+     "kind",
+     "status",
+     "source"
+    ]
+   }
+  },
+  "next_approach": {
+   "type": "integer",
+   "minimum": 0
   }
  },
  "required": [
@@ -300,7 +365,9 @@
   "action_counts",
   "players",
   "player_log",
-  "next_player_action"
+  "next_player_action",
+  "approaches",
+  "next_approach"
  ],
  "additionalProperties": false
 }

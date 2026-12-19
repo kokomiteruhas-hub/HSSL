@@ -26,6 +26,7 @@ pub fn check(w: &World) -> Report {
         Some(("decision", n)) => n.parse::<u64>().is_ok_and(|n| n >= 1 && n <= w.next_decision),
         Some(("event", n)) => n.parse::<u64>().is_ok_and(|n| events.contains_key(&n)),
         Some(("rule", n)) => n.parse::<u64>().is_ok_and(|n| n <= w.day()),
+        Some(("approach", n)) => n.parse::<u64>().is_ok_and(|n| n >= 1 && n <= w.next_approach),
         Some(("player", n)) => n.parse::<u64>().is_ok_and(|n| n >= 1 && n <= w.next_player_action),
         _ => o == "init",
     };
@@ -56,8 +57,14 @@ pub fn check(w: &World) -> Report {
         c.check(dims.iter().all(|v| (0.0..=1.0).contains(v)), "bond_range", || format!("ikatan {key} di luar rentang"));
         c.check(b.history.iter().all(|h| origin_ok(&h.origin)), "bond_source", || format!("ikatan {key} punya perubahan tanpa asal"));
         if b.context == "partner" || b.context == "spouse" {
-            let back = w.bonds.get(&bond_key(b.to, b.from));
-            c.check(back.is_some_and(|x| x.context == b.context), "desync_partner", || format!("status {} tidak timbal balik", key));
+            // pemain tidak punya sisi ikatan sendiri: ikatan NPC→pemain berdiri sendiri, tetapi harus tunggal
+            if w.players.contains_key(&b.to) {
+                let n = w.bonds.values().filter(|x| x.to == b.to && (x.context == "partner" || x.context == "spouse")).count();
+                c.check(n == 1 && w.partner_of(b.from) == Some(b.to), "player_partner", || format!("{key}: pemain punya {n} pasangan atau pasangan NPC tidak sinkron"));
+            } else {
+                let back = w.bonds.get(&bond_key(b.to, b.from));
+                c.check(back.is_some_and(|x| x.context == b.context), "desync_partner", || format!("status {} tidak timbal balik", key));
+            }
         }
         if b.context == "spouse" { c.check(w.families.spouse(b.from) == Some(b.to), "desync_spouse", || format!("{key}: pasangan nikah tidak ada di Family System")); }
     }
@@ -65,8 +72,10 @@ pub fn check(w: &World) -> Report {
         for &m in &h.members { c.check(reg(m), "household_ref", || format!("rumah {} berisi NPC tidak terdaftar {m}", h.id)); }
     }
     for k in &w.families.kin {
-        c.check(reg(k.a) && reg(k.b) && k.a != k.b, "kin_ref", || format!("kekerabatan {}-{} rusak", k.a, k.b));
-        c.check(w.bonds.contains_key(&bond_key(k.a, k.b)) && w.bonds.contains_key(&bond_key(k.b, k.a)), "desync_kin", || format!("keluarga {}-{} tanpa ikatan", k.a, k.b));
+        c.check(ent(k.a) && ent(k.b) && k.a != k.b, "kin_ref", || format!("kekerabatan {}-{} rusak", k.a, k.b));
+        // kerabat NPC saling berikatan; pemain tidak punya sisi ikatan, jadi hanya arah dari NPC yang diperiksa
+        let linked = [(k.a, k.b), (k.b, k.a)].iter().all(|&(x, y)| w.players.contains_key(&x) || w.bonds.contains_key(&bond_key(x, y)));
+        c.check(linked, "desync_kin", || format!("keluarga {}-{} tanpa ikatan", k.a, k.b));
     }
     for a in &w.activities {
         c.check(a.actor.is_none_or(ent) && a.target.is_none_or(ent) && a.tick <= w.tick, "activity_ref", || format!("aktivitas {} merujuk NPC tidak sah", a.id));
@@ -74,6 +83,7 @@ pub fn check(w: &World) -> Report {
             "decision" => w.decisions.get(&a.source.id).is_some_and(|d| Some(d.npc) == a.actor && d.tick == a.tick && d.action == a.kind),
             "event" => events.contains_key(&a.source.id),
             "rule" => a.source.id <= w.day(),
+            "approach" => a.source.id >= 1 && a.source.id <= w.next_approach && w.approaches.iter().find(|p| p.id == a.source.id).is_none_or(|p| Some(p.npc) == a.actor && p.tick == a.tick),
             "player" => a.source.id >= 1 && a.source.id <= w.next_player_action && w.player_log.iter().find(|p| p.id == a.source.id).is_none_or(|p| Some(p.player) == a.actor && p.tick == a.tick),
             "init" => a.tick == 0,
             _ => false,
@@ -111,10 +121,12 @@ pub fn check(w: &World) -> Report {
         c.check(p.id == id && id > PLAYER_BASE && !w.npcs.contains_key(&id), "player_id", || format!("pemain {id}: ID tidak sah"));
         c.check(!p.location.is_empty() && w.economy.balances.contains_key(&hsl_economy::npc(id)), "player_state", || format!("pemain {id}: lokasi/akun uang hilang"));
     }
-    for (key, b) in &w.bonds {
-        if w.players.contains_key(&b.to) {
-            c.check(b.context != "partner" && b.context != "spouse", "player_sync", || format!("{key}: status pasangan dengan pemain belum didukung"));
-        }
+    for a in &w.approaches {
+        let ok = reg(a.npc) && w.players.contains_key(&a.player) && ["chat", "flirt", "ask_help", "argue", "thank", "breakup"].contains(&a.kind.as_str())
+            && ["pending", "accepted", "declined", "apologized", "ignored", "notice"].contains(&a.status.as_str()) && a.tick <= w.tick && (a.status == "pending") == a.resolved.is_none();
+        c.check(ok, "approach_ref", || format!("pendekatan {} rusak", a.id));
+        let src_ok = a.source == "npc" || a.source.split_once(':').is_some_and(|(k, n)| k == "event" && n.parse::<u64>().is_ok_and(|n| events.contains_key(&n)));
+        c.check(src_ok, "approach_source", || format!("pendekatan {} tanpa sumber sah: {}", a.id, a.source));
     }
     c.check(w.player_log.iter().all(|p| w.players.contains_key(&p.player) && reg(p.target) && p.witnesses.iter().all(|&x| reg(x) && x != p.target)), "player_log_ref", || "log pemain merujuk entitas tidak sah".into());
     // asal pengetahuan tentang pemain: NPC hanya tahu bila hadir (target/saksi) atau diberi tahu
@@ -126,7 +138,14 @@ pub fn check(w: &World) -> Report {
                     // catatan lama dapat sudah terbuang dari log; yang masih ada wajib memuat NPC ini
                     w.player_log.iter().find(|p| p.id == num).is_none_or(|p| Some(p.player) == f.about && (p.target == id || p.witnesses.contains(&id)))
                 }
-                ("told", _) => true,
+                ("told" | "read", _) => true,
+                // dari pendekatan NPC: NPC itu sendiri pelakunya; dari event tentang pemain; dari latar keluarga saat pembuatan
+                ("experience", Some(("approach", num))) => {
+                    let num: u64 = num.parse().unwrap_or(0);
+                    w.approaches.iter().find(|p| p.id == num).is_none_or(|p| p.npc == id && Some(p.player) == f.about)
+                }
+                ("experience", Some(("event", num))) => num.parse::<u64>().ok().and_then(|n| events.get(&n)).is_some_and(|e| e.subject == f.about),
+                ("experience", None) if f.origin == "init" => f.about.is_some_and(|a| w.families.relation(id, a).is_some()),
                 _ => false,
             };
             c.check(ok, "player_knowledge", || format!("NPC {id} tahu '{}' tentang pemain tanpa hadir/diberi tahu", f.key));

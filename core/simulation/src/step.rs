@@ -1,4 +1,5 @@
 //! Jam simulasi: lokasi, keputusan, peristiwa, dan aturan harian.
+use crate::actions::Ctx;
 use crate::world::*;
 use hsl_economy as eco;
 use hsl_events::{Metrics, Occurrence, Subject};
@@ -37,6 +38,7 @@ impl World {
             let present = at[&self.npcs[&id].location].clone();
             self.act(id, &present);
         }
+        if !self.players.is_empty() { self.npc_approaches(); }
         if hour == 0 { self.end_of_day(); }
     }
 
@@ -90,9 +92,11 @@ impl World {
     }
 
     fn run_events(&mut self, alive: &[NpcId]) {
-        let defs = self.config.event_defs();
+        let mut defs = self.config.event_defs();
+        if !self.players.is_empty() { defs.extend(crate::player::player_event_defs()); }
         let metrics = self.metrics();
-        let subjects = self.subjects(alive);
+        let mut subjects = self.subjects(alive);
+        subjects.extend(self.player_subjects(alive.len()));
         let tick = self.tick;
         let fired = self.event_state.step(&defs, &metrics, &subjects, tick, &mut self.rng);
         for o in fired {
@@ -105,7 +109,17 @@ impl World {
         let src = Source { kind: "event".into(), id: o.uid };
         let text = match o.subject { Some(s) => format!("{}: {}", self.name(s), o.title), None => o.title.clone() };
         self.log("event", o.subject, None, src, text);
-        let targets: Vec<NpcId> = match o.subject { Some(s) => vec![s], None => alive.to_vec() };
+        let player_subject = o.subject.filter(|s| self.players.contains_key(s));
+        // peristiwa tentang pemain menimpa NPC yang sudah mengetahui perilaku pemain, bukan semua orang
+        let targets: Vec<NpcId> = match (player_subject, o.subject) {
+            (Some(p), _) => {
+                let positive = o.effects.iter().any(|e| e.value > 0.0 && (e.key == "regard" || e.key == "approach_thank"));
+                let (neg, pos) = self.holders_by_sign(p);
+                if positive { pos } else { neg }
+            }
+            (_, Some(s)) => vec![s],
+            _ => alive.to_vec(),
+        };
         let tick = self.tick;
         let origin = format!("event:{}", o.uid);
         let mut tone = 0.0;
@@ -115,6 +129,18 @@ impl World {
                 "outdoor_closed" => self.weather.outdoor_closed_until = o.end,
                 "demand" => self.weather.demand = (self.weather.demand + v).clamp(0.5, 1.5),
                 "price" => self.economy.price_index = (self.economy.price_index * (1.0 + v)).clamp(0.7, 2.0),
+                "regard" if player_subject.is_some() => {
+                    let p = player_subject.unwrap();
+                    let mut ctx = Ctx { actor: p, decision: 0, changes: vec![], witnesses: vec![], origin: Some(origin.clone()) };
+                    for &h in &targets { self.feel_bond(&mut ctx, h, p, if v > 0.0 { "gift_received" } else { "insulted" }, v.abs()); }
+                }
+                "approach_argue" | "approach_thank" if player_subject.is_some() => {
+                    let p = player_subject.unwrap();
+                    let kind = if e.key == "approach_argue" { "argue" } else { "thank" };
+                    let mut chosen = targets.clone();
+                    chosen.retain(|h| !self.approaches.iter().any(|a| a.npc == *h && a.player == p && a.status == "pending"));
+                    for &h in chosen.iter().take(v as usize) { self.create_approach(h, p, kind, &format!("event:{}", o.uid)); }
+                }
                 "layoff" => {
                     let mut jobs: Vec<(NpcId, f64)> = self.careers.jobs.iter().map(|(&n, j)| (n, j.performance)).collect();
                     jobs.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
@@ -128,7 +154,7 @@ impl World {
                         match e.key.as_str() {
                             "safety" | "purpose" | "social" | "fun" | "energy" => n.mind.needs.add(&e.key, v),
                             "mood_fun" => n.mind.needs.add("fun", v),
-                            "joy" | "fear" | "stress" | "sadness" => n.mind.emotions.add(&e.key, v * (0.6 + 0.8 * n.mind.personality.neuroticism)),
+                            "joy" | "fear" | "stress" | "sadness" | "anger" => n.mind.emotions.add(&e.key, v * (0.6 + 0.8 * n.mind.personality.neuroticism)),
                             "health" => n.health = clamp01(n.health + v * self.rng.range(0.5, 1.5)),
                             "money" => self.economy.mint(&eco::npc(id), v as i64),
                             "damage" => { self.economy.burn(&eco::npc(id), (v as i64).min(money / 5)); }
@@ -137,7 +163,7 @@ impl World {
                         }
                     }
                     if ["safety", "joy", "purpose", "fun", "money"].contains(&e.key.as_str()) { tone += v.signum(); }
-                    if ["fear", "stress", "sadness", "health", "damage"].contains(&e.key.as_str()) { tone -= 1.0; }
+                    if ["fear", "stress", "sadness", "health", "damage", "anger"].contains(&e.key.as_str()) { tone -= 1.0; }
                 }
             }
         }
@@ -239,7 +265,7 @@ impl World {
         self.weather.demand += (1.0 - self.weather.demand) * 0.15;
         self.economy.price_index += (1.0 - self.economy.price_index) * 0.04;
         let m = self.metrics();
-        let partners = self.bonds.values().filter(|b| b.context == "partner" || b.context == "spouse").count() as u64 / 2;
+        let partners = self.bonds.values().filter(|b| self.npcs.contains_key(&b.to) && (b.context == "partner" || b.context == "spouse")).count() as u64 / 2;
         let since = self.tick - 24;
         self.history.push(DayStat {
             day, avg_mood: m["avg_mood"], avg_trust: m["avg_trust"], unemployment: m["unemployment"], price_index: m["price_index"],

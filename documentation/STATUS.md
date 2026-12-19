@@ -19,7 +19,7 @@ Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setela
 | Contoh host C dan C++ | dikompilasi dan dijalankan |
 | Skema JSON | data 100 NPC tervalidasi |
 
-Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2, simpan/muat. Total 31 tes lolos.
+Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2 dan v2→v3, simpan/muat; Tahap 3b: pendekatan NPC, pasangan/nikah/putus, validasi keluarga, event pemain, determinisme. 38 tes integrasi simulasi lolos (31 + 7), 0 gagal; `hsl-eval --quick --seeds 4` identik dengan sebelum 3b. Hanya Linux.
 
 | Populasi, 30 hari | Waktu | Jam-simulasi/detik | Memori puncak | Simpanan |
 |---|---|---|---|---|

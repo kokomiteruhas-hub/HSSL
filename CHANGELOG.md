@@ -11,6 +11,9 @@ dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dib
 ### Fitur: Player dan Reputasi (Tahap 3)
 Lihat [documentation/PLAYER.md](documentation/PLAYER.md). Perilaku NPC tanpa pemain tidak berubah (diukur: N1, N2, L1, M2 sama).
 
+### Fitur: Player 3b — NPC memulai interaksi, pasangan/keluarga, event dunia
+Lihat PLAYER.md. Ini lapisan Simulasi (orkestrator `core/simulation`), bukan perubahan empat engine. Dunia tanpa pemain tidak berubah (diukur: N1 0,59, N2 0,52, L1 0,54, M2 −0,15 sama).
+
 ### Engine
 
 #### NPC Engine
@@ -35,6 +38,9 @@ Lihat [documentation/PLAYER.md](documentation/PLAYER.md). Perilaku NPC tanpa pem
 - Ditambahkan: Reputation System (label berbukti, sumber, dan perspektif society/npc/group), berlaku untuk NPC dan pemain.
 - Ditambahkan: Integrity Checker baru: sinkronisasi Player/NPC, asal pengetahuan tentang pemain, bukti reputasi; rujukan kini boleh ke pemain.
 - Diubah: `schema_version` 1 → 2 dengan migrasi v1→v2 (menambah `players`, `player_log`, `next_player_action`).
+- Ditambahkan (3b): Approach (NPC memulai interaksi ke pemain; jenis chat/flirt/ask_help/argue/thank/breakup, kedaluwarsa 12 jam), aksi pemain `propose`, `marry`, `breakup`, kerabat pemain saat pembuatan, event dunia pemain (`player_scandal`, `player_confrontation`, `player_acclaim`).
+- Diubah (3b): `schema_version` 2 → 3 dengan migrasi v2→v3 (menambah `approaches`, `next_approach`); Integrity Checker memeriksa pasangan tunggal pemain, rujukan Approach, dan asal pengetahuan (`approach:N`, `event:N`, `init`, `read`).
+- Diperbaiki (3b): NPC yang pasangannya pemain tidak lagi memicu cek cemburu pada entitas bukan-NPC.
 - Diperbaiki: uang menumpuk di usaha sehingga sebagian besar warga miskin pada hari ke-30. Kini 20% kelebihan kas usaha dibagi tiap hari ke pekerja (separuh) dan kas negara (separuh).
 - Diubah: `employment_rate` menentukan kapasitas lapangan kerja, bukan hanya keadaan awal.
 - Diubah: bobot ekstraversi pada obrolan, gosip, posting, dan gabung kelompok diperkecil.
@@ -43,9 +49,10 @@ Lihat [documentation/PLAYER.md](documentation/PLAYER.md). Perilaku NPC tanpa pem
 - Diubah: kenaikan afeksi per obrolan menjadi (kesukaan−0,38)×4 × sisa ruang.
 
 ### Aplikasi
+- Ditambahkan (3b): op API `player_inbox`, `player_respond`, parameter `kin` pada `player_create`; skema JSON versi 3.
 - Ditambahkan: op API `players`, `player_create`, `player_move`, `player_act`, `player`, `reputation`; `hsl-cli --demo-player`; skema JSON versi 2. GUI belum memiliki tampilan pemain (Tahap 7).
 - Tidak ada perubahan pada GUI, aplikasi desktop, `hsl-cli`, `hsl-server`, adapter, dan skema. Satu-satunya perubahan antarmuka: op `decay` Love Engine (di atas).
-- Kompatibilitas: `schema_version` 2. Simpanan v1 dimigrasi otomatis (tanpa pemain). Kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
+- Kompatibilitas: `schema_version` 3. Simpanan v1 dan v2 dimigrasi otomatis. Kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
 - Build Windows: belum dijalankan untuk perubahan putaran 3 (ditunda atas permintaan pemilik proyek).
 
 ### Alat dan dokumentasi

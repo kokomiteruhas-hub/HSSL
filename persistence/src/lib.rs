@@ -11,7 +11,15 @@ pub type Step = (i64, fn(Value) -> Result<Value>);
 
 /// Daftar migrasi resmi. Kosong: versi 1 adalah skema pertama.
 /// Saat skema berubah, naikkan SCHEMA_VERSION dan tambahkan langkah di sini.
-pub const MIGRATIONS: &[Step] = &[(1, v1_to_v2)];
+pub const MIGRATIONS: &[Step] = &[(1, v1_to_v2), (2, v2_to_v3)];
+
+/// v3 menambah kotak masuk pendekatan NPC ke pemain. Dunia lama tidak punya pendekatan.
+fn v2_to_v3(mut doc: Value) -> Result<Value> {
+    for (k, v) in [("approaches", Value::Arr(vec![])), ("next_approach", Value::Int(0))] {
+        if doc.get(k).is_none() { doc.set(k, v); }
+    }
+    Ok(doc)
+}
 
 /// v2 menambah Player (entitas pemain, log tindakan, penghitung). Dunia lama tidak punya pemain.
 fn v1_to_v2(mut doc: Value) -> Result<Value> {
