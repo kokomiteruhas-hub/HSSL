@@ -1,4 +1,4 @@
-// Pembungkus RAII C++17 di atas C ABI (dasar untuk Unreal, GDExtension, atau engine C++ lain).
+// Pembungkus RAII C++17 di atas C ABI (dasar untuk Unreal, GDExtension, atau engine C++ lain). Terkompilasi dan diuji di Linux oleh examples/c/main.cpp.
 #pragma once
 #include <stdexcept>
 #include <string>

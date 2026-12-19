@@ -11,6 +11,9 @@ dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dib
 ### Fitur: Player dan Reputasi (Tahap 3)
 Lihat [documentation/PLAYER.md](documentation/PLAYER.md). Perilaku NPC tanpa pemain tidak berubah (diukur: N1, N2, L1, M2 sama).
 
+### Fitur: SDK dan adapter (Tahap 4, sebagian)
+Lihat [documentation/SDK.md](documentation/SDK.md). Empat engine dan simulasi tidak diubah; adapter mesin game belum diuji (tidak ada Unity/Godot/Unreal/.NET di lingkungan kerja).
+
 ### Fitur: Player 3b — NPC memulai interaksi, pasangan/keluarga, event dunia
 Lihat PLAYER.md. Ini lapisan Simulasi (orkestrator `core/simulation`), bukan perubahan empat engine. Dunia tanpa pemain tidak berubah (diukur: N1 0,59, N2 0,52, L1 0,54, M2 −0,15 sama).
 
@@ -55,7 +58,10 @@ Lihat PLAYER.md. Ini lapisan Simulasi (orkestrator `core/simulation`), bukan per
 - Kompatibilitas: `schema_version` 3. Simpanan v1 dan v2 dimigrasi otomatis. Kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
 - Build Windows: belum dijalankan untuk perubahan putaran 3 (ditunda atas permintaan pemilik proyek).
 
+- Ditambahkan (Tahap 4): fungsi C ABI `hsl_abi_version`, op API `version`; adapter C# kini thread-safe, memuat `AbiVersion`, `CallOrThrow`, dan `SmokeTest`; uji asap Unity, Godot .NET, dan Unreal (`SelfTest`); Godot `Call_` diganti `CallJson`.
+
 ### Alat dan dokumentasi
+- Ditambahkan (Tahap 4): `tools/package_sdk.py` (paket SDK modular), `tools/test_sdk_package.py`, `tools/check_adapters.py`, `tests/cabi/` (uji C ABI 23 pemeriksaan), `documentation/SDK.md`.
 - Ditambahkan: alat evaluasi perilaku `hsl-eval` (`--seeds`, `--from`, `--quick`).
 - Ditambahkan: riset empat engine, kriteria, dan hasil di `documentation/research/`.
 - Ditambahkan: sembilan tes Player/Reputasi/migrasi dan enam tes regresi perilaku. Rincian enam tes perilaku: (urutan pudar emosi, pemulihan duka, syarat waktu berteman, perputaran uang, bentuk pelupaan, variasi keadaan sesaat).

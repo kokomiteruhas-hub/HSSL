@@ -1,4 +1,4 @@
-// Adapter Unreal (GameInstanceSubsystem). BELUM DIKOMPILASI/DIUJI di Unreal.
+// Adapter Unreal (GameInstanceSubsystem). STATUS: Written, belum dikompilasi/diuji di Unreal (lihat documentation/SDK.md).
 // Build.cs: tambahkan adapters/generic ke PublicIncludePaths dan link hsl_api.dll.lib.
 #pragma once
 #include "CoreMinimal.h"
@@ -30,6 +30,17 @@ public:
         const FString Out = UTF8_TO_TCHAR(Raw);
         hsl_free_string(Raw);
         return Out;
+    }
+    /** Uji asap: panggil dari Blueprint/konsol; hasil berisi "LOLOS" atau "GAGAL". */
+    UFUNCTION(BlueprintCallable, Category = "HSL")
+    FString SelfTest()
+    {
+        const bool AbiOk = FCStringAnsi::Strcmp(hsl_abi_version(), "1.0") == 0;
+        const bool Create = Call(TEXT("{\"op\":\"create\",\"seed\":7,\"config\":{\"population\":30}}")).Contains(TEXT("\"ok\":true"));
+        const bool Step = Call(TEXT("{\"op\":\"step\",\"hours\":48}")).Contains(TEXT("\"ok\":true"));
+        const bool Integrity = Call(TEXT("{\"op\":\"integrity\"}")).Contains(TEXT("\"ok\":true"));
+        const bool BadRejected = !Call(TEXT("{\"op\":\"tidak_ada\"}")).Contains(TEXT("\"ok\":true"));
+        return (AbiOk && Create && Step && Integrity && BadRejected) ? TEXT("HSL SELFTEST: LOLOS") : TEXT("HSL SELFTEST: GAGAL");
     }
 private:
     HslHandle *Handle = nullptr;

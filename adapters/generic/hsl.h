@@ -13,6 +13,7 @@ HslHandle *hsl_create(const char *save_root);
 char *hsl_call(HslHandle *h, const char *request_json);
 void hsl_free_string(char *s);
 void hsl_destroy(HslHandle *h);
+const char *hsl_abi_version(void); /* string statis, jangan dibebaskan; mis. "1.0" */
 
 /* Engine mandiri, stateless: state dikirim dan diterima kembali sebagai JSON. */
 char *hsl_npc_call(const char *request_json);    void hsl_npc_free(char *s);    /* library hsl_npc    */

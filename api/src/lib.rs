@@ -50,6 +50,11 @@ impl Api {
         let op: String = v.req("op")?;
         match op.as_str() {
             "status" => Ok(self.status()),
+            "version" => Ok(Value::obj([
+                ("api_version", Value::Str(hsl_shared::API_VERSION.into())),
+                ("schema_version", hsl_shared::SCHEMA_VERSION.to_json()),
+                ("package", Value::Str(env!("CARGO_PKG_VERSION").into())),
+            ])),
             "create" => {
                 let mut cfg = Config::standard(v.int_of("seed").unwrap_or(1) as u64, 100);
                 if let Some(Value::Obj(given)) = v.get("config") {
@@ -151,4 +156,11 @@ pub unsafe extern "C" fn hsl_free_string(p: *mut c_char) { ffi::free(p) }
 #[no_mangle]
 pub unsafe extern "C" fn hsl_destroy(h: *mut HslHandle) {
     if !h.is_null() { drop(Box::from_raw(h)); }
+}
+
+/// Versi kontrak C ABI sebagai string statis (tidak perlu dibebaskan), mis. "1.0".
+/// Host sebaiknya memeriksanya sebelum memakai fungsi lain.
+#[no_mangle]
+pub extern "C" fn hsl_abi_version() -> *const c_char {
+    concat!("1.0", "\0").as_ptr() as *const c_char
 }

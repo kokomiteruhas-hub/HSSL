@@ -21,6 +21,7 @@ Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utam
 | npc, relationships, inspector | id | rincian NPC |
 | feed | viewer (id atau null), limit? | posting |
 | trending, events, activities | limit? (1–1000) | daftar |
+| version | | api_version, schema_version, package |
 | players | | daftar pemain |
 | player_create | name, gender `L\|P`, attracted_to `L\|P\|LP`, age? 14–100 (25), location? ("taman"), money? 0–100000 (50), kin? `[{npc, relation: parent\|child\|sibling}]` | pemain |
 | player_move | id, location | pemain (game yang memindahkan; HSS tidak) |

@@ -5,7 +5,7 @@
 | 1 | Validasi lintas platform | Windows: Built dan Tested di CI. Linux: Tested. Android, macOS: Not implemented |
 | 2 | Riset dan evaluasi ilmiah | Putaran pertama selesai; belum Validated |
 | 3 | Player sebagai entitas, reputasi | Implemented dan Tested di Linux (lihat PLAYER.md). Tahap 3b (NPC memulai interaksi, pasangan/nikah/keluarga, event dunia) Implemented dan Tested di Linux. Belum: tampilan di GUI, uji di mesin game, kematian pasangan pemain |
-| 4 | SDK dan adapter | C ABI Tested; adapter mesin game belum diuji |
+| 4 | SDK dan adapter | Sebagian. C ABI, paket SDK modular, dan cek simbol adapter Tested di Linux. Adapter Unity/Godot .NET/Unreal Written, belum diuji. GDExtension, Android, macOS Not implemented (lihat SDK.md) |
 | 5 | Siklus hidup dan institusi | Not implemented |
 | 6 | Narrative & Dialogue | Not implemented |
 | 7 | Peningkatan HSS Lab | Not implemented |

@@ -28,7 +28,7 @@ Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bysta
 | 500 | 32 dtk | ~23 | 467 MB | 37 MB |
 
 ## Ditulis, BELUM diverifikasi
-- Adapter Unity, Godot .NET, Unreal.
+- Adapter Unity, Godot .NET, Unreal: ditulis, belum dikompilasi/diuji (lihat SDK.md).
 - DLL memerlukan VCRUNTIME140.dll pada komputer tujuan.
 
 ## Belum ada
