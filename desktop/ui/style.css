@@ -24,3 +24,4 @@ button { cursor:pointer; } button.primary { background:var(--accent); color:#fff
 .bar i { display:block; height:100%; background:var(--accent); }
 textarea { width:100%; min-height:260px; font-family:ui-monospace,Consolas,monospace; }
 @media (max-width:720px) { body { grid-template-columns:minmax(0,1fr); } nav { display:flex; overflow-x:auto; border-right:0; } nav button { width:auto; white-space:nowrap; } }
+.json { white-space:pre-wrap; font:12px ui-monospace,Consolas,monospace; margin:0; max-height:360px; overflow:auto; }

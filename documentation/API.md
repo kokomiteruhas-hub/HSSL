@@ -74,3 +74,11 @@ Metrik yang tidak dikirim dianggap tidak memenuhi syarat.
 
 ## Aturan memori C
 Setiap string hasil `*_call` wajib dibebaskan dengan `*_free` dari library yang sama. Masukan harus UTF-8 ber-terminator NUL.
+
+## Op Lab (Tahap 7)
+| op | parameter | hasil |
+|---|---|---|
+| graph | id, depth? (1–2), limit? (2–80, 24) | {center, nodes[{id,name,player,center,age}], edges[{a,b,context,warmth_ab,warmth_ba,resentment,kin,type_ab}]}; satu sisi per pasangan, baca-saja |
+| lab_evaluate | | kriteria tingkat-engine N3,N4,N5,L2,L3,L4,M1: checks[{id,value,pass}], passed, failed |
+| sdk_info | | versi ABI/API/skema, pustaka hsl_* di folder aplikasi, perintah paket |
+| dialogue_example | | pustaka contoh examples/dialogue/village.json (tertanam) |

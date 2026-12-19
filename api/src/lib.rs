@@ -1,6 +1,7 @@
 //! Kontrak API publik: satu pintu `permintaan JSON -> respons JSON`.
 //! Dipakai oleh C ABI, CLI, server pengembangan, dan cangkang Tauri.
 mod dialogue;
+pub mod lab;
 mod views;
 
 use hsl_shared::{ffi, Json, Result, Value};
@@ -109,6 +110,7 @@ impl Api {
             }
             "integrity" => Ok(integrity::check(self.world()?).to_json()),
             "default_config" => Ok(Config::standard(1, 100).to_json()),
+            "dialogue_example" | "graph" | "lab_evaluate" | "sdk_info" => self.lab(&op, v),
             o if o.starts_with("dialogue_") => self.dialogue(o, v),
             _ => views::view(self.world()?, &op, v),
         }

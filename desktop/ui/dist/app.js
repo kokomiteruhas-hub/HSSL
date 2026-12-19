@@ -31,6 +31,10 @@ const kv = (o) => table(["", ""], Object.entries(o).map(([k, v]) => [k, bar(v)])
 const when = (t) => `H${Math.floor(t / 24)} ${String(t % 24).padStart(2, "0")}:00`;
 const stat = (label, value) => h("section", { class: "card" }, h("span", { class: "mute" }, label), h("b", {}, value));
 let view = "Dashboard";
+let graphDepth = 1;
+let playerSel = null;
+let dlgLib = "";
+let dlgOut = null;
 let selected = 1;
 let sim = { loaded: false };
 let names = {};
@@ -48,6 +52,61 @@ async function command(op, args = {}, note) {
     }
 }
 function fail(e) { document.getElementById("error").textContent = e instanceof Error ? e.message : String(e); }
+const SVGNS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs = {}, ...kids) {
+    const el = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs))
+        el.setAttribute(k, String(v));
+    el.append(...kids);
+    return el;
+}
+/** Graf relasi: tata letak cincin dihitung di sini (hanya tampilan); data sisi/simpul dari op `graph`. */
+function graphSvg(g) {
+    const W = 760, H = 520, cx = W / 2, cy = H / 2;
+    const pos = new Map();
+    const center = g.nodes.find((n) => n.center);
+    pos.set(center.id, [cx, cy]);
+    const others = g.nodes.filter((n) => !n.center);
+    const near = new Set(g.edges.filter((e) => e.a === center.id || e.b === center.id).map((e) => (e.a === center.id ? e.b : e.a)));
+    const rings = [others.filter((n) => near.has(n.id)), others.filter((n) => !near.has(n.id))];
+    rings.forEach((ring, r) => ring.forEach((n, i) => {
+        const a = (2 * Math.PI * i) / Math.max(1, ring.length) + r * 0.3, rad = r === 0 ? 150 : 230;
+        pos.set(n.id, [cx + rad * Math.cos(a) * (W / H) * 0.9, cy + rad * Math.sin(a)]);
+    }));
+    const palette = { spouse: "#c11574", partner: "#c11574", family: "#067647", friend: "#2457c5" };
+    const color = (e) => (e.resentment > 0.4 ? "#b42318" : palette[e.context] ?? "#98a2b3");
+    const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Graf relasi", style: "width:100%;max-height:560px" });
+    for (const e of g.edges) {
+        const [a, b] = [pos.get(e.a), pos.get(e.b)];
+        if (!a || !b)
+            continue;
+        const w = Math.max(e.warmth_ab ?? 0, e.warmth_ba ?? 0, e.resentment);
+        // hindari "bola benang": sisi antar-tetangga hanya digambar bila bermakna
+        if (e.a !== center.id && e.b !== center.id && e.context === "acquaintance" && !e.kin && w < 0.3)
+            continue;
+        const line = svg("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: color(e), "stroke-width": 1 + 5 * Math.max(0, Math.min(1, w)), opacity: 0.35 + 0.5 * Math.min(1, w) });
+        line.append(svg("title", {}, `${who(e.a)} ↔ ${who(e.b)}: ${e.context}${e.kin ? ` (${e.kin})` : ""}; hangat ${(e.warmth_ab ?? 0).toFixed(2)} / ${(e.warmth_ba ?? 0).toFixed(2)}; dendam ${e.resentment.toFixed(2)}`));
+        root.append(line);
+    }
+    for (const n of g.nodes) {
+        const [x, y] = pos.get(n.id);
+        const grp = svg("g", { style: "cursor:pointer", tabindex: "0", role: "button", "aria-label": `Pusatkan pada ${n.name}` });
+        grp.append(svg("circle", { cx: x, cy: y, r: n.center ? 14 : 9, fill: n.player ? "#f79009" : n.center ? "#2457c5" : "#fff", stroke: "#1c2330", "stroke-width": 1.5 }), svg("text", { x, y: y + (n.center ? 28 : 22), "text-anchor": "middle", "font-size": 11, fill: "currentColor" }, n.name));
+        grp.append(svg("title", {}, `${n.name}, ${n.age ?? "?"} th`));
+        const go = () => { if (!n.player) {
+            selected = n.id;
+            void render();
+        } };
+        grp.addEventListener("click", go);
+        grp.addEventListener("keydown", (ev) => { if (ev.key === "Enter")
+            go(); });
+        root.append(grp);
+    }
+    const legend = h("p", { class: "mute" }, "Warna garis: merah = dendam > 0,4; ungu = pasangan; hijau = keluarga; biru = teman; abu = kenalan. Tebal garis = kehangatan terbesar dua arah. Sisi lemah antar-tetangga disembunyikan agar graf terbaca (angka dalam judul = semua hubungan). Jingga = pemain.");
+    return h("div", {}, root, legend);
+}
+const kv0 = (o) => table(["", ""], Object.entries(o).map(([k, v]) => [k, v]));
+const pre = (x) => h("pre", { class: "json" }, JSON.stringify(x, null, 2));
 const views = {
     async "Dashboard"() {
         const d = await api("dashboard");
@@ -105,8 +164,10 @@ const views = {
             const r = rel[i];
             detail.replaceChildren(card(`${who(selected)} → ${r.to_name}: dimensi dan riwayat`, kv(Object.fromEntries(["affection", "trust", "attraction", "attachment", "commitment", "jealousy", "resentment", "grief", "familiarity"].map(k => [k, r[k]]))), table(["Kapan", "Penyebab", "Asal", "Perubahan"], [...r.history].reverse().map((c) => [when(c.tick), c.cause, c.origin, Object.entries(c.deltas).map(([k, v]) => `${k} ${v > 0 ? "+" : ""}${v.toFixed(3)}`).join(", ")]))));
         };
+        const g = await api("graph", { id: selected, depth: graphDepth, limit: 24 });
         return [
-            h("div", { class: "row" }, person(), h("span", { class: "mute" }, "Hubungan bersifat dua arah terpisah. Klik baris untuk riwayat.")),
+            h("div", { class: "row" }, person(), h("label", {}, "Kedalaman ", h("select", { "aria-label": "Kedalaman graf", onchange: (e) => { graphDepth = Number(e.target.value); void render(); } }, [1, 2].map(d => h("option", { value: d, selected: d === graphDepth ? "" : undefined }, String(d))))), h("span", { class: "mute" }, "Hubungan bersifat dua arah terpisah. Klik simpul untuk memusatkan graf; klik baris untuk riwayat.")),
+            card(`Graf relasi (${g.nodes.length} tokoh, ${g.edges.length} hubungan)`, graphSvg(g)),
             card("Ikatan dari NPC ini", table(["Kepada", "Konteks", "Jenis", "Kehangatan saya", "Kehangatan dia", "Jenis menurut dia"], rel.map((r) => [r.to_name, r.kin ? `${r.context} (${r.kin})` : r.context, r.love_type, n2(r.warmth), r.their_warmth === null ? "—" : n2(r.their_warmth), r.their_love_type ?? "—"]), show)),
             detail,
         ];
@@ -131,6 +192,115 @@ const views = {
         const traces = shown.map((t) => card(`Keputusan #${t.decision} · ${when(t.tick)} · ${t.action} ${t.target === null ? "" : who(t.target)}`, h("h3", {}, "NPC Engine: skor utilitas"), table(["Aksi", "Target", "Total", "Komponen"], t.ranked.map((r) => [r.action, who(r.target), n2(r.total), Object.entries(r.parts).filter(([, v]) => Math.abs(v) >= 0.005).map(([k, v]) => `${k} ${n2(v)}`).join(" · ")])), t.recalled.length ? h("p", {}, "Memori yang diingat: " + t.recalled.map((r) => `${r.kind} (${n2(r.valence)})`).join(", ")) : null, t.moral ? h("p", {}, `Moral Engine: skor ${n2(t.moral.score)} (pribadi ${n2(t.moral.personal)}, sosial ${n2(t.moral.social)}, keringanan ${n2(t.moral.situational)}) ${t.moral.conflicts.join("; ")} ${t.moral.justification ? "· pembenaran: " + t.moral.justification : ""}`) : null, t.considered.map((c) => h("p", { class: "mute" }, `Dipertimbangkan: ${c.action} ${who(c.target)}, skor moral ${n2(c.verdict.score)}. ${c.verdict.conflicts.join("; ")}`)), h("ul", {}, t.changes.map((c) => h("li", {}, c.replace(/(\d+)→(\d+)/, (_m, a, b) => `${who(Number(a))}→${who(Number(b))}`))))));
         return [h("div", { class: "row" }, person()), h("div", { class: "grid" }, card("Kepribadian (Big Five)", kv(d.personality)), card("Nilai moral", kv(d.values)), card("Nilai aksi yang dipelajari", table(["Aksi", "Nilai"], Object.entries(d.learned).map(([k, v]) => [k, n2(v)])))), ...traces];
     },
+    async "Player"() {
+        const list = await api("players");
+        if (playerSel === null || !list.some(p => p.id === playerSel))
+            playerSel = list[0]?.id ?? null;
+        const f = (id, label, val, type = "text") => h("label", {}, `${label} `, h("input", { id, type, value: val }));
+        const val = (id) => document.getElementById(id).value;
+        const createCard = card("Buat pemain", h("div", { class: "row" }, f("pl-name", "Nama", "Pemain"), f("pl-age", "Umur", "25", "number"), f("pl-gender", "Gender (L|P)", "P"), f("pl-attr", "Tertarik pada (L|P|LP)", "L"), h("button", { class: "primary", onclick: async () => { try {
+                const r = await api("player_create", { name: val("pl-name"), age: Number(val("pl-age")), gender: val("pl-gender"), attracted_to: val("pl-attr") });
+                playerSel = r.id;
+                await refresh(true);
+            }
+            catch (e) {
+                fail(e);
+            } } }, "Buat")));
+        if (playerSel === null)
+            return [createCard, h("p", { class: "mute" }, "Belum ada pemain.")];
+        const pid = playerSel;
+        const p = await api("player", { id: pid, limit: 30 });
+        const inbox = await api("player_inbox", { id: pid, limit: 20 });
+        const act = (action, target, extra = {}) => command("player_act", { id: pid, action, target, ...extra });
+        const here = (await api("npcs")).filter((n) => n.alive && n.location === p.location);
+        const target = h("select", { id: "pl-target", "aria-label": "Target" }, here.length ? here.map(n => h("option", { value: n.id }, `${n.id}. ${n.name} (${n.activity})`)) : [h("option", { value: "" }, "(tidak ada NPC di lokasi ini)")]);
+        const actions = ["chat", "gift", "help", "comfort", "insult", "steal", "flirt", "date", "propose", "marry", "breakup"];
+        const rep = p.reputation;
+        return [
+            h("div", { class: "row" }, h("select", { "aria-label": "Pilih pemain", onchange: (e) => { playerSel = Number(e.target.value); void render(); } }, list.map(x => h("option", { value: x.id, selected: x.id === pid ? "" : undefined }, `${x.id}. ${x.name}`)))),
+            h("div", { class: "stats" }, stat("Uang", p.money), stat("Lokasi", p.location), stat("Pasangan", p.partner ?? "—"), stat("Undangan menunggu", p.pending_approaches), stat("Dikenal oleh", `${p.known_by.length} NPC`)),
+            card("Tindakan", h("div", { class: "row" }, target, actions.map(a => h("button", { onclick: () => act(a, Number(target.value)) }, a)), h("input", { id: "pl-loc", list: "locs", value: p.location, "aria-label": "Lokasi" }), h("datalist", { id: "locs" }, ["taman", "pasar", "warkop"].map(l => h("option", { value: l }))), h("button", { onclick: () => command("player_move", { id: pid, location: val("pl-loc") }) }, "Pindah"))),
+            card(`Kotak masuk (${inbox.length})`, inbox.length ? table(["#", "Kapan", "NPC", "Jenis", "Status", "Aksi"], inbox.map(a => [a.id, when(a.tick), a.npc_name, a.kind, a.status,
+                a.status === "pending" ? h("span", {}, ["accept", "decline"].map(r => h("button", { onclick: () => command("player_respond", { id: pid, approach: a.id, response: r }) }, r))) : (a.response ?? "")])) : h("p", { class: "mute" }, "Kosong.")),
+            card("Reputasi di masyarakat (dengan bukti)", pre(rep)),
+            card("Ikatan NPC → pemain", table(["NPC", "Konteks", "Jenis", "Kehangatan"], p.bonds.map((b) => [b.from_name, b.context, b.love_type, n2(b.warmth)]))),
+            card("Kerabat", p.kin.length ? table(["Nama", "Relasi"], p.kin.map((k) => [k.name, k.relation])) : h("p", { class: "mute" }, "Tidak ada.")),
+            card("Riwayat tindakan", table(["Kapan", "Rincian"], p.recent.map((r) => [when(r.tick), JSON.stringify(r)]))),
+            createCard,
+        ];
+    },
+    async "Society"() {
+        const [pop, pol] = [await api("population"), await api("politics")];
+        const out = [card("Demografi", pre(pop))];
+        if (!pol.enabled)
+            out.push(card("Politik", h("p", { class: "mute" }, "Politik nonaktif. Aktifkan config.politics (dan lifecycle untuk demografi) di World Configuration.")));
+        else {
+            out.push(h("div", { class: "stats" }, stat("Kepala desa", pol.head?.name ?? "—"), stat("Fase", pol.phase), stat("Pemilu berikutnya (hari)", pol.next_election_day), stat("Pemilu berlangsung", pol.elections)));
+            out.push(card("Kebijakan berlaku", kv(Object.fromEntries(Object.entries(pol.policy)))), card("Norma masyarakat", kv(pol.norms)));
+            if (pol.candidates.length)
+                out.push(card("Kandidat", table(["Nama", "Platform"], pol.candidates.map((c) => [c.name, JSON.stringify(c.platform)]))));
+            if (pol.last_election)
+                out.push(card("Pemilu terakhir (alasan memilih tercatat)", pre(pol.last_election)));
+        }
+        return out;
+    },
+    async "Narrative Lab"() {
+        const libs = await api("dialogue_libraries");
+        const ta = h("textarea", { "aria-label": "Pustaka dialog (JSON)" });
+        const msg = h("p", { class: "mute" });
+        const out = h("div");
+        const flagsIn = h("input", { id: "dl-flags", value: "{}", "aria-label": "Flags JSON" });
+        const spk = h("select", { id: "dl-spk", "aria-label": "Pembicara" }, Object.entries(names).map(([id, n]) => h("option", { value: id, selected: Number(id) === selected ? "" : undefined }, `${id}. ${n}`)));
+        const lst = h("select", { id: "dl-lst", "aria-label": "Lawan bicara" }, Object.entries(names).map(([id, n]) => h("option", { value: id }, `${id}. ${n}`)));
+        const topic = h("input", { id: "dl-topic", placeholder: "topik (kosong = semua)" });
+        const lib = () => dlgLib || libs[0]?.id;
+        const ctx = () => ({ library: lib(), speaker: Number(spk.value), listener: Number(lst.value), topic: topic.value || undefined, flags: JSON.parse(flagsIn.value || "{}") });
+        const run = (op, extra = {}) => async () => {
+            try {
+                out.replaceChildren(pre(await api(op, { ...ctx(), ...extra })));
+                fail("");
+            }
+            catch (e) {
+                fail(e);
+            }
+        };
+        const imp = async (op) => { try {
+            const r = await api(op, { library: JSON.parse(ta.value) });
+            msg.textContent = JSON.stringify(r);
+            if (op === "dialogue_import") {
+                dlgLib = r.id;
+                await render();
+            }
+        }
+        catch (e) {
+            fail(e);
+        } };
+        return [
+            card("Pustaka", h("p", {}, libs.length ? `Terimpor: ${libs.map(l => `${l.id} v${l.version} (${l.lines} baris)`).join(", ")}` : "Belum ada pustaka."), h("div", { class: "row" }, h("button", { onclick: async () => { try {
+                    ta.value = JSON.stringify(await api("dialogue_example"), null, 1);
+                }
+                catch (e) {
+                    fail(e);
+                } } }, "Muat contoh"), h("button", { onclick: () => imp("dialogue_validate") }, "Validasi"), h("button", { class: "primary", onclick: () => imp("dialogue_import") }, "Impor")), ta, msg),
+            card("Uji ucapan", h("div", { class: "row" }, spk, lst, topic, flagsIn), h("div", { class: "row" }, h("button", { onclick: run("dialogue_context") }, "Konteks"), h("button", { class: "primary", onclick: run("dialogue_say", { record: false }) }, "Ucapkan (tanpa catat)"), h("button", { onclick: run("dialogue_explain") }, "Jelaskan"), h("button", { onclick: run("dialogue_test", { samples: 150 }) }, "Uji cakupan"), h("button", { onclick: run("dialogue_history", { limit: 30 }) }, "Riwayat")), out),
+        ];
+    },
+    async "Evaluation & SDK"() {
+        const sdk = await api("sdk_info");
+        const out = h("div");
+        return [
+            card("Evaluasi ilmiah (tingkat engine)", h("p", { class: "mute" }, "Menjalankan kriteria N3, N4, N5, L2, L3, L4, M1 langsung pada engine. Kriteria perilaku populasi dijalankan oleh alat hsl-eval (lihat documentation/research/KRITERIA.md)."), h("button", { class: "primary", onclick: async () => {
+                    try {
+                        const r = await api("lab_evaluate");
+                        out.replaceChildren(h("p", {}, `${r.passed} lulus, ${r.failed} gagal. ${r.scope}`), table(["ID", "Hasil", "Status"], r.checks.map((c) => [c.id, c.value, h("span", { class: c.pass ? "good" : "bad" }, c.pass === null ? "info" : c.pass ? "LULUS" : "GAGAL")])));
+                    }
+                    catch (e) {
+                        fail(e);
+                    }
+                } }, "Jalankan"), out),
+            card("SDK", kv0({ "Versi ABI": sdk.abi_version, "Versi API": sdk.api_version, "Versi skema": sdk.schema_version, "Paket": sdk.package, "Folder": sdk.exe_dir ?? "—" }), h("h3", {}, "Pustaka ditemukan"), sdk.libraries_found.length ? table(["Berkas", "Byte"], sdk.libraries_found.map((l) => [l.file, l.bytes])) : h("p", { class: "mute" }, "Tidak ada di folder aplikasi."), h("p", {}, "Buat paket: ", h("code", {}, sdk.package_command)), h("p", {}, "Verifikasi: ", h("code", {}, sdk.verify_command)), h("p", { class: "mute" }, sdk.note)),
+        ];
+    },
     async "World Configuration"() {
         const cfg = sim.loaded ? await api("config") : await api("default_config");
         const field = (label, key, step = "1") => h("label", {}, `${label} `, h("input", { type: "number", step, value: cfg[key], id: `cfg-${key}` }));
@@ -140,6 +310,9 @@ const views = {
                 const config = JSON.parse(adv.value);
                 for (const k of ["seed", "population", "employment_rate", "social_media_rate", "start_rainfall"])
                     config[k] = Number(document.getElementById(`cfg-${k}`).value);
+                for (const k of ["lifecycle", "politics"])
+                    config[k] = document.getElementById(`cfg-${k}`).checked;
+                config.year_days = Number(document.getElementById("cfg-year_days").value);
                 if (!sim.loaded || confirm("Ganti dunia saat ini? Perubahan yang belum disimpan hilang."))
                     void command("create", { config });
             }
@@ -149,6 +322,7 @@ const views = {
         };
         return [
             card("Parameter dunia", h("div", { class: "row" }, field("Seed", "seed"), field("Populasi", "population"), field("Tingkat kerja", "employment_rate", "0.05"), field("Pemakai medsos", "social_media_rate", "0.05"), field("Curah hujan awal", "start_rainfall", "0.05"))),
+            card("Masyarakat (opsional, mati secara bawaan)", h("div", { class: "row" }, h("label", {}, h("input", { type: "checkbox", id: "cfg-lifecycle", checked: cfg.lifecycle ? "" : undefined }), " Siklus hidup (lahir/mati)"), h("label", {}, h("input", { type: "checkbox", id: "cfg-politics", checked: cfg.politics ? "" : undefined }), " Politik desa (pemilu)"), field("Hari per tahun", "year_days", "30"))),
             card("Lanjutan: norma sosial dan definisi event (events kosong = bawaan)", adv),
             h("button", { class: "primary", onclick: create }, "Buat dunia"),
         ];

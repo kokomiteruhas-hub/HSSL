@@ -37,63 +37,7 @@ fn observe(cfg: Config, days: u64) -> (World, BTreeMap<u32, Tally>) {
 }
 
 fn engine_checks() {
-    use hsl_love::{Bond, Temperament};
-    use hsl_moral::{aftermath, Values, Verdict};
-    use hsl_npc::{memory, Mind};
-    let mut rng = hsl_shared::Rng::new(1);
-
-    let mut mind = Mind::new(1, &mut rng);
-    mind.personality.neuroticism = 0.5;
-    for k in ["sadness", "anger", "fear"] { mind.emotions.add(k, 1.0); }
-    let start = mind.emotions.clone();
-    let mut half = BTreeMap::new();
-    for h in 1..=500 {
-        mind.tick(1.0);
-        mind.needs.food = 1.0;
-        mind.needs.energy = 1.0;
-        for k in ["sadness", "anger", "fear"] { if mind.emotions.get(k) <= start.get(k) / 2.0 { half.entry(k).or_insert(h); } }
-    }
-    row("N3", format!("{half:?} jam"), Some(half["sadness"] > half["anger"] && half["sadness"] > half["fear"]));
-
-    let mut m = Mind::new(2, &mut rng);
-    memory::remember(&mut m, 0, "x", None, 0.5, 0.5, "init");
-    let r: Vec<f64> = (0..=6).map(|d| memory::retention(&m.memories[0], d * 24)).collect();
-    let mono = r.windows(2).all(|w| w[1] < w[0]);
-    row("N4", format!("R hari0={:.2} hari1={:.2} hari6={:.2}", r[0], r[1], r[6]), Some(mono && r[0] - r[1] > r[1] - r[6]));
-
-    let mut m = Mind::new(3, &mut rng);
-    m.personality.openness = 0.5;
-    let mut reps = 0;
-    while m.learned.get("a").copied().unwrap_or(0.0) < 0.95 { m.learn("a", 1.0); reps += 1; }
-    row("N5", format!("{reps} pengulangan"), Some((18..=254).contains(&reps)));
-
-    let t = Temperament { extraversion: 0.5, agreeableness: 0.5, neuroticism: 0.5, openness: 0.5 };
-    let mut b = Bond::new(1, 2, "acquaintance", 0);
-    let mut n = 0;
-    while b.context != "friend" && n < 5000 { n += 1; b.apply("chat", 1.0, &t, n, "init").unwrap(); }
-    row("L2", format!("{n} percakapan (intensitas penuh)"), Some((40..=200).contains(&n)));
-
-    let keep = |ctx: &str| { let mut b = Bond::new(1, 2, ctx, 0); b.affection = 0.6; for _ in 0..180 { b.decay(1.0); } b.affection };
-    let (fam, fr) = (keep("family"), keep("friend"));
-    row("L3", format!("keluarga {fam:.2}, teman {fr:.2}"), Some(fam > fr));
-
-    let mut chronic = 0;
-    for _ in 0..1000 {
-        let t = Temperament { extraversion: rng.f(), agreeableness: rng.f(), neuroticism: rng.f(), openness: rng.f() };
-        let mut b = Bond::new(1, 2, "spouse", 0);
-        b.apply("lost", 1.0, &t, 0, "init").unwrap();
-        let g0 = b.grief;
-        for _ in 0..180 { b.decay_with(1.0, t.neuroticism); }
-        if b.grief >= 0.3 * g0 { chronic += 1; }
-    }
-    let share = chronic as f64 / 1000.0;
-    row("L4", format!("{:.1}% berduka lama", share * 100.0), Some((0.05..=0.30).contains(&share)));
-
-    let v = Values { empathy: 0.6, honesty: 0.6, fairness: 0.6, loyalty: 0.6, responsibility: 0.6, principle: 0.6 };
-    let plain = Verdict { score: -0.6, ..Default::default() };
-    let excused = Verdict { justification: Some("x".into()), ..plain.clone() };
-    let (a, b) = (aftermath(&v, &plain, 0).guilt, aftermath(&v, &excused, 0).guilt);
-    row("M1", format!("{b:.2} vs {a:.2}"), Some(b < a));
+    for c in hsl_api::lab::engine_checks() { row(&c.id, c.value, c.pass); }
 }
 
 fn main() {
