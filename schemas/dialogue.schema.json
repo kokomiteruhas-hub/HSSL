@@ -1,0 +1,188 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Pustaka dialog HSS",
+ "type": "object",
+ "required": [
+  "id",
+  "lines"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "minLength": 1
+  },
+  "version": {
+   "type": "integer"
+  },
+  "lines": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "topic",
+     "text"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "topic": {
+      "type": "string",
+      "minLength": 1
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1
+     },
+     "when": {
+      "$ref": "#/$defs/cond"
+     },
+     "priority": {
+      "type": "integer"
+     },
+     "weight": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "cooldown_hours": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "once": {
+      "type": "boolean"
+     },
+     "once_per_listener": {
+      "type": "boolean"
+     },
+     "requires_flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "forbids_flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "sets_flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "suggested_action": {
+      "type": "string"
+     },
+     "choices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "text",
+        "next"
+       ],
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "next": {
+         "type": "string"
+        },
+        "when": {
+         "$ref": "#/$defs/cond"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "cond": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "all": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/cond"
+       }
+      }
+     },
+     "required": [
+      "all"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "any": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/cond"
+       }
+      }
+     },
+     "required": [
+      "any"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "not": {
+       "$ref": "#/$defs/cond"
+      }
+     },
+     "required": [
+      "not"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "path": {
+       "type": "string",
+       "pattern": "^(speaker|listener|relationship|memory|knowledge|time|world|flags)(\\.[A-Za-z0-9_-]+)*$"
+      },
+      "op": {
+       "enum": [
+        "==",
+        "!=",
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "in",
+        "contains",
+        "exists",
+        "between"
+       ]
+      },
+      "value": {}
+     },
+     "required": [
+      "path",
+      "op"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -19,7 +19,7 @@ Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setela
 | Contoh host C dan C++ | dikompilasi dan dijalankan |
 | Skema JSON | data 100 NPC tervalidasi |
 
-Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2 dan v2→v3, simpan/muat; Tahap 3b: pendekatan NPC, pasangan/nikah/putus, validasi keluarga, event pemain, determinisme. Tahap 5: siklus hidup (usia, kematian, kelahiran, warisan, anak, pewarisan sifat, determinisme, migrasi v3→v4) dan politik (kampanye, pemilu, kebijakan yang dipakai ekonomi, norma, petahana, simpan/muat, API). 51 tes integrasi simulasi lolos, 0 gagal; `hsl-eval --quick --seeds 4` identik dengan sebelum Tahap 5. Hanya Linux.
+Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2 dan v2→v3, simpan/muat; Tahap 3b: pendekatan NPC, pasangan/nikah/putus, validasi keluarga, event pemain, determinisme. Tahap 6: Narrative & Dialogue Runtime (syarat, kekhususan, percabangan, anti-pengulangan, konteks dari simulasi, pustaka contoh, cakupan, determinisme, simpan/muat, migrasi v4→v5). Tahap 5: siklus hidup (usia, kematian, kelahiran, warisan, anak, pewarisan sifat, determinisme, migrasi v3→v4) dan politik (kampanye, pemilu, kebijakan yang dipakai ekonomi, norma, petahana, simpan/muat, API). 52 tes integrasi simulasi + 11 tes runtime dialog + 8 tes integrasi dialog lolos, 0 gagal; `hsl-eval --quick --seeds 4` identik dengan sebelum Tahap 5. Hanya Linux.
 
 | Populasi, 30 hari | Waktu | Jam-simulasi/detik | Memori puncak | Simpanan |
 |---|---|---|---|---|

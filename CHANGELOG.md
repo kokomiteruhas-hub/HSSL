@@ -8,6 +8,9 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Narrative & Dialogue Runtime (Tahap 6)
+Lihat [documentation/DIALOGUE.md](documentation/DIALOGUE.md). Modul pendukung baru `hsl-dialogue`; empat engine tidak diubah dan simulasi tidak berubah perilaku (ucapan hanya dicatat sebagai riwayat).
+
 ### Fitur: Siklus hidup dan institusi (Tahap 5)
 Lihat [documentation/SOCIETY.md](documentation/SOCIETY.md). Opsional dan mati secara default; dunia lama tidak berubah (diukur: N1 0,59, N2 0,52, L1 0,54, M2 −0,15 sama). Empat engine tidak diubah.
 
@@ -19,6 +22,13 @@ Lihat [documentation/SDK.md](documentation/SDK.md). Empat engine dan simulasi ti
 
 ### Fitur: Player 3b — NPC memulai interaksi, pasangan/keluarga, event dunia
 Lihat PLAYER.md. Ini lapisan Simulasi (orkestrator `core/simulation`), bukan perubahan empat engine. Dunia tanpa pemain tidak berubah (diukur: N1 0,59, N2 0,52, L1 0,54, M2 −0,15 sama).
+
+### Simulasi dan modul (Tahap 6)
+- Ditambahkan: crate `modules/dialogue_runtime` (evaluasi syarat all/any/not, kekhususan, prioritas, percabangan, flag milik game, once/cooldown/jendela anti-pengulangan, undian berbobot deterministik, validasi statis, penjelasan seleksi); `World::dialogue_context` (emosi, kebutuhan, kepribadian, nilai, hubungan, memori, pengetahuan, reputasi, waktu, dunia), `World.dialogue_log`.
+- Diubah: `schema_version` 4 → 5 dengan migrasi v4→v5 (riwayat dialog kosong); `Value` kini punya `Default` (Null).
+- Integrity Checker: `dialogue_ref`, `dialogue_cap`.
+- Temuan selama uji: baris paling spesifik diulang 40 kali berturut-turut; ditambah jendela anti-pengulangan lunak (hingga 3 ucapan, dipersempit ke jumlah kandidat − 1).
+- Tes baru: 11 (runtime) + 8 (integrasi: impor/validasi, konteks cocok dengan keadaan nyata, emosi/hubungan/memori/pengetahuan/reputasi, pemain sebagai lawan bicara, anti-pengulangan dan percabangan, determinisme dan tidak mengubah dunia, migrasi, cakupan).
 
 ### Simulasi dan modul (Tahap 5)
 - Ditambahkan: `config.lifecycle` (usia dari tanggal lahir, kematian Gompertz menurut usia, kelahiran pasangan menikah, anak < 18 tanpa keputusan, pewarisan sifat 50%, warisan harta), `config.politics` (pencalonan, kampanye lewat pertemuan nyata, pemilu kepala desa tiap 90 hari, kebijakan pajak/bantuan yang dipakai ekonomi, norma bergeser mengikuti nilai warga), `config.year_days`.
@@ -63,11 +73,12 @@ Lihat PLAYER.md. Ini lapisan Simulasi (orkestrator `core/simulation`), bukan per
 - Diubah: kenaikan afeksi per obrolan menjadi (kesukaan−0,38)×4 × sisa ruang.
 
 ### Aplikasi
+- Ditambahkan (Tahap 6): op API `dialogue_validate`, `dialogue_import`, `dialogue_libraries`, `dialogue_context`, `dialogue_say`, `dialogue_choose`, `dialogue_explain`, `dialogue_history`, `dialogue_test`; skema `dialogue.schema.json`; contoh `examples/dialogue/village.json`; skema JSON versi 5; wrapper dialog C# (belum dikompilasi).
 - Ditambahkan (Tahap 5): op API `population`, `politics`, `elections`; parameter `lifecycle`, `politics`, `year_days` pada `create`; skema JSON versi 4.
 - Ditambahkan (3b): op API `player_inbox`, `player_respond`, parameter `kin` pada `player_create`; skema JSON versi 3.
 - Ditambahkan: op API `players`, `player_create`, `player_move`, `player_act`, `player`, `reputation`; `hsl-cli --demo-player`; skema JSON versi 2. GUI belum memiliki tampilan pemain (Tahap 7).
 - Tidak ada perubahan pada GUI, aplikasi desktop, `hsl-cli`, `hsl-server`, adapter, dan skema. Satu-satunya perubahan antarmuka: op `decay` Love Engine (di atas).
-- Kompatibilitas: `schema_version` 4. Simpanan v1, v2, dan v3 dimigrasi otomatis. Kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
+- Kompatibilitas: `schema_version` 5. Simpanan v1 sampai v4 dimigrasi otomatis. Kapasitas kerja tersimpan tidak berubah dan lanjutannya memakai aturan baru.
 - Build Windows: belum dijalankan untuk perubahan putaran 3 (ditunda atas permintaan pemilik proyek).
 
 - Ditambahkan (Tahap 4): fungsi C ABI `hsl_abi_version`, op API `version`; adapter C# kini thread-safe, memuat `AbiVersion`, `CallOrThrow`, dan `SmokeTest`; uji asap Unity, Godot .NET, dan Unreal (`SelfTest`); Godot `Call_` diganti `CallJson`.

@@ -4,7 +4,7 @@
  "type": "object",
  "properties": {
   "schema_version": {
-   "const": 4
+   "const": 5
   },
   "config": {},
   "tick": {
@@ -394,6 +394,44 @@
   "deaths": {
    "type": "integer",
    "minimum": 0
+  },
+  "dialogue_log": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "tick": {
+      "type": "integer"
+     },
+     "speaker": {
+      "type": "integer"
+     },
+     "listener": {
+      "type": "integer"
+     },
+     "library": {
+      "type": "string"
+     },
+     "line": {
+      "type": "string"
+     },
+     "topic": {
+      "type": "string"
+     },
+     "choice": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "tick",
+     "speaker",
+     "listener",
+     "library",
+     "line",
+     "topic",
+     "choice"
+    ]
+   }
   }
  },
  "required": [
@@ -428,7 +466,8 @@
   "norms",
   "politics",
   "births",
-  "deaths"
+  "deaths",
+  "dialogue_log"
  ],
  "additionalProperties": false
 }

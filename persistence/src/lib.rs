@@ -11,10 +11,17 @@ pub type Step = (i64, fn(Value) -> Result<Value>);
 
 /// Daftar migrasi resmi. Kosong: versi 1 adalah skema pertama.
 /// Saat skema berubah, naikkan SCHEMA_VERSION dan tambahkan langkah di sini.
-pub const MIGRATIONS: &[Step] = &[(1, v1_to_v2), (2, v2_to_v3), (3, v3_to_v4)];
+pub const MIGRATIONS: &[Step] = &[(1, v1_to_v2), (2, v2_to_v3), (3, v3_to_v4), (4, v4_to_v5)];
 
 /// v4 menambah siklus hidup dan politik (keduanya mati pada dunia lama), tanggal lahir NPC, norma berjalan, dan penghitung.
 /// Tanggal lahir lama dihitung dari usia dengan 360 hari per tahun; dunia lama tetap berperilaku sama karena fiturnya mati.
+/// v5 menambah riwayat dialog (kosong pada dunia lama).
+fn v4_to_v5(mut doc: Value) -> Result<Value> {
+    let Value::Obj(root) = &mut doc else { return Err("dunia bukan objek".into()) };
+    root.entry("dialogue_log".to_string()).or_insert(Value::Arr(vec![]));
+    Ok(doc)
+}
+
 fn v3_to_v4(mut doc: Value) -> Result<Value> {
     let Value::Obj(root) = &mut doc else { return Err("dunia bukan objek".into()) };
     if let Some(Value::Obj(cfg)) = root.get_mut("config") {

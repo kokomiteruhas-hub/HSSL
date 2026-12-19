@@ -1,5 +1,6 @@
 //! Kontrak API publik: satu pintu `permintaan JSON -> respons JSON`.
 //! Dipakai oleh C ABI, CLI, server pengembangan, dan cangkang Tauri.
+mod dialogue;
 mod views;
 
 use hsl_shared::{ffi, Json, Result, Value};
@@ -14,10 +15,12 @@ pub struct Api {
     running: bool,
     /// jam simulasi per detik nyata saat berjalan otomatis
     speed: u64,
+    /// pustaka dialog yang diimpor game (bukan bagian simpanan dunia)
+    libs: std::collections::BTreeMap<String, hsl_dialogue::Library>,
 }
 
 impl Api {
-    pub fn new(save_root: impl Into<PathBuf>) -> Self { Api { world: None, save_root: save_root.into(), running: false, speed: 12 } }
+    pub fn new(save_root: impl Into<PathBuf>) -> Self { Api { world: None, save_root: save_root.into(), running: false, speed: 12, libs: Default::default() } }
 
     pub fn call(&mut self, request: &str) -> String { ffi::envelope(request, |v| self.dispatch(v)) }
 
@@ -106,6 +109,7 @@ impl Api {
             }
             "integrity" => Ok(integrity::check(self.world()?).to_json()),
             "default_config" => Ok(Config::standard(1, 100).to_json()),
+            o if o.starts_with("dialogue_") => self.dialogue(o, v),
             _ => views::view(self.world()?, &op, v),
         }
     }

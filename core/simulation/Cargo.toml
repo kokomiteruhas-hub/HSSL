@@ -16,3 +16,4 @@ hsl-social = { path = "../../modules/social_media_system" }
 hsl-economy = { path = "../../modules/economy_system" }
 hsl-career = { path = "../../modules/career_system" }
 hsl-groups = { path = "../../modules/social_groups" }
+hsl-dialogue = { path = "../../modules/dialogue_runtime" }

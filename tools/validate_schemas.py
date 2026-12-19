@@ -28,4 +28,7 @@ check("world", world, "world")
 assert world["players"] and world["player_log"], "dunia uji harus berisi pemain"
 check("config", world["config"], "config")
 check("events", load(ROOT / "core/random_event_engine/src/default_events.json"), "default_events")
+check("dialogue", load(ROOT / "examples/dialogue/village.json"), "pustaka dialog contoh")
+bad = {"id": "x", "lines": [{"id": "a", "topic": "t", "text": "x", "when": {"path": "zzz.q", "op": "~"}}]}
+assert list(V(load(ROOT / "schemas/dialogue.schema.json")).iter_errors(bad)), "skema dialog harus menolak syarat tidak sah"
 print(f"skema VALID: manifest, {len(manifest['memories'])} berkas memori, dunia ({len(world['bonds'])} ikatan), config, event")

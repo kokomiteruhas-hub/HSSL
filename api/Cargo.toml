@@ -15,3 +15,4 @@ hsl-social = { path = "../modules/social_media_system" }
 hsl-love = { path = "../core/love_engine" }
 hsl-moral = { path = "../core/moral_engine" }
 hsl-events = { path = "../core/random_event_engine" }
+hsl-dialogue = { path = "../modules/dialogue_runtime" }

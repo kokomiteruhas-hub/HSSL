@@ -9,7 +9,7 @@ import argparse, hashlib, json, pathlib, platform, shutil, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODULES = {"api": "hsl_api", "npc": "hsl_npc", "love": "hsl_love", "moral": "hsl_moral", "events": "hsl_events"}
 ADAPTERS = {"generic": "adapters/generic", "unity": "adapters/unity", "godot": "adapters/godot", "unreal": "adapters/unreal"}
-DOCS = ["documentation/API.md", "documentation/SDK.md", "documentation/PLAYER.md"]
+DOCS = ["documentation/API.md", "documentation/SDK.md", "documentation/PLAYER.md", "documentation/DIALOGUE.md", "documentation/SOCIETY.md"]
 
 
 def libnames(base, system):
@@ -59,6 +59,7 @@ def main():
         if (ROOT / d).exists(): put(ROOT / d, f"docs/{pathlib.Path(d).name}")
     for f in sorted((ROOT / "schemas").glob("*.json")): put(f, f"schemas/{f.name}")
     for f in sorted((ROOT / "examples/c").glob("*")): put(f, f"examples/c/{f.name}")
+    for f in sorted((ROOT / "examples/dialogue").glob("*")): put(f, f"examples/dialogue/{f.name}")
 
     ver = next(l.split('"')[1] for l in (ROOT / "api/Cargo.toml").read_text().splitlines() if l.startswith("version"))
     schema = next(l for l in (ROOT / "core/shared/src/lib.rs").read_text().splitlines() if "SCHEMA_VERSION" in l and "const" in l)

@@ -57,6 +57,16 @@ namespace Hsl
             return r;
         }
 
+        /// <summary>Pilih ucapan NPC (op dialogue_say). Pustaka harus sudah diimpor dengan ImportDialogue. flagsJson contoh: {"quest":true}.</summary>
+        public string DialogueSay(string library, int speaker, int listener, string topic = null, string flagsJson = "{}")
+        {
+            string t = topic == null ? "" : ",\"topic\":\"" + topic.Replace("\"", "") + "\"";
+            return CallOrThrow("{\"op\":\"dialogue_say\",\"library\":\"" + library + "\",\"speaker\":" + speaker + ",\"listener\":" + listener + t + ",\"flags\":" + flagsJson + "}");
+        }
+
+        /// <summary>Impor pustaka dialog (JSON isi berkas) ke sesi ini.</summary>
+        public string ImportDialogue(string libraryJson) => CallOrThrow("{\"op\":\"dialogue_import\",\"library\":" + libraryJson + "}");
+
         public void Dispose()
         {
             lock (_gate)

@@ -138,6 +138,12 @@ pub fn check(w: &World) -> Report {
     }
     c.check(w.npcs.values().filter(|n| n.born >= 0).count() as u64 == w.births, "birth_count", || format!("jumlah NPC lahir {} != penghitung {}", w.npcs.values().filter(|n| n.born >= 0).count(), w.births));
     c.check(w.deaths >= w.npcs.values().filter(|n| !n.alive).count() as u64, "death_count", || "penghitung kematian lebih kecil dari NPC yang tidak hidup".to_string());
+    // Dialog: riwayat ucapan merujuk entitas sah
+    c.check(w.dialogue_log.len() <= crate::dialogue::DIALOGUE_LOG, "dialogue_cap", || "riwayat dialog melebihi batas".to_string());
+    for h in &w.dialogue_log {
+        c.check(ent(h.speaker) && ent(h.listener) && h.speaker != h.listener && h.tick <= w.tick && !h.line.is_empty() && (!h.choice.is_empty() || reg(h.speaker)),
+            "dialogue_ref", || format!("riwayat dialog {}→{} ({}) tidak sah", h.speaker, h.listener, h.line));
+    }
     // Politik: pemilu, jabatan, kebijakan
     let pol = &w.politics;
     c.check(pol.policy.tax_rate >= 0.0 && pol.policy.tax_rate <= 0.5 && pol.policy.welfare >= 0 && pol.policy.welfare <= 50, "policy_range", || "kebijakan di luar rentang".to_string());

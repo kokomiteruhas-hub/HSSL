@@ -1,4 +1,4 @@
-# Kontrak API v1.0 (ditambah op Player dan reputasi, kompatibel mundur; `schema_version` data 4)
+# Kontrak API v1.0 (ditambah op Player dan reputasi, kompatibel mundur; `schema_version` data 5)
 
 Permintaan: `{"op": "...", ...}`. Respons: `{"ok":true,"result":…,"api_version":"1.0"}` atau `{"ok":false,"error":"…","api_version":"1.0"}`.
 Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utama ada di `schemas/`.
@@ -21,6 +21,7 @@ Tipe tiap struktur didefinisikan oleh makro `record!` di sumber; skema data utam
 | npc, relationships, inspector | id | rincian NPC |
 | feed | viewer (id atau null), limit? | posting |
 | trending, events, activities | limit? (1–1000) | daftar |
+| dialogue_* | lihat [DIALOGUE.md](DIALOGUE.md) | validate, import, libraries, context, say, choose, explain, history, test |
 | population | | hidup, lahir, mati, sebaran usia, rasio ketergantungan |
 | politics | | kepala, fase, kebijakan, norma berjalan, calon, pemilu terakhir |
 | elections | | riwayat pemilu (suara, alasan, partisipasi) |

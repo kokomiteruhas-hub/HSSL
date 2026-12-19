@@ -6,6 +6,7 @@ version = 4
 name = "hsl-api"
 version = "0.1.0"
 dependencies = [
+ "hsl-dialogue",
  "hsl-events",
  "hsl-love",
  "hsl-moral",
@@ -18,6 +19,13 @@ dependencies = [
 
 [[package]]
 name = "hsl-career"
+version = "0.1.0"
+dependencies = [
+ "hsl-shared",
+]
+
+[[package]]
+name = "hsl-dialogue"
 version = "0.1.0"
 dependencies = [
  "hsl-shared",
@@ -90,6 +98,7 @@ name = "hsl-sim"
 version = "0.1.0"
 dependencies = [
  "hsl-career",
+ "hsl-dialogue",
  "hsl-economy",
  "hsl-events",
  "hsl-family",

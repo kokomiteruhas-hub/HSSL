@@ -12,6 +12,8 @@ pub enum Value {
     Obj(BTreeMap<String, Value>),
 }
 
+impl Default for Value { fn default() -> Self { Value::Null } }
+
 const MAX_DEPTH: u32 = 64;
 
 impl Value {

@@ -38,6 +38,6 @@ Terbukti: seed sama → dunia identik byte demi byte; simpan→muat→lanjut = j
 NPC `u32` tidak pernah dipakai ulang (NPC meninggal tetap terdaftar). Event `uid`, keputusan, aktivitas, dan posting memakai pencacah naik.
 
 ## Versi
-`schema_version` (data, saat ini 4) dan `api_version` (kontrak, "1.0"). Data lebih baru ditolak.
+`schema_version` (data, saat ini 5) dan `api_version` (kontrak, "1.0"). Data lebih baru ditolak.
 Migrasi: tambahkan `(versi_lama, fungsi)` ke `persistence::MIGRATIONS` dan naikkan `SCHEMA_VERSION`.
 Perubahan API yang merusak kompatibilitas menaikkan angka mayor.

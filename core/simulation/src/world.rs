@@ -156,6 +156,8 @@ record!(pub struct World {
     pub politics: crate::society::Politics,
     pub births: u64,
     pub deaths: u64,
+    /// riwayat dialog yang diucapkan lewat runtime (untuk anti-pengulangan); dibatasi
+    pub dialogue_log: VecDeque<hsl_dialogue::HistoryEntry>,
 });
 
 pub const MAX_ACTIVITIES: usize = 20_000;
