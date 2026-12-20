@@ -24,7 +24,7 @@ impl Ctx {
 }
 
 impl World {
-    pub(crate) fn bond(&self, a: NpcId, b: NpcId) -> Option<&Bond> { self.bonds.get(&bond_key(a, b)) }
+    pub(crate) fn bond(&self, a: NpcId, b: NpcId) -> Option<&Bond> { self.bonds.pair(a, b) }
 
     pub(crate) fn romantic_ok(&self, a: NpcId, b: NpcId) -> bool {
         let x = &self.npcs[&a];
@@ -64,10 +64,10 @@ impl World {
     fn social_targets(&mut self, actor: NpcId, present: &[NpcId]) -> Vec<NpcId> {
         let mut rest: Vec<NpcId> = present.iter().copied().filter(|&t| t != actor && self.npcs[&t].alive && self.npcs[&t].activity != "sleep").collect();
         let partner = self.partner_of(actor);
-        rest.sort_by(|&a, &b| {
-            let score = |t: NpcId| if Some(t) == partner { 3.0 } else { self.bond(actor, t).map_or(0.0, |x| x.warmth().abs() + x.attraction * 0.5 + x.familiarity * 0.2) };
-            score(b).total_cmp(&score(a)).then(a.cmp(&b))
-        });
+        // skor dihitung sekali per calon (sebelumnya di dalam pembanding: O(n log n) pencarian ikatan)
+        let mut keyed: Vec<(f64, NpcId)> = rest.iter().map(|&t| (if Some(t) == partner { 3.0 } else { self.bond(actor, t).map_or(0.0, |x| x.warmth().abs() + x.attraction * 0.5 + x.familiarity * 0.2) }, t)).collect();
+        keyed.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        rest = keyed.into_iter().map(|x| x.1).collect();
         let mut out: Vec<NpcId> = rest.drain(..rest.len().min(3)).collect();
         // satu orang acak agar bisa berkenalan
         if !rest.is_empty() { out.push(rest[self.rng.below(rest.len())]); }
@@ -272,7 +272,7 @@ impl World {
         let t = temperament(&self.npcs[&from].mind.personality);
         let chem = self.chemistry(from, to);
         let romantic = self.romantic_ok(from, to);
-        let b = self.bonds.entry(bond_key(from, to)).or_insert_with(|| {
+        let b = self.bonds.get_or_insert_with(from, to, || {
             let mut b = Bond::new(from, to, "acquaintance", tick);
             if romantic { b.attraction = clamp01((chem - 0.45) * 1.2); }
             b

@@ -154,3 +154,14 @@ fn slots_log_and_sdk_export() {
     assert!(dir.join("include/hsl.h").exists());
     let _ = std::fs::remove_dir_all(dir.parent().unwrap().parent().unwrap());
 }
+
+/// Penjaga regresi Tahap 8: optimasi performa tidak boleh mengubah hasil simulasi. Nilai ini direkam dari kode SEBELUM optimasi
+/// (seed 7, 100 NPC, 20 hari) dan identik sesudahnya. Bila perilaku simulasi sengaja diubah, perbarui nilai ini dengan alasan di CHANGELOG.
+#[test]
+fn state_hash_is_unchanged_by_performance_work() {
+    let mut cfg = hsl_sim::Config::standard(7, 100);
+    cfg.population = 100;
+    let mut w = hsl_sim::World::new(cfg).unwrap();
+    w.step(20 * 24);
+    assert_eq!(hsl_api::lab::sha256_hex(hsl_persistence::export(&w).to_string().as_bytes()), "cc44a71146f1b5b08c234e55bee8a9328cc27a77a38d392ef66f7c9917094945");
+}

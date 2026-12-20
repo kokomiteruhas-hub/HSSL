@@ -1,4 +1,5 @@
 //! Orkestrator: menghubungkan empat engine dan modul pendukung. Berjalan tanpa GUI.
+pub mod bonds;
 pub mod world;
 mod actions;
 pub mod player;

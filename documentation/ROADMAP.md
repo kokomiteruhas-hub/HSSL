@@ -9,7 +9,7 @@
 | 5 | Siklus hidup dan institusi | Implemented dan Tested di Linux (lihat SOCIETY.md), opsional dan mati default. Belum Validated: nilai kematian/kelahiran/pemilu adalah rancangan. Belum: adopsi yatim, institusi selain kepala desa, GUI, Windows |
 | 6 | Narrative & Dialogue | Implemented dan Tested di Linux (lihat DIALOGUE.md). Belum: GUI Lab, wrapper mesin game diuji |
 | 7 | Peningkatan HSS Lab | Implemented dan Tested di Linux (Chromium); belum diuji di WebView2; lihat LAB.md untuk batas |
-| 8 | Performa (1000 NPC) | Diukur sampai 500 pada 0.1.0; belum dioptimasi |
+| 8 | Performa | Implemented dan Tested di Linux: simulasi ±35–42% lebih cepat; persistensi tidak berubah; 1000 NPC belum real-time; lihat PERFORMANCE.md |
 | 9 | Validasi akhir | Belum |
 
 Sisa dari Tahap 2: Preference & Interest System, norma deskriptif, perkembangan moral anak-remaja, analisis sensitivitas (OFAT diperluas), uji statistik, penilaian kualitatif, topik riset yang belum dicakup (kecemburuan, penolakan, motivasi, kausal/hazard). Lulus pada kriteria belum berarti tervalidasi.

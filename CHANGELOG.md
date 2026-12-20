@@ -8,6 +8,12 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Performa (Tahap 8)
+Lihat [documentation/PERFORMANCE.md](documentation/PERFORMANCE.md). Hasil simulasi tidak berubah (hash keadaan identik, baseline hsl-eval identik).
+- Engine: `decide` (NPC) tidak lagi membangun peta komponen untuk kandidat di luar 5 teratas; keluaran, ABI, dan trace sama.
+- Simulasi dan modul: `Bonds` dengan indeks pasangan O(1); skor `social_targets` dihitung sekali; serializer/pengurai JSON lebih cepat. Simulasi ±35–42% lebih cepat (1000 NPC: ±1,9 → ±1,1 dtk per hari-simulasi, sekali ukur).
+- Alat dan dokumentasi: `hsl-bench`; tes `bonds.rs` dan penjaga hash keadaan.
+
 ### Fitur: HSS Lab (Tahap 7)
 Lihat [documentation/LAB.md](documentation/LAB.md). Empat engine dan perilaku simulasi tidak diubah.
 - Aplikasi: Relationship Explorer kini punya graf visual (SVG, klik simpul untuk memusatkan); empat menu baru (Player, Society, Narrative Lab, Evaluation & SDK) di samping sembilan menu lama yang dipertahankan; World Configuration memuat opsi siklus hidup/politik/hari per tahun.

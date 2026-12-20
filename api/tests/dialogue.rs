@@ -43,7 +43,7 @@ fn say(api: &mut Api, s: u32, l: u32, topic: &str, extra: &str) -> Value {
 fn set_bond(api: &mut Api, s: u32, l: u32, f: impl Fn(&mut hsl_love::Bond)) {
     let w = api.world.as_mut().unwrap();
     let tick = w.tick;
-    let b = w.bonds.entry(hsl_sim::world::bond_key(s, l)).or_insert_with(|| hsl_love::Bond::new(s, l, "acquaintance", tick));
+    let b = w.bonds.get_or_insert_with(s, l, || hsl_love::Bond::new(s, l, "acquaintance", tick));
     f(b);
 }
 
@@ -82,7 +82,7 @@ fn context_reflects_real_simulation_state() {
     assert!(near(path("speaker.emotion.joy"), n.mind.emotions.joy));
     assert!(near(path("speaker.need.food"), n.mind.needs.food));
     assert!(near(path("speaker.personality.agreeableness"), n.mind.personality.agreeableness));
-    assert!(near(path("relationship.warmth"), w.bonds[&hsl_sim::world::bond_key(s, l)].warmth()));
+    assert!(near(path("relationship.warmth"), w.bonds.pair(s, l).unwrap().warmth()));
     assert!(matches!(path("memory.keys"), Some(Value::Arr(a)) if a.contains(&Value::Str("help_received".into()))));
     assert_eq!(path("listener.name").and_then(|v| if let Value::Str(s) = v { Some(s.as_str()) } else { None }), Some(w.npcs[&l].name.as_str()));
     assert_eq!(path("listener.is_player"), Some(&Value::Bool(false)));

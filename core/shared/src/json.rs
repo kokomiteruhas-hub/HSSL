@@ -1,5 +1,6 @@
 //! JSON minimal namun lengkap. Kunci objek selalu terurut sehingga keluaran deterministik.
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::fmt::Write as _;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -47,12 +48,10 @@ impl Value {
         match self {
             Value::Null => out.push_str("null"),
             Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-            Value::Int(n) => out.push_str(&n.to_string()),
+            Value::Int(n) => { let _ = write!(out, "{n}"); }
             Value::Num(n) if !n.is_finite() => out.push_str("null"),
-            Value::Num(n) => {
-                let s = format!("{n:?}"); // representasi terpendek yang round-trip
-                out.push_str(&s);
-            }
+            // representasi terpendek yang round-trip; ditulis langsung ke keluaran (tanpa String sementara)
+            Value::Num(n) => { let _ = write!(out, "{n:?}"); }
             Value::Str(s) => write_str(s, out),
             Value::Arr(a) => {
                 out.push('[');
@@ -76,27 +75,36 @@ impl Value {
     }
 }
 
-impl std::fmt::Display for Value {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Value {
+    /// Serialisasi langsung ke satu String (Tahap 8: sebelumnya lewat Display = dua salinan penuh).
+    /// Keluarannya identik dengan `Display`.
+    #[allow(clippy::inherent_to_string_shadow_display)]
+    pub fn to_string(&self) -> String {
         let mut s = String::new();
         self.write(&mut s);
-        f.write_str(&s)
+        s
     }
+}
+
+impl std::fmt::Display for Value {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(&self.to_string()) }
 }
 
 fn write_str(s: &str, out: &mut String) {
     out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
+    // jalur cepat: salin potongan tanpa karakter yang perlu di-escape sekaligus
+    let mut from = 0;
+    for (i, c) in s.char_indices() {
+        let esc = match c {
+            '"' => "\\\"", '\\' => "\\\\", '\n' => "\\n", '\r' => "\\r", '\t' => "\\t",
+            c if (c as u32) < 0x20 => "",
+            _ => continue,
+        };
+        out.push_str(&s[from..i]);
+        if esc.is_empty() { let _ = write!(out, "\\u{:04x}", c as u32); } else { out.push_str(esc); }
+        from = i + c.len_utf8();
     }
+    out.push_str(&s[from..]);
     out.push('"');
 }
 
@@ -142,10 +150,12 @@ impl Parser<'_> {
             }
             b'"' => Ok(Value::Str(self.string()?)),
             _ => {
-                for (word, v) in [("true", Value::Bool(true)), ("false", Value::Bool(false)), ("null", Value::Null)] {
-                    if self.b[self.i..].starts_with(word.as_bytes()) {
-                        self.i += word.len();
-                        return Ok(v);
+                if matches!(c, b't' | b'f' | b'n') {
+                    for (word, v) in [("true", Value::Bool(true)), ("false", Value::Bool(false)), ("null", Value::Null)] {
+                        if self.b[self.i..].starts_with(word.as_bytes()) {
+                            self.i += word.len();
+                            return Ok(v);
+                        }
                     }
                 }
                 let start = self.i;

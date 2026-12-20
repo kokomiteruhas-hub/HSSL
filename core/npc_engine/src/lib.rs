@@ -180,36 +180,40 @@ pub const STATE_SPREAD: f64 = 0.3;
 pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -> Result<Decision> {
     if candidates.is_empty() { return Err("tidak ada kandidat aksi".into()); }
     let conscience = 0.6 + 0.8 * mind.personality.conscientiousness + 0.4 * mind.personality.agreeableness;
-    let mut scored: Vec<(usize, Scored)> = candidates.iter().enumerate().map(|(i, c)| {
-        let mut parts = BTreeMap::new();
+    // Profil (Tahap 8): membangun BTreeMap<String,f64> untuk setiap kandidat lalu membuang semuanya kecuali 5 teratas menghabiskan
+    // sekitar seperempat waktu simulasi. Komponen dihitung sebagai larik tetap berurutan abjad (urutan penjumlahan BTreeMap lama,
+    // jadi total identik bit-demi-bit) dan peta `parts` hanya dibuat untuk yang masuk `ranked`.
+    const NAMES: [&str; 10] = ["dasar", "emosi", "hubungan", "ingatan", "kebutuhan", "kepribadian", "moral", "pembelajaran", "tujuan", "variasi"];
+    let mut scored: Vec<(usize, f64, [f64; 10])> = candidates.iter().enumerate().map(|(i, c)| {
         let need: f64 = c.gains.iter().map(|(k, g)| {
             let lack = 1.0 - mind.needs.get(k);
             g * lack * lack * 3.0
         }).sum();
-        parts.insert("kebutuhan".to_string(), need);
         // keadaan sesaat = sifat + simpangan yang berganti tiap 4 jam (variasi dalam-orang melebihi sebagian variasi antar-orang)
         let state = |k: &str| {
             let mut r = Rng::new(mind.id as u64 * 1_000_003 + tick / 4 * 7919 + k.len() as u64 * 104_729 + k.as_bytes()[0] as u64);
             (mind.personality.get(k) + r.range(-STATE_SPREAD, STATE_SPREAD)).clamp(0.0, 1.0)
         };
-        parts.insert("kepribadian".into(), c.traits.iter().map(|(k, w)| w * (state(k) - 0.5)).sum());
-        parts.insert("emosi".into(), c.moods.iter().map(|(k, w)| w * mind.emotions.get(k)).sum());
+        let personality: f64 = c.traits.iter().map(|(k, w)| w * (state(k) - 0.5)).sum();
+        let emotion: f64 = c.moods.iter().map(|(k, w)| w * mind.emotions.get(k)).sum();
         let goal: f64 = mind.goals.iter().filter(|g| g.kind == c.goal).map(|g| 0.25 * g.priority).sum();
-        parts.insert("tujuan".into(), goal);
-        parts.insert("pembelajaran".into(), 0.3 * mind.learned.get(&c.action).copied().unwrap_or(0.0));
         let past = c.target.map_or(0.0, |t| memory::sentiment(mind, t, tick));
         let hostile = matches!(c.action.as_str(), "argue" | "insult" | "steal" | "breakup");
-        parts.insert("ingatan".into(), if hostile { -past * 0.2 } else { past * 0.2 });
-        parts.insert("hubungan".into(), 0.45 * c.affinity);
-        parts.insert("moral".into(), c.moral * conscience * if c.moral < 0.0 { 1.0 } else { 0.25 });
-        parts.insert("dasar".into(), c.base);
-        parts.insert("variasi".into(), rng.range(-0.18, 0.18));
-        let total = parts.values().sum();
-        (i, Scored { action: c.action.clone(), target: c.target, total, parts })
+        let v = [
+            c.base, emotion, 0.45 * c.affinity, if hostile { -past * 0.2 } else { past * 0.2 }, need, personality,
+            c.moral * conscience * if c.moral < 0.0 { 1.0 } else { 0.25 }, 0.3 * mind.learned.get(&c.action).copied().unwrap_or(0.0), goal,
+            rng.range(-0.18, 0.18),
+        ];
+        let total = v.iter().sum();
+        (i, total, v)
     }).collect();
-    scored.sort_by(|a, b| b.1.total.total_cmp(&a.1.total).then(a.0.cmp(&b.0)));
+    scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     let chosen = scored[0].0;
-    Ok(Decision { chosen, ranked: scored.into_iter().take(5).map(|x| x.1).collect() })
+    let ranked = scored.into_iter().take(5).map(|(i, total, v)| Scored {
+        action: candidates[i].action.clone(), target: candidates[i].target, total,
+        parts: NAMES.iter().zip(v).map(|(k, x)| (k.to_string(), x)).collect(),
+    }).collect();
+    Ok(Decision { chosen, ranked })
 }
 
 hsl_shared::export_engine!(hsl_npc_call, hsl_npc_free, dispatch);

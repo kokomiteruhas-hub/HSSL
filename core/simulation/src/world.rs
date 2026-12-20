@@ -128,7 +128,7 @@ record!(pub struct World {
     pub rng: Rng,
     pub npcs: BTreeMap<NpcId, Npc>,
     /// ikatan berarah, kunci "dari>ke"
-    pub bonds: BTreeMap<String, Bond>,
+    pub bonds: crate::bonds::Bonds,
     pub families: Families,
     pub platform: Platform,
     pub economy: Economy,
@@ -314,7 +314,7 @@ impl World {
     /// Pasangan romantis (pacar/nikah) yang masih hidup.
     pub fn partner_of(&self, id: NpcId) -> Option<NpcId> {
         self.families.spouse(id).or_else(|| {
-            self.bonds.range(format!("{id}>")..format!("{id}?")).map(|x| x.1).find(|b| b.context == "partner").map(|b| b.to)
+            self.bonds.outgoing(id).find(|b| b.context == "partner").map(|b| b.to)
         })
     }
 }
