@@ -1,0 +1,6 @@
+.godot/
+bin/
+hsl.gdextension
+village.json
+saves/
+*.uid

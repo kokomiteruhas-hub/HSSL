@@ -1,4 +1,4 @@
-# GDExtension native (C) untuk Godot 4: dump header, bangun, jalankan dengan GDScript murni (tanpa C#).
+# GDExtension native (C) untuk Godot 4: bangun dan jalankan dengan GDScript murni (Godot standar, tanpa C#).
 name: gdext
 on: [push, workflow_dispatch]
 permissions:
@@ -6,17 +6,62 @@ permissions:
 env:
   GODOT_VERSION: "4.4.1"
 jobs:
-  header:
+  gdext-linux:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Unduh Godot (standar) dan dump header
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - name: Bangun pustaka C ABI dan ekstensi
+        run: |
+          cargo build --release --offline -p hsl-api
+          P=tests/godot_native
+          mkdir -p $P/bin
+          cp target/release/libhsl_api.so $P/bin/
+          gcc -Wall -shared -fPIC -o $P/bin/libhsl_gdext.so adapters/godot/gdextension/hsl_gdext.c -Iadapters/godot/gdextension -Ltarget/release -lhsl_api -Wl,-rpath,'$ORIGIN'
+          cp adapters/godot/gdextension/hsl.gdextension examples/dialogue/village.json $P/
+          mkdir -p $P/.godot && echo 'res://hsl.gdextension' > $P/.godot/extension_list.cfg
+      - name: Unduh Godot standar dan jalankan
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
           gh release download "${GODOT_VERSION}-stable" -R godotengine/godot-builds -p "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           unzip -q *.zip && chmod +x Godot_v*linux.x86_64
-          ./Godot_v*linux.x86_64 --headless --dump-gdextension-interface || true
-          ls -la
-          echo "=====HEADER====="
-          cat gdextension_interface.h
+          cd "$GITHUB_WORKSPACE"
+          timeout 120 "$RUNNER_TEMP"/g/Godot_v*linux.x86_64 --headless --path tests/godot_native 2>&1 | tee godot-native.log
+          grep -q "GDEXTENSION NATIVE: LOLOS" godot-native.log
+  gdext-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Bangun pustaka C ABI dan ekstensi (MSVC)
+        shell: pwsh
+        run: |
+          cargo build --release --offline -p hsl-api
+          $P = "tests/godot_native"
+          New-Item -ItemType Directory -Force "$P/bin" | Out-Null
+          Copy-Item target/release/hsl_api.dll "$P/bin/"
+          cl /nologo /O2 /LD adapters/godot/gdextension/hsl_gdext.c /Iadapters/godot/gdextension /Fe:"$P/bin/hsl_gdext.dll" /Fo:"$P/bin/" /link target/release/hsl_api.dll.lib
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item adapters/godot/gdextension/hsl.gdextension, examples/dialogue/village.json $P/
+          New-Item -ItemType Directory -Force "$P/.godot" | Out-Null
+          "res://hsl.gdextension" | Out-File -Encoding ascii "$P/.godot/extension_list.cfg"
+      - name: Unduh Godot standar dan jalankan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "godot"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          gh release download "$env:GODOT_VERSION-stable" -R godotengine/godot-builds -p "Godot_v$($env:GODOT_VERSION)-stable_win64.exe.zip" -D $d
+          Expand-Archive -Path (Join-Path $d "*.zip") -DestinationPath $d -Force
+          $exe = Get-ChildItem $d -Recurse -Filter "Godot_v*win64.exe" | Where-Object { $_.Name -notlike "*console*" } | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList @("--headless","--path","tests/godot_native","--log-file","$PWD\godot-native-win.log") -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill($true); Write-Host "WAKTU HABIS" }
+          Write-Host "kode keluar: $($p.ExitCode)"
+          Get-Content godot-native-win.log -ErrorAction SilentlyContinue | Select-Object -Last 60
+          if (-not (Select-String -Path godot-native-win.log -Pattern "GDEXTENSION NATIVE: LOLOS" -Quiet)) { exit 1 }
