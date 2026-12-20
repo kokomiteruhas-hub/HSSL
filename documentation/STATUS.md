@@ -18,7 +18,7 @@ Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setela
 | GUI 9 menu | diuji di Chromium headless: tanpa error konsol, lebar ponsel pas |
 | Contoh host C dan C++ | dikompilasi dan dijalankan |
 | Skema JSON | data 100 NPC tervalidasi |
-| HSS Lab Tahap 7 (sebagian) | `api/tests/lab.rs` (3 tes) + `tools/lab_gui_test.js` di Chromium Linux: graf, Player, Society, Narrative Lab, Evaluasi; belum diuji di WebView2 |
+| HSS Lab Tahap 7 | `api/tests/lab.rs` (8 tes, termasuk SHA-256 vs vektor FIPS dan hashlib) + `tools/lab_gui_test.js` di Chromium Linux: graf, Player, Society, Narrative Lab, Evaluasi; belum diuji di WebView2 |
 
 Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2 dan v2→v3, simpan/muat; Tahap 3b: pendekatan NPC, pasangan/nikah/putus, validasi keluarga, event pemain, determinisme. Tahap 6: Narrative & Dialogue Runtime (syarat, kekhususan, percabangan, anti-pengulangan, konteks dari simulasi, pustaka contoh, cakupan, determinisme, simpan/muat, migrasi v4→v5). Tahap 5: siklus hidup (usia, kematian, kelahiran, warisan, anak, pewarisan sifat, determinisme, migrasi v3→v4) dan politik (kampanye, pemilu, kebijakan yang dipakai ekonomi, norma, petahana, simpan/muat, API). 52 tes integrasi simulasi + 11 tes runtime dialog + 8 tes integrasi dialog lolos, 0 gagal; `hsl-eval --quick --seeds 4` identik dengan sebelum Tahap 5. Hanya Linux.
 

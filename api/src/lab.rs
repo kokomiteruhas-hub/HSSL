@@ -177,3 +177,204 @@ impl Api {
         }
     }
 }
+
+// ---- SHA-256 (tanpa crate eksternal; diuji terhadap vektor FIPS 180-4) ----
+pub fn sha256_hex(data: &[u8]) -> String {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut h: [u32; 8] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    let mut msg = data.to_vec();
+    msg.push(0x80);
+    while msg.len() % 64 != 56 { msg.push(0); }
+    msg.extend_from_slice(&((data.len() as u64) * 8).to_be_bytes());
+    for chunk in msg.chunks(64) {
+        let mut w = [0u32; 64];
+        for i in 0..16 { w[i] = u32::from_be_bytes([chunk[4 * i], chunk[4 * i + 1], chunk[4 * i + 2], chunk[4 * i + 3]]); }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let mut v = h;
+        for i in 0..64 {
+            let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+            let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
+            let t1 = v[7].wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+            let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+            let t2 = s0.wrapping_add(maj);
+            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
+        }
+        for i in 0..8 { h[i] = h[i].wrapping_add(v[i]); }
+    }
+    h.iter().map(|x| format!("{x:08x}")).collect()
+}
+
+fn valid_name(n: &str) -> bool { !n.is_empty() && n.len() <= 40 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') }
+
+/// Berkas SDK yang ditanam di binari (runtime saja; tanpa GUI, alat riset, atau data NPC).
+const EMBEDDED: [(&str, &str); 9] = [
+    ("include/hsl.h", include_str!("../../adapters/generic/hsl.h")),
+    ("include/hsl.hpp", include_str!("../../adapters/generic/hsl.hpp")),
+    ("adapters/unity/HslSimulation.cs", include_str!("../../adapters/unity/HslSimulation.cs")),
+    ("adapters/unity/HslSmokeBehaviour.cs", include_str!("../../adapters/unity/HslSmokeBehaviour.cs")),
+    ("adapters/godot/HslNode.cs", include_str!("../../adapters/godot/HslNode.cs")),
+    ("adapters/unreal/HslSubsystem.h", include_str!("../../adapters/unreal/HslSubsystem.h")),
+    ("docs/API.md", include_str!("../../documentation/API.md")),
+    ("docs/SDK.md", include_str!("../../documentation/SDK.md")),
+    ("docs/DIALOGUE.md", include_str!("../../documentation/DIALOGUE.md")),
+];
+
+fn metrics_row(w: &World, seed: u64, ms: u128) -> Value {
+    let m = w.metrics();
+    let alive = w.npcs.values().filter(|n| n.alive).count();
+    Value::obj([
+        ("seed", seed.to_json()), ("alive", alive.to_json()), ("avg_mood", m["avg_mood"].to_json()), ("avg_trust", m["avg_trust"].to_json()),
+        ("unemployment", m["unemployment"].to_json()), ("price_index", m["price_index"].to_json()),
+        ("bonds", w.bonds.len().to_json()), ("events", w.event_log.len().to_json()),
+        ("steals", w.action_counts.get("steal").copied().unwrap_or(0).to_json()), ("ms", (ms as u64).to_json()),
+    ])
+}
+
+impl Api {
+    fn config_from(&self, v: &Value, seed: u64) -> Result<hsl_sim::Config> {
+        let mut cfg = hsl_sim::Config::standard(seed, 100);
+        if let Some(Value::Obj(given)) = v.get("config") {
+            let mut base = cfg.to_json();
+            for (k, x) in given {
+                if k == "seed" { continue; }
+                if base.get(k).is_none() { return Err(format!("field konfigurasi tidak dikenal: {k}")); }
+                base.set(k, x.clone());
+            }
+            cfg = hsl_sim::Config::from_json(&base)?;
+            cfg.seed = seed;
+        }
+        Ok(cfg)
+    }
+
+    pub(crate) fn lab2(&mut self, op: &str, v: &Value) -> Result<Value> {
+        match op {
+            "slots" => {
+                let mut rows = vec![];
+                if let Ok(rd) = std::fs::read_dir(&self.save_root) {
+                    for e in rd.flatten() {
+                        let name = e.file_name().to_string_lossy().to_string();
+                        let Ok(text) = std::fs::read_to_string(e.path().join("manifest.json")) else { continue };
+                        let Ok(m) = Value::parse(&text) else { continue };
+                        let bytes: u64 = std::fs::read_dir(e.path()).map(|d| d.flatten().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0);
+                        let modified = e.path().join("manifest.json").metadata().and_then(|m| m.modified()).ok()
+                            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+                        rows.push(Value::obj([("slot", s(&name)), ("tick", m.get("tick").cloned().unwrap_or(Value::Null)), ("schema_version", m.get("schema_version").cloned().unwrap_or(Value::Null)), ("bytes", bytes.to_json()), ("modified_unix", modified.to_json())]));
+                    }
+                }
+                rows.sort_by_key(|r| r.str_of("slot").unwrap_or("").to_string());
+                Ok(Value::Arr(rows))
+            }
+            "slot_delete" => {
+                let dir = self.slot(v)?;
+                if !dir.join("manifest.json").exists() { return Err("slot tidak ditemukan".into()); }
+                std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+                Ok(Value::obj([("deleted", Value::Bool(true))]))
+            }
+            "npc_create" => {
+                let id = self.world()?.create_npc(&v.req::<String>("name")?, v.int_of("age").unwrap_or(30) as u32, &v.req::<String>("gender")?, &v.req::<String>("attracted_to")?,
+                    v.int_of("money").unwrap_or(100), v.get("personality"), v.get("values"))?;
+                Ok(Value::obj([("id", id.to_json())]))
+            }
+            "npc_edit" => {
+                let id: NpcId = v.req("id")?;
+                let health = match v.get("health") { Some(Value::Num(n)) => Some(*n), Some(Value::Int(i)) => Some(*i as f64), _ => None };
+                self.world()?.edit_npc(id, v.get("personality"), v.get("values"), health)?;
+                Ok(Value::obj([("id", id.to_json())]))
+            }
+            "seed_check" => {
+                let hours = v.int_of("hours").unwrap_or(240).clamp(1, 24 * 60) as u64;
+                let mut cfg = match &self.world { Some(w) => w.config.clone(), None => hsl_sim::Config::standard(v.int_of("seed").unwrap_or(1) as u64, 100) };
+                cfg.population = cfg.population.min(200);
+                let t = std::time::Instant::now();
+                let run = |c: &hsl_sim::Config| -> Result<String> { let mut w = World::new(c.clone())?; w.step(hours); Ok(sha256_hex(hsl_persistence::export(&w).to_string().as_bytes())) };
+                let (a, b) = (run(&cfg)?, run(&cfg)?);
+                Ok(Value::obj([("seed", cfg.seed.to_json()), ("population", cfg.population.to_json()), ("hours", hours.to_json()), ("hash_a", s(&a)), ("hash_b", s(&b)), ("identical", Value::Bool(a == b)), ("ms", (t.elapsed().as_millis() as u64).to_json())]))
+            }
+            "scenario_run" => {
+                let days = v.int_of("days").unwrap_or(30).clamp(1, 180) as u64;
+                let seeds = v.int_of("seeds").unwrap_or(3).clamp(1, 8) as u64;
+                let from = v.int_of("from_seed").unwrap_or(1) as u64;
+                let mut rows = vec![];
+                for seed in from..from + seeds {
+                    let cfg = self.config_from(v, seed)?;
+                    if cfg.population as u64 * days * seeds > 400_000 { return Err("skenario terlalu besar (populasi × hari × seed ≤ 400000)".into()); }
+                    let t = std::time::Instant::now();
+                    let mut w = World::new(cfg)?;
+                    w.step(days * 24);
+                    rows.push(metrics_row(&w, seed, t.elapsed().as_millis()));
+                }
+                let mean = |k: &str| rows.iter().filter_map(|r| match r.get(k) { Some(Value::Num(n)) => Some(*n), Some(Value::Int(i)) => Some(*i as f64), _ => None }).sum::<f64>() / rows.len() as f64;
+                let summary = Value::obj([("avg_mood", mean("avg_mood").to_json()), ("avg_trust", mean("avg_trust").to_json()), ("unemployment", mean("unemployment").to_json()), ("price_index", mean("price_index").to_json()), ("alive", mean("alive").to_json()), ("events", mean("events").to_json()), ("steals", mean("steals").to_json())]);
+                Ok(Value::obj([("days", days.to_json()), ("rows", Value::Arr(rows)), ("mean", summary)]))
+            }
+            "benchmark" => {
+                let pop = v.int_of("population").unwrap_or(100).clamp(10, 2000) as u32;
+                let days = v.int_of("days").unwrap_or(5).clamp(1, 30) as u64;
+                let mut cfg = hsl_sim::Config::standard(v.int_of("seed").unwrap_or(1) as u64, 100);
+                cfg.population = pop;
+                let t = std::time::Instant::now();
+                let mut w = World::new(cfg)?;
+                let create_ms = t.elapsed().as_millis() as u64;
+                let t = std::time::Instant::now();
+                w.step(days * 24);
+                let step_ms = t.elapsed().as_millis() as u64;
+                let dir = std::env::temp_dir().join(format!("hsl-bench-{}-{pop}", std::process::id()));
+                let t = std::time::Instant::now();
+                let _ = hsl_persistence::save(&w, &dir)?;
+                let save_ms = t.elapsed().as_millis() as u64;
+                let bytes: u64 = std::fs::read_dir(&dir).map(|d| d.flatten().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0);
+                let t = std::time::Instant::now();
+                let _ = hsl_persistence::load(&dir)?;
+                let load_ms = t.elapsed().as_millis() as u64;
+                let _ = std::fs::remove_dir_all(&dir);
+                Ok(Value::obj([("population", pop.to_json()), ("days", days.to_json()), ("create_ms", create_ms.to_json()), ("step_ms", step_ms.to_json()),
+                    ("ms_per_sim_day", (step_ms as f64 / days as f64).to_json()), ("save_ms", save_ms.to_json()), ("save_bytes", bytes.to_json()), ("load_ms", load_ms.to_json())]))
+            }
+            "api_log" => {
+                let n = v.int_of("limit").unwrap_or(100).clamp(1, 300) as usize;
+                Ok(Value::Arr(self.log.iter().rev().take(n).cloned().collect()))
+            }
+            "sdk_export" => {
+                let name: String = v.req("name")?;
+                if !valid_name(&name) { return Err("nama paket hanya huruf, angka, - dan _".into()); }
+                let out = self.save_root.join("exports").join(&name);
+                if out.exists() { return Err(format!("paket '{name}' sudah ada; hapus atau pilih nama lain")); }
+                let mut files: Vec<(String, Vec<u8>)> = EMBEDDED.iter().map(|(p, c)| (p.to_string(), c.as_bytes().to_vec())).collect();
+                let mut warnings = vec![];
+                let dir = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf()));
+                let mut libs = 0usize;
+                if let Some(d) = dir {
+                    for e in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
+                        let n = e.file_name().to_string_lossy().to_string();
+                        let l = n.to_ascii_lowercase();
+                        let is_api = l == "hsl_api.dll" || l == "hsl_api.dll.lib" || l == "hsl_api.lib" || l == "libhsl_api.so" || l == "libhsl_api.dylib";
+                        if is_api { if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; } }
+                    }
+                }
+                if libs == 0 { warnings.push("pustaka hsl_api tidak ditemukan di folder aplikasi; paket hanya berisi header, adapter, dan dokumen. Bangun dengan cargo build --release lalu jalankan tools/package_sdk.py.".to_string()); }
+                let mut manifest = vec![];
+                for (p, b) in &files {
+                    let path = out.join(p);
+                    std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+                    std::fs::write(&path, b).map_err(|e| e.to_string())?;
+                    manifest.push(Value::obj([("path", s(p)), ("bytes", b.len().to_json()), ("sha256", s(&sha256_hex(b)))]));
+                }
+                let m = Value::obj([("name", s(&name)), ("abi_version", s("1.0")), ("api_version", s(hsl_shared::API_VERSION)), ("schema_version", hsl_shared::SCHEMA_VERSION.to_json()),
+                    ("contains_gui", Value::Bool(false)), ("files", Value::Arr(manifest)), ("warnings", warnings.to_json())]);
+                std::fs::write(out.join("MANIFEST.json"), m.to_string()).map_err(|e| e.to_string())?;
+                Ok(Value::obj([("dir", s(&out.display().to_string())), ("files", files.len().to_json()), ("libraries", libs.to_json()), ("warnings", warnings.to_json())]))
+            }
+            _ => Err(format!("op tidak dikenal: {op}")),
+        }
+    }
+}

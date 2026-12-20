@@ -82,3 +82,12 @@ Setiap string hasil `*_call` wajib dibebaskan dengan `*_free` dari library yang 
 | lab_evaluate | | kriteria tingkat-engine N3,N4,N5,L2,L3,L4,M1: checks[{id,value,pass}], passed, failed |
 | sdk_info | | versi ABI/API/skema, pustaka hsl_* di folder aplikasi, perintah paket |
 | dialogue_example | | pustaka contoh examples/dialogue/village.json (tertanam) |
+| slots | | daftar slot: slot, tick, schema_version, bytes, modified_unix |
+| slot_delete | slot | hapus slot (hanya yang berisi manifest.json) |
+| npc_create | name, age (18–100), gender, attracted_to, money?, personality?, values? | {id}; warga dewasa baru, rumah tangga sendiri |
+| npc_edit | id, personality?, values?, health? | {id}; nilai 0..1, ditolak seluruhnya bila ada yang tidak sah |
+| seed_check | hours? (240), seed? | dua jalan dari konfigurasi sama: hash_a, hash_b (SHA-256), identical |
+| scenario_run | config?, days? (30), seeds? (3), from_seed? | rows per seed + mean; dunia aktif tidak berubah |
+| benchmark | population? (100, maks 2000), days? (5), seed? | create_ms, step_ms, ms_per_sim_day, save_ms, save_bytes, load_ms |
+| api_log | limit? | panggilan terakhir (n, op, ok, ms, error); op status/api_log tidak dicatat |
+| sdk_export | name | tulis save_root/exports/name: header, adapter, dokumen, pustaka hsl_api bila ada, MANIFEST.json (SHA-256) |

@@ -8,7 +8,7 @@
 | 4 | SDK dan adapter | Sebagian. C ABI, paket SDK modular, dan cek simbol adapter Tested di Linux. Adapter Unity/Godot .NET/Unreal Written, belum diuji. GDExtension, Android, macOS Not implemented (lihat SDK.md) |
 | 5 | Siklus hidup dan institusi | Implemented dan Tested di Linux (lihat SOCIETY.md), opsional dan mati default. Belum Validated: nilai kematian/kelahiran/pemilu adalah rancangan. Belum: adopsi yatim, institusi selain kepala desa, GUI, Windows |
 | 6 | Narrative & Dialogue | Implemented dan Tested di Linux (lihat DIALOGUE.md). Belum: GUI Lab, wrapper mesin game diuji |
-| 7 | Peningkatan HSS Lab | Sebagian: graf relasi, Player, Society, Narrative Lab, Evaluasi engine, info SDK (Implemented, Tested di Linux); lihat LAB.md untuk yang belum |
+| 7 | Peningkatan HSS Lab | Implemented dan Tested di Linux (Chromium); belum diuji di WebView2; lihat LAB.md untuk batas |
 | 8 | Performa (1000 NPC) | Diukur sampai 500 pada 0.1.0; belum dioptimasi |
 | 9 | Validasi akhir | Belum |
 

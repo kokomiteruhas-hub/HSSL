@@ -8,10 +8,11 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
-### Fitur: HSS Lab (Tahap 7, sebagian)
+### Fitur: HSS Lab (Tahap 7)
 Lihat [documentation/LAB.md](documentation/LAB.md). Empat engine dan perilaku simulasi tidak diubah.
 - Aplikasi: Relationship Explorer kini punya graf visual (SVG, klik simpul untuk memusatkan); empat menu baru (Player, Society, Narrative Lab, Evaluation & SDK) di samping sembilan menu lama yang dipertahankan; World Configuration memuat opsi siklus hidup/politik/hari per tahun.
-- Aplikasi (API): op baru `graph`, `lab_evaluate`, `sdk_info`, `dialogue_example`.
+- Aplikasi (API): op baru `graph`, `lab_evaluate`, `sdk_info`, `dialogue_example`, `slots`, `slot_delete`, `npc_create`, `npc_edit`, `seed_check`, `scenario_run`, `benchmark`, `api_log`, `sdk_export`. Menu GUI baru: Project, NPC Editor, Scenarios & Seeds, Logs.
+- Simulasi dan modul: `core/simulation/src/editor.rs` (buat/sunting NPC, tercatat sebagai aktivitas `lab_edit`); tanpa perubahan perilaku untuk dunia yang tidak disunting.
 - Alat dan dokumentasi: `hsl_api::lab::engine_checks` dipakai bersama oleh `hsl-eval` dan Lab (tanpa duplikasi); `tools/lab_gui_test.js`; tes `api/tests/lab.rs`.
 
 ### Fitur: Narrative & Dialogue Runtime (Tahap 6)

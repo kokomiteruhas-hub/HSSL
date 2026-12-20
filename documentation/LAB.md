@@ -12,12 +12,21 @@ Sembilan menu lama dipertahankan tanpa perubahan fungsi; ditambah empat menu.
 | Narrative Lab | muat contoh, validasi, impor, konteks, ucapkan (tanpa mencatat), jelaskan, uji cakupan, riwayat |
 | Evaluation & SDK | kriteria tingkat-engine N3, N4, N5, L2, L3, L4, M1 (kode yang sama dengan hsl-eval); info SDK dan perintah paket |
 | World Configuration | + siklus hidup, politik, hari per tahun |
+| Project | slot simpanan (simpan/muat/hapus, daftar dengan tick, skema, ukuran); ekspor/impor dunia sebagai berkas JSON; ekspor paket SDK (runtime saja) dengan MANIFEST.json berisi SHA-256 |
+| NPC Editor | geser kepribadian Big Five dan nilai moral NPC terpilih (divalidasi 0..1, dicatat sebagai aktivitas `lab_edit`); buat warga baru dewasa |
+| Scenarios & Seeds | skenario pada dunia baru (populasi, tingkat kerja, hujan, hari, beberapa seed; dunia aktif tidak berubah), perbandingan kerja 0,3 vs 0,9, uji determinisme (dua jalan, SHA-256 keadaan), benchmark sekali jalan |
+| Logs | log panggilan API sesi ini (op, status, ms, galat) dan aktivitas simulasi terbaru |
 
 ## Yang belum (Not implemented)
-Manajemen proyek, pembuatan/penyuntingan NPC dan editor kepribadian per NPC, manajemen seed (selain isian seed), uji skenario, benchmark di GUI (Tahap 8), panel log/debug, impor/ekspor data dari GUI, ekspor paket SDK dari dalam aplikasi (gunakan `tools/package_sdk.py`), evaluasi perilaku populasi di GUI (N1, N2, L1, M2–M4, E1–E4 butuh waktu lama; gunakan `hsl-eval`), pengujian GUI baru di WebView2/Windows (CI belum memuat `lab_gui_test.js`).
+- Evaluasi perilaku populasi di GUI (N1, N2, L1, M2–M4, E1–E4 butuh waktu lama; gunakan `hsl-eval`).
+- Editor yang menambah ikatan/keluarga/pekerjaan untuk NPC buatan Lab (warga baru hidup sendiri dan membangun ikatan lewat simulasi); penghapusan NPC.
+- Skenario dengan intervensi di tengah jalan (hanya parameter awal); grafik hasil skenario.
+- Log berkas di disk; log hanya 300 panggilan terakhir di memori.
+- Pengujian GUI baru di WebView2/Windows (CI belum menjalankan `lab_gui_test.js`; hanya diuji di Chromium Linux).
+- Ekspor SDK menyertakan pustaka hanya bila ada di folder aplikasi; di dev server tanpa DLL hanya header/adapter/dokumen (diberi peringatan).
 
 ## Menjalankan uji GUI
 `hsl-server --port 8787` lalu `NODE_PATH=<playwright> node tools/lab_gui_test.js http://127.0.0.1:8787 [folder-tangkapan]`.
 
 ## Batas
-Graf memangkas ke 24 simpul teratas menurut kekuatan ikatan; sisi lemah antar-tetangga disembunyikan agar terbaca. Panggilan `lab_evaluate` kecil (<1 detik).
+Graf memangkas ke 24 simpul teratas menurut kekuatan ikatan; sisi lemah antar-tetangga disembunyikan agar terbaca. Panggilan `lab_evaluate` kecil (<1 detik). `scenario_run` dibatasi populasi × hari × seed ≤ 400000 dan memblokir API selama berjalan. Benchmark satu kali jalan di mesin ini, bukan rata-rata.

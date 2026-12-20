@@ -4,6 +4,7 @@ mod actions;
 pub mod player;
 pub mod society;
 pub mod dialogue;
+pub mod editor;
 pub mod reputation;
 mod step;
 pub mod integrity;

@@ -300,6 +300,78 @@ const views: Record<string, () => Promise<Child[]>> = {
         h("p", {}, "Buat paket: ", h("code", {}, sdk.package_command)), h("p", {}, "Verifikasi: ", h("code", {}, sdk.verify_command)), h("p", { class: "mute" }, sdk.note)),
     ];
   },
+  async "Project"() {
+    const slots: Any[] = await api("slots");
+    const nm = h("input", { id: "pj-slot", value: "proyek1", "aria-label": "Nama slot" }) as HTMLInputElement;
+    const exp = h("input", { id: "pj-sdk", value: "sdk-uji", "aria-label": "Nama paket SDK" }) as HTMLInputElement;
+    const out = h("p", { class: "mute" });
+    const file = h("input", { type: "file", accept: ".json", id: "pj-file", "aria-label": "Berkas dunia JSON" }) as HTMLInputElement;
+    const sdk = await api("sdk_info");
+    return [
+      card("Proyek (slot simpanan)", h("div", { class: "row" }, nm,
+        h("button", { class: "primary", onclick: () => command("save", { slot: nm.value }, r => `Ditulis ${r.written}, tidak berubah ${r.unchanged}`) }, "Simpan"),
+        h("button", { onclick: () => { if (confirm("Ganti dunia saat ini dengan slot ini?")) void command("load", { slot: nm.value }); } }, "Muat")),
+        slots.length ? table(["Slot", "Hari/tick", "Skema", "Ukuran (byte)", ""], slots.map(s => [s.slot, s.tick, s.schema_version, s.bytes,
+          h("span", {}, h("button", { onclick: () => { nm.value = s.slot; } }, "Pilih"), h("button", { onclick: () => { if (confirm(`Hapus slot ${s.slot}?`)) void command("slot_delete", { slot: s.slot }).then(() => render()); } }, "Hapus"))])) : h("p", { class: "mute" }, "Belum ada slot.")),
+      card("Impor / ekspor dunia (JSON)", h("div", { class: "row" },
+        h("button", { onclick: async () => { try { const w = await api("export"); const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(w)], { type: "application/json" })), download: `dunia-${sim.seed}-h${sim.day}.json` }); document.body.append(a); a.click(); a.remove(); } catch (e) { fail(e); } } }, "Ekspor dunia saat ini"),
+        file, h("button", { onclick: async () => { try { const f = file.files?.[0]; if (!f) throw new Error("pilih berkas dulu"); if (!confirm("Ganti dunia saat ini dengan berkas ini?")) return; await command("import", { world: JSON.parse(await f.text()) }); } catch (e) { fail(e); } } }, "Impor"))),
+      card("Ekspor paket SDK (runtime saja, tanpa GUI)", h("div", { class: "row" }, exp,
+        h("button", { class: "primary", onclick: async () => { try { const r = await api("sdk_export", { name: exp.value }); out.textContent = `Ditulis ke ${r.dir}: ${r.files} berkas, ${r.libraries} pustaka. ${r.warnings.join(" ")}`; } catch (e) { fail(e); } } }, "Ekspor")), out,
+        h("p", { class: "mute" }, `Pustaka hsl_api ditemukan di folder aplikasi: ${sdk.libraries_found.filter((l: Any) => /hsl_api/i.test(l.file)).length}. Berkas dan SHA-256 tercatat di MANIFEST.json.`)),
+    ];
+  },
+  async "NPC Editor"() {
+    const n = await api("npc", { id: selected });
+    const p: Record<string, number> = n.mind.personality, vals: Record<string, number> = n.values;
+    const slider = (grp: string, k: string, v: number) => h("label", { class: "row" }, h("span", { style: "width:140px" }, k), h("input", { type: "range", min: 0, max: 1, step: 0.01, value: v, id: `ed-${grp}-${k}`, oninput: (e: Event) => { ((e.target as HTMLElement).nextElementSibling as HTMLElement).textContent = Number((e.target as HTMLInputElement).value).toFixed(2); } }), h("span", {}, n2(v)));
+    const read = (grp: string, src: Record<string, number>) => Object.fromEntries(Object.keys(src).map(k => [k, Number((document.getElementById(`ed-${grp}-${k}`) as HTMLInputElement).value)]));
+    const f = (id: string, label: string, val: string, type = "text") => h("label", {}, `${label} `, h("input", { id, type, value: val }));
+    const val = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+    return [
+      h("div", { class: "row" }, person(), h("span", { class: "mute" }, "Perubahan dicatat sebagai aktivitas \"lab_edit\" dan langsung memengaruhi keputusan NPC berikutnya.")),
+      card(`Sunting ${n.name}`, h("h3", {}, "Kepribadian (Big Five)"), Object.entries(p).map(([k, v]) => slider("p", k, v)), h("h3", {}, "Nilai moral"), Object.entries(vals).map(([k, v]) => slider("v", k, v)),
+        h("button", { class: "primary", onclick: () => command("npc_edit", { id: selected, personality: read("p", p), values: read("v", vals) }, () => "Disimpan") }, "Terapkan")),
+      card("Buat warga baru (dewasa, rumah tangga sendiri, tanpa ikatan)", h("div", { class: "row" }, f("nc-name", "Nama", "Warga Baru"), f("nc-age", "Umur", "30", "number"), f("nc-g", "Gender (L|P)", "P"), f("nc-a", "Tertarik (L|P|LP)", "L"), f("nc-m", "Uang", "100", "number"),
+        h("button", { onclick: async () => { try { const r = await api("npc_create", { name: val("nc-name"), age: Number(val("nc-age")), gender: val("nc-g"), attracted_to: val("nc-a"), money: Number(val("nc-m")) }); selected = r.id; await refresh(true); } catch (e) { fail(e); } } }, "Buat"))),
+    ];
+  },
+  async "Scenarios & Seeds"() {
+    const cur = sim.loaded ? await api("config") : await api("default_config");
+    const out = h("div");
+    const inp = (id: string, label: string, v: string | number) => h("label", {}, `${label} `, h("input", { id, type: "number", value: v, step: "any" }));
+    const num = (id: string) => Number((document.getElementById(id) as HTMLInputElement).value);
+    const run = async (label: string, fn: () => Promise<Node>) => { out.replaceChildren(h("p", { class: "mute" }, `${label}…`)); try { out.replaceChildren(await fn()); fail(""); } catch (e) { out.replaceChildren(); fail(e); } };
+    const scen = async (config: Record<string, unknown>) => api("scenario_run", { config, days: num("sc-days"), seeds: num("sc-seeds"), from_seed: num("sc-from") });
+    const row = (name: string, r: Any) => [name, ...["alive", "avg_mood", "avg_trust", "unemployment", "price_index", "events", "steals"].map(k => n2(r.mean[k]))];
+    return [
+      card("Parameter skenario (dunia baru, dunia saat ini tidak berubah)", h("div", { class: "row" }, inp("sc-pop", "Populasi", Math.min(100, cur.population)), inp("sc-emp", "Tingkat kerja", cur.employment_rate), inp("sc-rain", "Hujan awal", cur.start_rainfall), inp("sc-days", "Hari", 30), inp("sc-seeds", "Jumlah seed", 3), inp("sc-from", "Seed awal", 1)),
+        h("div", { class: "row" },
+          h("button", { class: "primary", onclick: () => run("Menjalankan skenario", async () => {
+            const cfg = { population: num("sc-pop"), employment_rate: num("sc-emp"), start_rainfall: num("sc-rain") };
+            const r = await scen(cfg);
+            return card("Hasil", table(["Seed", "Hidup", "Mood", "Percaya", "Menganggur", "Harga", "Event", "Mencuri", "ms"], r.rows.map((x: Any) => [x.seed, x.alive, n2(x.avg_mood), n2(x.avg_trust), n2(x.unemployment), n2(x.price_index), x.events, x.steals, x.ms])), h("p", {}, "Rata-rata: " + Object.entries(r.mean as Record<string, number>).map(([k, v]) => `${k} ${n2(v)}`).join(" · ")));
+          }) }, "Jalankan"),
+          h("button", { onclick: () => run("Membandingkan", async () => {
+            const base = { population: num("sc-pop"), start_rainfall: num("sc-rain") };
+            const [a, b] = [await scen({ ...base, employment_rate: 0.3 }), await scen({ ...base, employment_rate: 0.9 })];
+            return card("Perbandingan: tingkat kerja 0,3 vs 0,9", table(["Skenario", "Hidup", "Mood", "Percaya", "Menganggur", "Harga", "Event", "Mencuri"], [row("kerja 0,3", a), row("kerja 0,9", b)]), h("p", { class: "mute" }, "Rata-rata atas seed yang dipilih; sampel kecil, bukan bukti statistik."));
+          }) }, "Bandingkan kerja 0,3 vs 0,9"))),
+      card("Manajemen seed: uji determinisme", h("p", { class: "mute" }, "Menjalankan konfigurasi dunia saat ini dua kali dari seed yang sama dan membandingkan SHA-256 seluruh keadaan."), h("div", { class: "row" }, inp("sd-hours", "Jam", 240),
+        h("button", { onclick: () => run("Menguji", async () => { const r = await api("seed_check", { hours: num("sd-hours") }); return h("p", { class: r.identical ? "good" : "bad" }, `${r.identical ? "IDENTIK" : "BERBEDA"} · seed ${r.seed} · ${r.population} NPC · ${r.hours} jam · ${r.ms} ms · ${r.hash_a.slice(0, 16)}… / ${r.hash_b.slice(0, 16)}…`); }) }, "Uji"),
+        h("button", { onclick: () => { const s = Math.floor(Math.random() * 1e6); view = "World Configuration"; void render().then(() => { (document.getElementById("cfg-seed") as HTMLInputElement).value = String(s); }); } }, "Seed acak di World Configuration"))),
+      card("Benchmark", h("div", { class: "row" }, inp("bm-pop", "Populasi", 100), inp("bm-days", "Hari", 5),
+        h("button", { onclick: () => run("Mengukur", async () => { const r = await api("benchmark", { population: num("bm-pop"), days: num("bm-days") }); return table(["Populasi", "Buat (ms)", "Step (ms)", "ms/hari", "Simpan (ms)", "Ukuran simpan", "Muat (ms)"], [[r.population, r.create_ms, r.step_ms, n2(r.ms_per_sim_day), r.save_ms, r.save_bytes, r.load_ms]]); }) }, "Ukur")), h("p", { class: "mute" }, "Mengukur mesin ini, satu kali jalan; bukan rata-rata. Populasi maks. 2000.")),
+      out,
+    ];
+  },
+  async "Logs"() {
+    const [log, acts] = [await api("api_log", { limit: 80 }), await api("activities", { limit: 80 })];
+    return [
+      card("Log panggilan API (sesi ini)", log.length ? table(["#", "Op", "Status", "ms", "Galat"], log.map((l: Any) => [l.n, l.op, h("span", { class: l.ok ? "good" : "bad" }, l.ok ? "ok" : "gagal"), l.ms, l.error ?? ""])) : h("p", { class: "mute" }, "Belum ada.")),
+      card("Aktivitas simulasi terbaru", table(["Kapan", "Jenis", "Pelaku", "Target", "Asal", "Teks"], acts.map((a: Any) => [when(a.tick), a.kind, who(a.actor), who(a.target), `${a.source.kind}:${a.source.id}`, a.text]))),
+    ];
+  },
   async "World Configuration"() {
     const cfg = sim.loaded ? await api("config") : await api("default_config");
     const field = (label: string, key: string, step = "1") => h("label", {}, `${label} `, h("input", { type: "number", step, value: cfg[key], id: `cfg-${key}` }));

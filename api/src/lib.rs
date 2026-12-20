@@ -18,12 +18,27 @@ pub struct Api {
     speed: u64,
     /// pustaka dialog yang diimpor game (bukan bagian simpanan dunia)
     libs: std::collections::BTreeMap<String, hsl_dialogue::Library>,
+    /// log panggilan untuk debugging di Lab (maks. 300; op status/api_log tidak dicatat)
+    log: std::collections::VecDeque<Value>,
+    calls: u64,
 }
 
 impl Api {
-    pub fn new(save_root: impl Into<PathBuf>) -> Self { Api { world: None, save_root: save_root.into(), running: false, speed: 12, libs: Default::default() } }
+    pub fn new(save_root: impl Into<PathBuf>) -> Self { Api { world: None, save_root: save_root.into(), running: false, speed: 12, libs: Default::default(), log: Default::default(), calls: 0 } }
 
-    pub fn call(&mut self, request: &str) -> String { ffi::envelope(request, |v| self.dispatch(v)) }
+    pub fn call(&mut self, request: &str) -> String {
+        let start = std::time::Instant::now();
+        let out = ffi::envelope(request, |v| self.dispatch(v));
+        // catat ringkas untuk panel log (op dibaca dari permintaan kecil saja)
+        let op = if request.len() < 8192 { Value::parse(request).ok().and_then(|v| v.str_of("op").map(str::to_string)) } else { Some("(besar)".into()) };
+        if let Some(op) = op.filter(|o| o != "status" && o != "api_log") {
+            self.calls += 1;
+            let err = if out.contains("\"ok\":false") { Value::parse(&out).ok().and_then(|r| r.str_of("error").map(str::to_string)) } else { None };
+            self.log.push_back(Value::obj([("n", self.calls.to_json()), ("op", Value::Str(op)), ("ok", Value::Bool(err.is_none())), ("ms", (start.elapsed().as_micros() as u64 / 1000).to_json()), ("error", err.to_json())]));
+            while self.log.len() > 300 { self.log.pop_front(); }
+        }
+        out
+    }
 
     /// Dipanggil host pada interval tetap. Waktu simulasi tidak bergantung pada rendering.
     pub fn advance(&mut self, elapsed_ms: u64, carry: &mut u64) {
@@ -111,6 +126,7 @@ impl Api {
             "integrity" => Ok(integrity::check(self.world()?).to_json()),
             "default_config" => Ok(Config::standard(1, 100).to_json()),
             "dialogue_example" | "graph" | "lab_evaluate" | "sdk_info" => self.lab(&op, v),
+            "slots" | "slot_delete" | "npc_create" | "npc_edit" | "seed_check" | "scenario_run" | "benchmark" | "api_log" | "sdk_export" => self.lab2(&op, v),
             o if o.starts_with("dialogue_") => self.dialogue(o, v),
             _ => views::view(self.world()?, &op, v),
         }
