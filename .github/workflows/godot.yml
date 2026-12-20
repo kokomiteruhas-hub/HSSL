@@ -77,19 +77,29 @@ jobs:
       - name: Bangun solusi C#
         shell: pwsh
         run: |
-          & $env:GODOT_BIN --version
-          & $env:GODOT_BIN --headless --path tests/godot --import --quit
-          & $env:GODOT_BIN --headless --path tests/godot --build-solutions --quit
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          function Run-Godot([string[]]$a, [int]$sec, [string]$log) {
+            $p = Start-Process -FilePath $env:GODOT_BIN -ArgumentList $a -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+            if (-not $p.WaitForExit($sec * 1000)) { $p.Kill($true); Write-Host "WAKTU HABIS ($sec dtk): $a"; Get-Content $log, "$log.err" -ErrorAction SilentlyContinue | Select-Object -Last 30; return 124 }
+            Get-Content $log, "$log.err" -ErrorAction SilentlyContinue | Select-Object -Last 30
+            return $p.ExitCode
+          }
+          $v = Run-Godot @("--version") 60 "ver.log"
+          $r = Run-Godot @("--headless","--path","tests/godot","--build-solutions","--quit") 600 "build.log"
+          if ($r -ne 0) { exit 1 }
       - name: Jalankan uji adapter
         shell: pwsh
         run: |
           $env:PATH = "$PWD\target\release;$env:PATH"
-          $out = & $env:GODOT_BIN --headless --path tests/godot 2>&1 | Tee-Object -FilePath godot-win.log
-          $out | Select-Object -Last 40
+          $p = Start-Process -FilePath $env:GODOT_BIN -ArgumentList @("--headless","--path","tests/godot") -PassThru -NoNewWindow -RedirectStandardOutput godot-win.log -RedirectStandardError godot-win.err
+          if (-not $p.WaitForExit(300000)) { $p.Kill($true); Write-Host "WAKTU HABIS" }
+          Get-Content godot-win.log, godot-win.err -ErrorAction SilentlyContinue | Select-Object -Last 60
           if (-not (Select-String -Path godot-win.log -Pattern "GODOT ADAPTER: LOLOS" -Quiet)) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: godot-log-windows
-          path: godot-win.log
+          path: |
+            godot-win.log
+            godot-win.err
+            build.log
+            build.log.err
