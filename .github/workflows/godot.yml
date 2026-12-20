@@ -47,3 +47,49 @@ jobs:
         with:
           name: godot-log
           path: godot.log
+  godot-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Bangun pustaka C ABI
+        run: cargo build --release --offline -p hsl-api
+      - name: Unduh Godot mono (Windows)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "godot"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          gh release download "$env:GODOT_VERSION-stable" -R godotengine/godot-builds -p "Godot_v$($env:GODOT_VERSION)-stable_mono_win64.zip" -D $d
+          Expand-Archive -Path (Join-Path $d "*.zip") -DestinationPath $d -Force
+          $exe = Get-ChildItem $d -Recurse -Filter "*mono_win64_console.exe" | Select-Object -First 1
+          "GODOT_BIN=$($exe.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Salin adapter ke proyek uji
+        shell: pwsh
+        run: |
+          Copy-Item adapters/godot/HslNode.cs, adapters/godot/HslSmokeNode.cs, adapters/godot/hsl_client.gd, adapters/unity/HslSimulation.cs, examples/dialogue/village.json tests/godot/
+          (Get-Content tests/godot/HslGodotTest.csproj) -replace 'Godot.NET.Sdk/[0-9.]+', "Godot.NET.Sdk/$env:GODOT_VERSION" | Set-Content tests/godot/HslGodotTest.csproj
+      - name: Bangun solusi C#
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --version
+          & $env:GODOT_BIN --headless --path tests/godot --import --quit
+          & $env:GODOT_BIN --headless --path tests/godot --build-solutions --quit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Jalankan uji adapter
+        shell: pwsh
+        run: |
+          $env:PATH = "$PWD\target\release;$env:PATH"
+          $out = & $env:GODOT_BIN --headless --path tests/godot 2>&1 | Tee-Object -FilePath godot-win.log
+          $out | Select-Object -Last 40
+          if (-not (Select-String -Path godot-win.log -Pattern "GODOT ADAPTER: LOLOS" -Quiet)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: godot-log-windows
+          path: godot-win.log
