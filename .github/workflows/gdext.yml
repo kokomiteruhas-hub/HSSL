@@ -1,0 +1,22 @@
+# GDExtension native (C) untuk Godot 4: dump header, bangun, jalankan dengan GDScript murni (tanpa C#).
+name: gdext
+on: [workflow_dispatch]
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: "4.4.1"
+jobs:
+  header:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Unduh Godot (standar) dan dump header
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
+          gh release download "${GODOT_VERSION}-stable" -R godotengine/godot-builds -p "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q *.zip && chmod +x Godot_v*linux.x86_64
+          ./Godot_v*linux.x86_64 --headless --dump-gdextension-interface || true
+          ls -la
+          echo "=====HEADER====="
+          cat gdextension_interface.h
