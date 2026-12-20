@@ -14,7 +14,7 @@ Status: Implemented. Pengujian dilakukan di CI (`.github/workflows/godot.yml`, G
 ## Pemakaian
 1. Gunakan Godot 4 build **.NET**. Salin `HslSimulation.cs`, `HslNode.cs`, `HslSmokeNode.cs`, `hsl_client.gd` ke proyek; tambahkan `.csproj` bila belum ada.
 2. Taruh `hsl_api.dll` (Windows), `libhsl_api.so` (Linux), atau `libhsl_api.dylib` (macOS) di folder yang dapat dicari pemuat pustaka (di samping executable atau `LD_LIBRARY_PATH`).
-3. GDScript: `var hsl := HslClient.new(); add_child(hsl); var r := hsl.call_op({"op": "status"})`.
+3. GDScript: `const HslClientScript = preload("res://hsl_client.gd")` (atau `class_name HslClient` setelah proyek dibuka di editor/`--import`), lalu `var hsl = HslClientScript.new(); add_child(hsl); var r := hsl.call_op({"op": "status"})`.
 
 ## Batas
 - GDScript murni tanpa C# tidak bisa memuat pustaka: GDExtension native (godot-cpp / gdextension_interface) Not implemented.

@@ -1,6 +1,9 @@
 # Uji integrasi adapter Godot: dijalankan headless di CI. Keluar dengan kode 0 bila semua lolos.
 extends Node
 
+# preload (bukan class_name) agar jalan tanpa cache kelas global dari editor/--import
+const HslClientScript = preload("res://hsl_client.gd")
+
 var failures := 0
 
 func check(ok: bool, name: String) -> void:
@@ -15,8 +18,8 @@ func _ready() -> void:
 	check(smoke.get("Passed") == true, "HslSmokeNode lolos")
 
 	# 2. Lewat GDScript (HslClient -> HslNode C# -> C ABI Rust)
-	var a := HslClient.new()
-	var b := HslClient.new()
+	var a = HslClientScript.new()
+	var b = HslClientScript.new()
 	add_child(a)
 	add_child(b)
 	check(a.abi_version() == "1.0", "versi ABI 1.0 dari GDScript")
@@ -25,8 +28,8 @@ func _ready() -> void:
 	check(b.call_op(cfg).get("ok") == true, "create (B), handle terpisah")
 	check(a.call_op({"op": "step", "hours": 72}).get("ok") == true, "step A 72 jam")
 	check(b.call_op({"op": "step", "hours": 72}).get("ok") == true, "step B 72 jam")
-	var ea := a.call_op({"op": "export"})
-	var eb := b.call_op({"op": "export"})
+	var ea = a.call_op({"op": "export"})
+	var eb = b.call_op({"op": "export"})
 	check(ea.get("ok") == true and str(ea) == str(eb), "dua sesi, seed sama -> keadaan identik")
 	var npcs = a.call_op({"op": "npcs"}).get("result")
 	check(npcs is Array and npcs.size() == 30, "30 NPC terbaca sebagai Array")
@@ -35,12 +38,12 @@ func _ready() -> void:
 	# 3. Dialog: impor pustaka dari berkas proyek lalu ucapkan
 	var lib = JSON.parse_string(FileAccess.get_file_as_string("res://village.json"))
 	check(a.call_op({"op": "dialogue_import", "library": lib}).get("ok") == true, "dialogue_import")
-	var say := a.call_op({"op": "dialogue_say", "library": lib.get("id"), "speaker": 1, "listener": 2})
+	var say = a.call_op({"op": "dialogue_say", "library": lib.get("id"), "speaker": 1, "listener": 2})
 	check(say.get("ok") == true, "dialogue_say")
 	print("[HSL] ucapan: ", say.get("result"))
 
 	# 4. Pemain: buat, ambil
-	var pl := a.call_op({"op": "player_create", "name": "Uji", "gender": "L", "attracted_to": "P", "age": 25, "location": "taman"})
+	var pl = a.call_op({"op": "player_create", "name": "Uji", "gender": "L", "attracted_to": "P", "age": 25, "location": "taman"})
 	check(pl.get("ok") == true, "player_create")
 	check(a.call_op({"op": "integrity"}).get("ok") == true, "integrity")
 
