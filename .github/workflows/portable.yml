@@ -1,0 +1,80 @@
+# macOS (tes penuh + C ABI + adapter Godot) dan build Android (.so; hanya dibangun, tidak dijalankan).
+name: portable
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: "4.4.1"
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Arsitektur
+        run: uname -m
+      - name: Tes core (termasuk hash determinisme yang direkam di Linux)
+        run: cargo test --release --offline
+      - name: Bangun pustaka dan uji C ABI
+        run: |
+          cargo build --release --offline -p hsl-api
+          ls -la target/release | grep -i "hsl_api"
+          sh tests/cabi/run.sh target/release
+      - name: Unduh Godot mono (macOS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          gh release download "${GODOT_VERSION}-stable" -R godotengine/godot-builds -p "Godot_v${GODOT_VERSION}-stable_mono_macos.universal.zip" -D "$RUNNER_TEMP/godot"
+          unzip -q "$RUNNER_TEMP/godot/"*.zip -d "$RUNNER_TEMP/godot"
+          echo "GODOT_BIN=$(find "$RUNNER_TEMP/godot" -path '*Contents/MacOS/Godot' | head -1)" >> "$GITHUB_ENV"
+      - name: Bangun proyek uji Godot
+        run: |
+          cp adapters/godot/HslNode.cs adapters/godot/HslSmokeNode.cs adapters/godot/hsl_client.gd tests/godot/
+          cp adapters/unity/HslSimulation.cs examples/dialogue/village.json tests/godot/
+          sed -i '' "s#Godot.NET.Sdk/[0-9.]*#Godot.NET.Sdk/${GODOT_VERSION}#" tests/godot/HslGodotTest.csproj
+          dotnet build tests/godot/HslGodotTest.csproj -c Debug 2>&1 | tail -8
+          # pustaka diletakkan di samping assembly (DYLD_* diabaikan oleh runtime ber-hardening)
+          mkdir -p tests/godot/.godot/mono/temp/bin/Debug
+          cp target/release/libhsl_api.dylib tests/godot/.godot/mono/temp/bin/Debug/
+      - name: Jalankan uji adapter Godot
+        run: |
+          export DYLD_LIBRARY_PATH="$PWD/target/release"
+          timeout 240 "$GODOT_BIN" --headless --path tests/godot --log-file "$PWD/godot-mac.log" || true
+          cat godot-mac.log | tail -40
+          grep -q "GODOT ADAPTER: LOLOS" godot-mac.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: godot-log-macos
+          path: godot-mac.log
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - name: Bangun .so Android
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          echo "NDK=$NDK"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$BIN/aarch64-linux-android24-clang"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$BIN/x86_64-linux-android24-clang"
+          export CC_aarch64_linux_android="$BIN/aarch64-linux-android24-clang" AR_aarch64_linux_android="$BIN/llvm-ar"
+          cargo build --release --offline -p hsl-api --target aarch64-linux-android
+          cargo build --release --offline -p hsl-api --target x86_64-linux-android
+          for t in aarch64-linux-android x86_64-linux-android; do ls -la target/$t/release/libhsl_api.so; file target/$t/release/libhsl_api.so; done
+          "$BIN/llvm-nm" -D target/aarch64-linux-android/release/libhsl_api.so | grep " T hsl_"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hsl-android
+          path: |
+            target/aarch64-linux-android/release/libhsl_api.so
+            target/x86_64-linux-android/release/libhsl_api.so
