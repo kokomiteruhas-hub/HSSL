@@ -1,6 +1,6 @@
 # GDExtension native (C) untuk Godot 4: dump header, bangun, jalankan dengan GDScript murni (tanpa C#).
 name: gdext
-on: [workflow_dispatch]
+on: [push, workflow_dispatch]
 permissions:
   contents: read
 env:
