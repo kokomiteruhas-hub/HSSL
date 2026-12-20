@@ -20,7 +20,7 @@ Temuan jujur: populasi menyusut 101→86 (kelahiran 7, kematian 21 selama 15 tah
 ## 4. Evaluasi lintas-engine dan SDK
 - Empat engine dipanggil terpisah lewat C ABI (ctypes dan C di Linux; MSVC C di Windows CI): Tested.
 - Paket SDK modular (`tools/package_sdk.py`, op `sdk_export`): Tested di Linux; hash tiap berkas diverifikasi. Paket belum diuji di Windows CI.
-- Adapter Unity, Godot .NET, Unreal: Implemented (ditulis); hanya cek simbol terhadap header. **Tidak dikompilasi, tidak diuji di mesin mana pun** (tidak ada dotnet/Unity/Godot/Unreal di lingkungan ini).
+- Godot .NET dan GDExtension native: Tested di CI Linux+Windows (GODOT.md). Adapter Unity, Unreal: Implemented (ditulis); hanya cek simbol terhadap header. **Tidak dikompilasi, tidak diuji di mesin mana pun** (tidak ada dotnet/Unity/Godot/Unreal di lingkungan ini).
 - Paket Android (APK/.so) dan macOS: **Not implemented** (tanpa NDK/macOS di lingkungan ini). Tidak ada klaim.
 
 ## 5. Audit kode dan dokumen
@@ -40,8 +40,10 @@ Temuan jujur: populasi menyusut 101→86 (kelahiran 7, kematian 21 selama 15 tah
 | HSS Lab (13 menu), API, server dev | Implemented; Tested di Chromium Linux; aplikasi Tauri Built dan smoke-test WebView2 di CI untuk menu lama |
 | Performa (Tahap 8) | Implemented, Tested; 1000 NPC ±0,84 dtk/hari-sim |
 | Windows installer | Built dan smoke-tested di CI (belum di PC pengguna) |
-| Adapter Unity/Godot/Unreal | Implemented, belum diuji |
-| APK, macOS, GDExtension | Not implemented |
+| Adapter Godot (.NET dan GDExtension) | Tested (CI Linux dan Windows, Godot 4.4.1) |
+| Adapter Unity/Unreal | Implemented, belum diuji (ditunda) |
+| Android `libhsl_api.so` | Built (belum dijalankan di perangkat); APK Not implemented |
+| macOS | di luar cakupan |
 | Evaluasi ilmiah | Lulus kriteria dengan peringatan; belum Validated |
 
 ## 7. Risiko terbuka

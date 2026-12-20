@@ -31,14 +31,14 @@ Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bysta
 *Puncak proses mencakup simpan dan muat (dua dunia di memori). Angka 0.1.0 lama (123/467 MB) tidak sebanding. 1000 NPC: lihat [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Ditulis, BELUM diverifikasi
-- Adapter Unity, Godot .NET, Unreal: ditulis, belum dikompilasi/diuji (lihat SDK.md).
+- Adapter Unity dan Unreal: ditulis, belum dikompilasi/diuji (ditunda). Adapter Godot .NET dan GDExtension native: Tested di CI Linux dan Windows, Godot 4.4.1 (GODOT.md). Android: `libhsl_api.so` Built (aarch64, x86_64), belum dijalankan di perangkat.
 - DLL memerlukan VCRUNTIME140.dll pada komputer tujuan.
 
 ## Belum ada
-- GDExtension untuk GDScript; paket Android (APK) dan build macOS.
+- Paket Android (APK) dan pengujian di perangkat; macOS di luar cakupan.
 - Institusi selain kepala desa (dewan, pengadilan, polisi, partai); pemain tidak ikut pemilu; adopsi yatim. Siklus hidup dan pemilu opsional dan mati secara bawaan (lihat SOCIETY.md).
 - Komunikasi bahasa alami: NPC bertukar fakta terstruktur, teks posting dari templat; dialog berbasis aturan (DIALOGUE.md), tidak mengubah hubungan otomatis.
-- Pengujian adapter di Unity, Godot, Unreal (belum ada mesin yang dipakai).
+- Pengujian adapter di Unity dan Unreal (ditunda); Godot selain 4.4.1 dan build ekspor game.
 - Evaluasi perilaku populasi di GUI (hanya lewat `hsl-eval`).
 - Evaluasi ilmiah tingkat "Validated": semua kriteria hanya sampai tahap lulus dengan peringatan.
 

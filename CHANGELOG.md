@@ -8,6 +8,15 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Adapter Godot
+**Aplikasi**
+- Adapter Godot .NET dibagi: `HslNode.cs`, `HslSmokeNode.cs`, `hsl_client.gd`; diuji di CI Linux dan Windows (`godot.yml`, Godot 4.4.1 mono).
+- GDExtension native dalam C (`adapters/godot/gdextension`), kelas `HslSim`, untuk GDScript murni tanpa .NET; diuji di CI Linux (gcc) dan Windows (MSVC) (`gdext.yml`).
+- `portable.yml`: membangun `libhsl_api.so` untuk Android (aarch64, x86_64); belum dijalankan di perangkat.
+
+**Alat dan dokumentasi**
+- `tests/godot/`, `tests/godot_native/`; `documentation/GODOT.md` berisi bukti CI.
+
 ### Fitur: Validasi akhir (Tahap 9)
 Lihat [documentation/AUDIT_FINAL.md](documentation/AUDIT_FINAL.md). Tidak ada perubahan perilaku simulasi.
 - Simulasi dan modul: tidak ada perubahan.

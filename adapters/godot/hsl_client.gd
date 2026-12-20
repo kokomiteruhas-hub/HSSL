@@ -1,4 +1,4 @@
-# Pembungkus GDScript untuk HslNode (adapter C#). Butuh Godot 4 build .NET; GDScript saja tanpa C# tidak bisa memuat pustaka (GDExtension: Not implemented).
+# Pembungkus GDScript untuk HslNode (adapter C#). Butuh Godot 4 build .NET; Untuk GDScript murni tanpa .NET, pakai GDExtension native (adapters/godot/gdextension, kelas HslSim).
 # Pakai:  var hsl := HslClient.new(); add_child(hsl); var r := hsl.call_op({"op": "status"})
 class_name HslClient
 extends Node
