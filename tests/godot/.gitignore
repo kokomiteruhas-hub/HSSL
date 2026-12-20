@@ -1,0 +1,10 @@
+HslNode.cs
+HslSmokeNode.cs
+HslSimulation.cs
+village.json
+hsl_client.gd
+.godot/
+.mono/
+bin/
+obj/
+*.uid
