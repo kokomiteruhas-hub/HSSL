@@ -1,7 +1,7 @@
-# Status prototipe 0.1 (diperbarui 2026-12-18)
+# Status prototipe (diperbarui 2026-12-20, setelah Tahap 9)
 
 Diverifikasi di Linux x86_64 (Ubuntu 24.04, 2 CPU, Rust 1.97). Windows diverifikasi lewat GitHub Actions: tes, DLL, C ABI MSVC, installer, dan GUI WebView2. Belum diuji di PC pengguna.
-Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setelah perubahan perilaku.
+Tabel waktu dan memori diukur ulang pada 2026-12-20 (setelah Tahap 8).
 
 ## Selesai dan teruji
 | Bagian | Bukti |
@@ -22,31 +22,32 @@ Tabel waktu dan memori di bawah berasal dari 0.1.0 dan belum diukur ulang setela
 
 Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bystanders_*`, `interaction_*`, migrasi v1→v2 dan v2→v3, simpan/muat; Tahap 3b: pendekatan NPC, pasangan/nikah/putus, validasi keluarga, event pemain, determinisme. Tahap 6: Narrative & Dialogue Runtime (syarat, kekhususan, percabangan, anti-pengulangan, konteks dari simulasi, pustaka contoh, cakupan, determinisme, simpan/muat, migrasi v4→v5). Tahap 5: siklus hidup (usia, kematian, kelahiran, warisan, anak, pewarisan sifat, determinisme, migrasi v3→v4) dan politik (kampanye, pemilu, kebijakan yang dipakai ekonomi, norma, petahana, simpan/muat, API). 52 tes integrasi simulasi + 11 tes runtime dialog + 8 tes integrasi dialog lolos, 0 gagal; `hsl-eval --quick --seeds 4` identik dengan sebelum Tahap 5. Hanya Linux.
 
-| Populasi, 30 hari | Waktu | Jam-simulasi/detik | Memori puncak | Simpanan |
+| Populasi, 30 hari (hsl-bench, Linux, satu kali ukur) | Simulasi | ms/hari-sim | Memori puncak* | Simpan / muat |
 |---|---|---|---|---|
-| 10 | 0,2 dtk | ~3400 | 13 MB | 0,7 MB |
-| 100 | 3,5 dtk | ~200 | 123 MB | 9 MB |
-| 500 | 32 dtk | ~23 | 467 MB | 37 MB |
+| 10 | 0,11 dtk | 3,5 | 18 MB | 16 / 12 ms |
+| 100 | 1,5 dtk | 50 | 161 MB | 186 / 197 ms |
+| 500 | 13,1 dtk | 435 | 556 MB | 681 / 1954 ms |
+
+*Puncak proses mencakup simpan dan muat (dua dunia di memori). Angka 0.1.0 lama (123/467 MB) tidak sebanding. 1000 NPC: lihat [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Ditulis, BELUM diverifikasi
 - Adapter Unity, Godot .NET, Unreal: ditulis, belum dikompilasi/diuji (lihat SDK.md).
 - DLL memerlukan VCRUNTIME140.dll pada komputer tujuan.
 
 ## Belum ada
-- GDExtension untuk GDScript.
-- Kelahiran, anak, penuaan. Semua NPC dewasa (19+).
-- Institusi selain kepala desa (dewan, pengadilan, polisi, partai); pemain tidak ikut pemilu. Pemilu dan siklus hidup opsional (lihat SOCIETY.md); norma bergeser hanya bila `politics` aktif.
-- Grafik relasi visual (Relationship Explorer berupa tabel).
-- Komunikasi bahasa alami: NPC bertukar fakta terstruktur, teks posting dari templat.
-- Entitas pemain.
-- Langkah migrasi nyata (baru ada skema v1; mekanismenya diuji dengan migrasi contoh).
+- GDExtension untuk GDScript; paket Android (APK) dan build macOS.
+- Institusi selain kepala desa (dewan, pengadilan, polisi, partai); pemain tidak ikut pemilu; adopsi yatim. Siklus hidup dan pemilu opsional dan mati secara bawaan (lihat SOCIETY.md).
+- Komunikasi bahasa alami: NPC bertukar fakta terstruktur, teks posting dari templat; dialog berbasis aturan (DIALOGUE.md), tidak mengubah hubungan otomatis.
+- Pengujian adapter di Unity, Godot, Unreal (belum ada mesin yang dipakai).
+- Evaluasi perilaku populasi di GUI (hanya lewat `hsl-eval`).
+- Evaluasi ilmiah tingkat "Validated": semua kriteria hanya sampai tahap lulus dengan peringatan.
 
 ## Keterbatasan yang perlu diketahui
 - Bobot perilaku disetel manual dari keluaran simulasi, belum divalidasi terhadap data manusia nyata.
-- Kematian hanya dari kesehatan habis dan sangat jarang; jalurnya diuji dengan memaksa kesehatan ke nol.
+- Kematian: tanpa siklus hidup hanya dari kesehatan habis; dengan siklus hidup (rancangan, belum dikalibrasi) populasi kecil menyusut perlahan (soak 100 NPC × 15 tahun: 101→86; kelahiran 7, kematian 21).
 - NPC menganggap rasa lapar, sedih, dan stres orang di dekatnya terlihat.
 - Peristiwa PHK dan banjir bergantung keadaan; tidak muncul di setiap seed.
-- Determinisme lintas platform dirancang, belum diuji.
+- Determinisme Linux↔Windows (MSVC) terbukti bit-demi-bit hanya untuk skenario yang dipin pada `api/tests/determinism.rs` dan tes hash Tahap 8 (hasil CI di AUDIT_FINAL.md); macOS/ARM/Android belum diuji. Perhitungan memakai libm platform: skenario lain belum dijamin.
 - Riwayat dibatasi: 20.000 aktivitas, 3.000 posting, 5 jejak sosial + 5 jejak rutin per NPC. Log event tidak dibatasi.
 - Simpanan berisi satu berkas dunia besar; hanya memori yang dipecah per NPC.
 - Kecepatan otomatis maksimum yang tercapai bergantung populasi (lihat tabel).

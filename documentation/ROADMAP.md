@@ -10,7 +10,7 @@
 | 6 | Narrative & Dialogue | Implemented dan Tested di Linux (lihat DIALOGUE.md). Belum: GUI Lab, wrapper mesin game diuji |
 | 7 | Peningkatan HSS Lab | Implemented dan Tested di Linux (Chromium); belum diuji di WebView2; lihat LAB.md untuk batas |
 | 8 | Performa | Implemented dan Tested di Linux: simulasi ±55–64% lebih cepat; persistensi tidak berubah; 1000 NPC belum real-time; lihat PERFORMANCE.md |
-| 9 | Validasi akhir | Belum |
+| 9 | Validasi akhir | Sebagian: determinisme Linux↔Windows (Tested), regresi, soak 15 tahun, audit; Not implemented: APK, macOS, uji adapter di mesin game. Lihat AUDIT_FINAL.md |
 
 Sisa dari Tahap 2: Preference & Interest System, norma deskriptif, perkembangan moral anak-remaja, analisis sensitivitas (OFAT diperluas), uji statistik, penilaian kualitatif, topik riset yang belum dicakup (kecemburuan, penolakan, motivasi, kausal/hazard). Lulus pada kriteria belum berarti tervalidasi.
 

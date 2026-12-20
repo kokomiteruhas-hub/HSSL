@@ -8,6 +8,11 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Validasi akhir (Tahap 9)
+Lihat [documentation/AUDIT_FINAL.md](documentation/AUDIT_FINAL.md). Tidak ada perubahan perilaku simulasi.
+- Simulasi dan modul: tidak ada perubahan.
+- Alat dan dokumentasi: `api/tests/determinism.rs` (3 skenario berhash untuk determinisme lintas-platform); `hsl-soak` (simulasi jangka panjang dengan cek integritas tahunan); STATUS.md dikoreksi dan tabel performa diukur ulang; AUDIT_FINAL.md.
+
 ### Fitur: Performa (Tahap 8)
 Lihat [documentation/PERFORMANCE.md](documentation/PERFORMANCE.md). Hasil simulasi tidak berubah (hash keadaan identik, baseline hsl-eval identik).
 - Engine: `decide` (NPC) tidak lagi membangun peta komponen untuk kandidat di luar 5 teratas; trait `Cand` + `decide_with` memungkinkan host memakai kandidat ringan tanpa alokasi. `Candidate`, keluaran, ABI, dan trace tidak berubah; hasil identik bit-demi-bit.
