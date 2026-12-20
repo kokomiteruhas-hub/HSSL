@@ -10,8 +10,8 @@ dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dib
 
 ### Fitur: Performa (Tahap 8)
 Lihat [documentation/PERFORMANCE.md](documentation/PERFORMANCE.md). Hasil simulasi tidak berubah (hash keadaan identik, baseline hsl-eval identik).
-- Engine: `decide` (NPC) tidak lagi membangun peta komponen untuk kandidat di luar 5 teratas; keluaran, ABI, dan trace sama.
-- Simulasi dan modul: `Bonds` dengan indeks pasangan O(1); skor `social_targets` dihitung sekali; serializer/pengurai JSON lebih cepat. Simulasi ±35–42% lebih cepat (1000 NPC: ±1,9 → ±1,1 dtk per hari-simulasi, sekali ukur).
+- Engine: `decide` (NPC) tidak lagi membangun peta komponen untuk kandidat di luar 5 teratas; trait `Cand` + `decide_with` memungkinkan host memakai kandidat ringan tanpa alokasi. `Candidate`, keluaran, ABI, dan trace tidak berubah; hasil identik bit-demi-bit.
+- Simulasi dan modul: `Bonds` dengan indeks pasangan O(1); skor `social_targets` dihitung sekali; serializer/pengurai JSON lebih cepat. `Lite` menggantikan `Candidate` di dalam simulasi; `Families::spouse` dan `Careers::vacancy` lebih murah. Simulasi ±55–64% lebih cepat (1000 NPC: ±1,9 → ±0,84 dtk per hari-simulasi, sekali ukur).
 - Alat dan dokumentasi: `hsl-bench`; tes `bonds.rs` dan penjaga hash keadaan.
 
 ### Fitur: HSS Lab (Tahap 7)

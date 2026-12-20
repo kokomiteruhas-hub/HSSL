@@ -26,7 +26,11 @@ impl Families {
         })
     }
     pub fn spouse(&self, a: NpcId) -> Option<NpcId> {
-        self.kin.iter().filter(|k| k.relation == "spouse").find_map(|k| if k.a == a { Some(k.b) } else if k.b == a { Some(k.a) } else { None })
+        // cocokkan id dulu (murah) baru jenis relasi; hasil sama dengan menyaring "spouse" lebih dulu
+        self.kin.iter().find_map(|k| {
+            let other = if k.a == a { k.b } else if k.b == a { k.a } else { return None };
+            (k.relation == "spouse").then_some(other)
+        })
     }
     pub fn divorce(&mut self, a: NpcId, b: NpcId) {
         self.kin.retain(|k| !(k.relation == "spouse" && ((k.a == a && k.b == b) || (k.a == b && k.b == a))));

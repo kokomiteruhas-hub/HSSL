@@ -368,7 +368,7 @@ impl World {
                 };
                 let idle = cand("idle", None, "", 0.0, &[], &[], &[]);
                 let cands = [approach, idle];
-                let Ok(d) = hsl_npc::decide(&self.npcs[&npc].mind, tick, &cands, &mut self.rng) else { continue };
+                let Ok(d) = hsl_npc::decide_with(&self.npcs[&npc].mind, tick, &cands, &mut self.rng) else { continue };
                 if d.chosen == 0 {
                     self.create_approach(npc, pid, kind, "npc");
                     made += 1;

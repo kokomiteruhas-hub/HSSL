@@ -9,7 +9,10 @@ record!(pub struct Careers { pub employers: BTreeMap<u32, Employer>, pub jobs: B
 impl Careers {
     pub fn staff(&self, employer: u32) -> usize { self.jobs.values().filter(|j| j.employer == employer).count() }
     pub fn vacancy(&self) -> Option<u32> {
-        self.employers.values().find(|e| (self.staff(e.id) as u32) < e.slots).map(|e| e.id)
+        // satu lintasan atas `jobs` (sebelumnya satu lintasan per tempat kerja); hasil sama: tempat kerja pertama menurut id yang masih punya slot
+        let mut staff: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
+        for j in self.jobs.values() { *staff.entry(j.employer).or_default() += 1; }
+        self.employers.values().find(|e| staff.get(&e.id).copied().unwrap_or(0) < e.slots).map(|e| e.id)
     }
     pub fn hire(&mut self, npc: NpcId, employer: u32, tick: u64) -> Result<()> {
         let e = self.employers.get(&employer).ok_or("tempat kerja tidak ada")?;

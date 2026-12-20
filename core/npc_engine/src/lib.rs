@@ -176,8 +176,38 @@ record!(pub struct Decision { pub chosen: usize, pub ranked: Vec<Scored> });
 /// Setengah lebar simpangan keadaan sesaat dari sifat (keputusan desain; simpangan baku ≈ 0,17 mengikuti skala Fleeson & Gallagher).
 pub const STATE_SPREAD: f64 = 0.3;
 
+/// Pandangan baca-saja atas satu kandidat. `Candidate` (kontrak JSON publik) mengimplementasikannya; host Rust yang peka-performa
+/// dapat memakai tipe ringan tanpa alokasi (Tahap 8). Iterasi `gains/traits/moods` HARUS berurutan menurut kunci, seperti BTreeMap,
+/// karena urutan penjumlahan memengaruhi bit hasil.
+pub trait Cand {
+    fn action(&self) -> &str;
+    fn target(&self) -> Option<NpcId>;
+    fn goal(&self) -> &str;
+    fn gains(&self) -> impl Iterator<Item = (&str, f64)>;
+    fn traits(&self) -> impl Iterator<Item = (&str, f64)>;
+    fn moods(&self) -> impl Iterator<Item = (&str, f64)>;
+    fn affinity(&self) -> f64;
+    fn moral(&self) -> f64;
+    fn base(&self) -> f64;
+}
+
+impl Cand for Candidate {
+    fn action(&self) -> &str { &self.action }
+    fn target(&self) -> Option<NpcId> { self.target }
+    fn goal(&self) -> &str { &self.goal }
+    fn gains(&self) -> impl Iterator<Item = (&str, f64)> { self.gains.iter().map(|(k, v)| (k.as_str(), *v)) }
+    fn traits(&self) -> impl Iterator<Item = (&str, f64)> { self.traits.iter().map(|(k, v)| (k.as_str(), *v)) }
+    fn moods(&self) -> impl Iterator<Item = (&str, f64)> { self.moods.iter().map(|(k, v)| (k.as_str(), *v)) }
+    fn affinity(&self) -> f64 { self.affinity }
+    fn moral(&self) -> f64 { self.moral }
+    fn base(&self) -> f64 { self.base }
+}
+
 /// Utility AI. `ranked[0]` adalah pilihan; `chosen` adalah indeksnya pada daftar kandidat.
-pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -> Result<Decision> {
+pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -> Result<Decision> { decide_with(mind, tick, candidates, rng) }
+
+/// `decide` untuk sembarang tipe kandidat; hasilnya identik dengan `decide` bila isinya sama.
+pub fn decide_with<C: Cand>(mind: &Mind, tick: u64, candidates: &[C], rng: &mut Rng) -> Result<Decision> {
     if candidates.is_empty() { return Err("tidak ada kandidat aksi".into()); }
     let conscience = 0.6 + 0.8 * mind.personality.conscientiousness + 0.4 * mind.personality.agreeableness;
     // Profil (Tahap 8): membangun BTreeMap<String,f64> untuk setiap kandidat lalu membuang semuanya kecuali 5 teratas menghabiskan
@@ -185,7 +215,7 @@ pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -
     // jadi total identik bit-demi-bit) dan peta `parts` hanya dibuat untuk yang masuk `ranked`.
     const NAMES: [&str; 10] = ["dasar", "emosi", "hubungan", "ingatan", "kebutuhan", "kepribadian", "moral", "pembelajaran", "tujuan", "variasi"];
     let mut scored: Vec<(usize, f64, [f64; 10])> = candidates.iter().enumerate().map(|(i, c)| {
-        let need: f64 = c.gains.iter().map(|(k, g)| {
+        let need: f64 = c.gains().map(|(k, g)| {
             let lack = 1.0 - mind.needs.get(k);
             g * lack * lack * 3.0
         }).sum();
@@ -194,14 +224,14 @@ pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -
             let mut r = Rng::new(mind.id as u64 * 1_000_003 + tick / 4 * 7919 + k.len() as u64 * 104_729 + k.as_bytes()[0] as u64);
             (mind.personality.get(k) + r.range(-STATE_SPREAD, STATE_SPREAD)).clamp(0.0, 1.0)
         };
-        let personality: f64 = c.traits.iter().map(|(k, w)| w * (state(k) - 0.5)).sum();
-        let emotion: f64 = c.moods.iter().map(|(k, w)| w * mind.emotions.get(k)).sum();
-        let goal: f64 = mind.goals.iter().filter(|g| g.kind == c.goal).map(|g| 0.25 * g.priority).sum();
-        let past = c.target.map_or(0.0, |t| memory::sentiment(mind, t, tick));
-        let hostile = matches!(c.action.as_str(), "argue" | "insult" | "steal" | "breakup");
+        let personality: f64 = c.traits().map(|(k, w)| w * (state(k) - 0.5)).sum();
+        let emotion: f64 = c.moods().map(|(k, w)| w * mind.emotions.get(k)).sum();
+        let goal: f64 = mind.goals.iter().filter(|g| g.kind == c.goal()).map(|g| 0.25 * g.priority).sum();
+        let past = c.target().map_or(0.0, |t| memory::sentiment(mind, t, tick));
+        let hostile = matches!(c.action(), "argue" | "insult" | "steal" | "breakup");
         let v = [
-            c.base, emotion, 0.45 * c.affinity, if hostile { -past * 0.2 } else { past * 0.2 }, need, personality,
-            c.moral * conscience * if c.moral < 0.0 { 1.0 } else { 0.25 }, 0.3 * mind.learned.get(&c.action).copied().unwrap_or(0.0), goal,
+            c.base(), emotion, 0.45 * c.affinity(), if hostile { -past * 0.2 } else { past * 0.2 }, need, personality,
+            c.moral() * conscience * if c.moral() < 0.0 { 1.0 } else { 0.25 }, 0.3 * mind.learned.get(c.action()).copied().unwrap_or(0.0), goal,
             rng.range(-0.18, 0.18),
         ];
         let total = v.iter().sum();
@@ -210,7 +240,7 @@ pub fn decide(mind: &Mind, tick: u64, candidates: &[Candidate], rng: &mut Rng) -
     scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     let chosen = scored[0].0;
     let ranked = scored.into_iter().take(5).map(|(i, total, v)| Scored {
-        action: candidates[i].action.clone(), target: candidates[i].target, total,
+        action: candidates[i].action().to_string(), target: candidates[i].target(), total,
         parts: NAMES.iter().zip(v).map(|(k, x)| (k.to_string(), x)).collect(),
     }).collect();
     Ok(Decision { chosen, ranked })

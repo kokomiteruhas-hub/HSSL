@@ -3,18 +3,51 @@ use crate::world::*;
 use hsl_economy as eco;
 use hsl_love::Bond;
 use hsl_moral::{Act, Situation, Verdict};
-use hsl_npc::{memory, Candidate, Fact};
+use hsl_npc::{memory, Fact};
 use hsl_shared::{clamp01, clamp11, NpcId};
 use hsl_social::Post;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
 
-fn map(v: &[(&str, f64)]) -> BTreeMap<String, f64> { v.iter().map(|(k, x)| (k.to_string(), *x)).collect() }
+/// Pasangan nama→bobot tanpa alokasi, terurut menurut kunci (sama seperti BTreeMap pada `Candidate`; urutan memengaruhi bit hasil).
+#[derive(Clone, Copy)]
+pub(crate) struct Pairs { a: [(&'static str, f64); 4], n: usize }
 
-pub(crate) fn cand(action: &str, target: Option<NpcId>, goal: &str, base: f64, gains: &[(&str, f64)], traits: &[(&str, f64)], moods: &[(&str, f64)]) -> Candidate {
-    Candidate { action: action.into(), target, goal: goal.into(), base, gains: map(gains), traits: map(traits), moods: map(moods), ..Default::default() }
+impl Pairs {
+    fn new(v: &[(&'static str, f64)]) -> Pairs {
+        assert!(v.len() <= 4, "kandidat memuat paling banyak 4 pasangan");
+        let mut p = Pairs { a: [("", 0.0); 4], n: 0 };
+        for &(k, x) in v {
+            let mut at = p.n;
+            while at > 0 && p.a[at - 1].0 > k { p.a[at] = p.a[at - 1]; at -= 1; }
+            p.a[at] = (k, x);
+            p.n += 1;
+        }
+        p
+    }
+    fn iter(&self) -> impl Iterator<Item = (&str, f64)> { self.a[..self.n].iter().copied() }
 }
 
-struct Option_ { c: Candidate, verdict: Option<Verdict> }
+/// Kandidat ringan (Tahap 8): isi sama dengan `hsl_npc::Candidate` tetapi tanpa String/peta (profil: ±40% waktu di alokasi).
+#[derive(Clone, Copy)]
+pub(crate) struct Lite { pub action: &'static str, pub target: Option<NpcId>, goal: &'static str, base: f64, pub affinity: f64, pub moral: f64, gains: Pairs, traits: Pairs, moods: Pairs }
+
+impl hsl_npc::Cand for Lite {
+    fn action(&self) -> &str { self.action }
+    fn target(&self) -> Option<NpcId> { self.target }
+    fn goal(&self) -> &str { self.goal }
+    fn gains(&self) -> impl Iterator<Item = (&str, f64)> { self.gains.iter() }
+    fn traits(&self) -> impl Iterator<Item = (&str, f64)> { self.traits.iter() }
+    fn moods(&self) -> impl Iterator<Item = (&str, f64)> { self.moods.iter() }
+    fn affinity(&self) -> f64 { self.affinity }
+    fn moral(&self) -> f64 { self.moral }
+    fn base(&self) -> f64 { self.base }
+}
+
+pub(crate) fn cand(action: &'static str, target: Option<NpcId>, goal: &'static str, base: f64, gains: &[(&'static str, f64)], traits: &[(&'static str, f64)], moods: &[(&'static str, f64)]) -> Lite {
+    Lite { action, target, goal, base, affinity: 0.0, moral: 0.0, gains: Pairs::new(gains), traits: Pairs::new(traits), moods: Pairs::new(moods) }
+}
+
+struct Option_ { c: Lite, verdict: Option<Verdict> }
 
 /// Konteks satu keputusan yang sedang dijalankan.
 pub(crate) struct Ctx { pub actor: NpcId, pub decision: u64, pub changes: Vec<String>, pub witnesses: Vec<NpcId>, pub origin: Option<String> }
@@ -87,7 +120,7 @@ impl World {
         let youth = clamp01((50.0 - n.age as f64) / 30.0);
         let witnesses = present.len().saturating_sub(2);
         let partner = self.partner_of(id);
-        let mut v: Vec<Candidate> = vec![
+        let mut v: Vec<Lite> = vec![
             cand("sleep", None, "", if night { 0.9 } else { -0.45 }, &[("energy", 0.9)], &[], &[("sadness", 0.2)]),
             cand("leisure", None, "", 0.05, &[("fun", 0.6)], &[("openness", 0.3)], &[("stress", 0.4)]),
             cand("study", None, "growth", -0.2, &[("purpose", 0.4)], &[("openness", 0.8), ("conscientiousness", 0.4)], &[]),
@@ -119,7 +152,7 @@ impl World {
             let resent = b.map_or(0.0, |b| b.resentment);
             let chem = self.chemistry(id, t);
             let attraction = b.map_or(0.0, |b| b.attraction);
-            let mut list: Vec<(Candidate, Option<Act>)> = Vec::new();
+            let mut list: Vec<(Lite, Option<Act>)> = Vec::new();
             let act = |name: &str, harm: f64, deception: f64, unfairness: f64, betrayal: f64, care: f64| Act { name: name.into(), harm, deception, unfairness, betrayal, care, neglect: 0.0 };
             list.push((cand("chat", Some(t), "friendship", -0.05, &[("social", 0.55), ("fun", 0.15)], &[("extraversion", 0.35)], &[("anger", -0.5)]), None));
             if n.mind.knowledge.values().any(|f| f.about != Some(t)) {
@@ -140,7 +173,7 @@ impl World {
                 let cheating = partner.is_some_and(|p| p != t);
                 // keinginan berkeluarga (hanya bila siklus hidup aktif): pasangan beda jenis dengan perempuan subur ingin menikah dan beranak
                 let wish = if self.config.lifecycle && self.can_have_children(id, t) { 0.35 } else { 0.0 };
-                let romance = |name: &str, base: f64, social: f64| cand(name, Some(t), "romance", base + 0.5 * (chem - 0.6) + 0.6 * attraction, &[("social", social), ("fun", 0.2)], &[("extraversion", 0.4)], &[("joy", 0.2)]);
+                let romance = |name: &'static str, base: f64, social: f64| cand(name, Some(t), "romance", base + 0.5 * (chem - 0.6) + 0.6 * attraction, &[("social", social), ("fun", 0.2)], &[("extraversion", 0.4)], &[("joy", 0.2)]);
                 let wrong = |name: &str| cheating.then(|| act(name, 0.3, 0.7, 0.3, 0.95, 0.0));
                 let flirted = b.is_some_and(|b| b.history.iter().any(|h| h.cause == "flirt_given" && self.tick.saturating_sub(h.tick) < 48));
                 if !flirted { list.push((romance("flirt", -0.7, 0.35), wrong("flirt"))); }
@@ -178,7 +211,7 @@ impl World {
             }
             for (mut c, a) in list {
                 // tindakan bermusuhan justru terdorong oleh rasa tidak suka
-                c.affinity = if ["argue", "insult", "steal", "breakup"].contains(&c.action.as_str()) { -warmth } else { warmth };
+                c.affinity = if ["argue", "insult", "steal", "breakup"].contains(&c.action) { -warmth } else { warmth };
                 let verdict = a.map(|a| self.judge(id, Some(t), a, witnesses));
                 c.moral = verdict.as_ref().map_or(0.0, |v| v.score);
                 out.push(Option_ { c, verdict });
@@ -189,13 +222,13 @@ impl World {
 
     pub(crate) fn act(&mut self, id: NpcId, present: &[NpcId]) {
         let options = self.options(id, present);
-        let cands: Vec<Candidate> = options.iter().map(|o| o.c.clone()).collect();
+        let cands: Vec<Lite> = options.iter().map(|o| o.c).collect();
         let tick = self.tick;
-        let Ok(d) = hsl_npc::decide(&self.npcs[&id].mind, tick, &cands, &mut self.rng) else { return };
-        let c = cands[d.chosen].clone();
+        let Ok(d) = hsl_npc::decide_with(&self.npcs[&id].mind, tick, &cands, &mut self.rng) else { return };
+        let c = cands[d.chosen];
         let verdict = options[d.chosen].verdict.clone();
         let considered: Vec<Considered> = options.iter().filter(|o| o.verdict.as_ref().is_some_and(|v| v.score < -0.1)).take(3)
-            .map(|o| Considered { action: o.c.action.clone(), target: o.c.target, verdict: o.verdict.clone().unwrap() }).collect();
+            .map(|o| Considered { action: o.c.action.to_string(), target: o.c.target, verdict: o.verdict.clone().unwrap() }).collect();
 
         self.next_decision += 1;
         let decision = self.next_decision;
@@ -205,8 +238,8 @@ impl World {
             Some(t) => memory::retrieve(&mut self.npcs.get_mut(&id).unwrap().mind, tick, Some(t), None, 3),
             None => vec![],
         };
-        self.npcs.get_mut(&id).unwrap().activity = c.action.clone();
-        *self.action_counts.entry(c.action.clone()).or_default() += 1;
+        self.npcs.get_mut(&id).unwrap().activity = c.action.to_string();
+        *self.action_counts.entry(c.action.to_string()).or_default() += 1;
         let before = self.npcs[&id].mind.needs.clone();
 
         let outcome = match c.target { Some(t) => self.interact(&mut ctx, &c.action, t), None => { self.solo(&mut ctx, &c.action); 0.0 } };
@@ -239,15 +272,15 @@ impl World {
             None => format!("{} {}", self.name(id), c.action),
         };
         // rutinitas solo tidak dicatat sebagai aktivitas agar riwayat tetap bermakna
-        if c.target.is_some() || ["post", "job_seek", "join_group"].contains(&c.action.as_str()) {
-            self.decisions.insert(decision, DecisionRef { npc: id, tick, action: c.action.clone() });
+        if c.target.is_some() || ["post", "job_seek", "join_group"].contains(&c.action) {
+            self.decisions.insert(decision, DecisionRef { npc: id, tick, action: c.action.to_string() });
             self.log(&c.action, Some(id), c.target, Source { kind: "decision".into(), id: decision }, text);
         }
         if c.target.is_some() { self.interactions_today += 1; }
 
         // simpan jejak; kuota rutinitas dan interaksi terpisah agar "tidur" tidak menghapus jejak sosial
         let q = self.traces.entry(id).or_insert_with(VecDeque::new);
-        q.push_back(Trace { decision, tick, action: c.action, target: c.target, ranked: d.ranked, moral: verdict, considered, recalled, changes: ctx.changes });
+        q.push_back(Trace { decision, tick, action: c.action.to_string(), target: c.target, ranked: d.ranked, moral: verdict, considered, recalled, changes: ctx.changes });
         let social = c.target.is_some();
         while q.iter().filter(|t| t.target.is_some() == social).count() > TRACES_PER_NPC {
             let Some(i) = q.iter().position(|t| t.target.is_some() == social) else { break };
