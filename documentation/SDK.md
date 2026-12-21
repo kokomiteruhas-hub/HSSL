@@ -28,8 +28,8 @@ status). Paket berisi `lib/`, `include/hsl.h`, adapter terpilih, skema JSON, dok
 | Godot .NET adapter | Implemented; diuji di CI Godot 4.4.1 headless (lihat GODOT.md) |
 | Godot GDExtension (GDScript murni) | Implemented; Tested di CI Linux (gcc) dan Windows (MSVC), Godot 4.4.1 (lihat GODOT.md) |
 | Unreal adapter | Written. Belum dikompilasi/diuji di Unreal |
-| Android .so / macOS dylib | Not implemented (target belum dibuat; sandbox ini tanpa NDK/macOS) |
-| Narrative & Dialogue Runtime | Not implemented (Tahap 6) |
+| Android .so | Built di CI (aarch64, x86_64); belum dijalankan di perangkat. macOS: di luar cakupan |
+| Narrative & Dialogue Runtime | Implemented & Tested di Linux (lihat DIALOGUE.md) |
 
 ## Uji adapter di mesin Anda (ditulis, belum dijalankan oleh siapa pun)
 Tiap adapter punya uji asap yang mengerjakan: cek versi ABI, create, step, player_create, save, load, integrity, dan op palsu yang harus ditolak.

@@ -8,6 +8,24 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Perbaikan UI dan Help Center
+**Simulasi dan modul**
+- Tidak ada perubahan perilaku simulasi atau engine.
+
+**Aplikasi**
+- Pemain otomatis (menu Player): menjawab pendekatan NPC, pindah ke tempat ramai, berinteraksi sesuai keakraban; laporan kegiatan berbahasa biasa. Halaman Player tidak lagi digambar ulang tiap 1,5 detik (formulir tetap utuh); kendali manual dilipat.
+- Laporan terbaca: data bersarang tampil sebagai tabel berlabel, bukan JSON mentah (reputasi, demografi, pemilu, Narrative Lab).
+- Dashboard: hidup, meninggal, lahir, pasangan menikah, berpasangan, lajang, anak, pernikahan/putus tercatat, kejadian hidup terbaru.
+- Menu baru Engine Progress: Love, Moral, Random Event, dan NPC Engine.
+- Help Center (menu Help / F1): User Guide dalam aplikasi, daftar isi, pencarian, tautan antartopik, info versi, offline (dibundel).
+
+**Engine**
+- API baca-saja baru: `society_stats`, `engines`; op `player_auto` (hanya memakai API pemain yang ada). `hsl-server` menyajikan `/help-data.js`.
+
+**Alat dan dokumentasi**
+- `documentation/guide/` (17 halaman), `tools/build_help.py`, `tools/test_help.py` (contoh kode dijalankan/dikompilasi, tautan, op, versi), `tools/help_gui_test.js` (Playwright, offline).
+- SDK.md/INTEGRATION.md: status usang dikoreksi.
+
 ### Fitur: Adapter Godot
 **Aplikasi**
 - Adapter Godot .NET dibagi: `HslNode.cs`, `HslSmokeNode.cs`, `hsl_client.gd`; diuji di CI Linux dan Windows (`godot.yml`, Godot 4.4.1 mono).

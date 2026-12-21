@@ -37,6 +37,31 @@ let view = "Dashboard";
 let graphDepth = 1;
 let playerSel: number | null = null;
 let dlgLib = "";
+// Pemain otomatis: dijalankan di sisi host (op player_auto); GUI hanya memanggil dan menampilkan laporannya.
+let autoOn = false;
+let manualOpen = false;
+let autoLog: { tick: number; kind: string; text: string }[] = [];
+let liveEl: HTMLElement | null = null;
+let liveBusy = false;
+async function drawLive() {
+  if (!liveEl || !liveEl.isConnected || playerSel === null || liveBusy) return;
+  liveBusy = true;
+  try {
+    const p = await api("player", { id: playerSel, limit: 1 });
+    const inbox: Any[] = await api("player_inbox", { id: playerSel, limit: 5 });
+    if (!liveEl.isConnected) return;
+    const pending = inbox.filter(a => a.status === "pending").length;
+    liveEl.replaceChildren(
+      h("div", { class: "stats" }, stat("Waktu", when(sim.tick ?? 0)), stat("Lokasi", p.location), stat("Uang", p.money), stat("Pasangan", p.partner ?? "—"), stat("Undangan menunggu", pending), stat("Dikenal oleh", `${p.known_by.length} NPC`)),
+      card(`Laporan kegiatan pemain ${autoOn ? "(otomatis berjalan)" : "(otomatis mati)"}`,
+        autoLog.length ? h("ul", { class: "report" }, autoLog.slice(0, 40).map(l => h("li", { class: `k-${l.kind}` }, h("span", { class: "mute" }, when(l.tick) + "  "), l.text))) : h("p", { class: "mute" }, "Belum ada kegiatan. Nyalakan pemain otomatis, atau pakai kendali manual.")));
+  } catch (e) { fail(e); } finally { liveBusy = false; }
+}
+async function autoStep(steps: number) {
+  if (playerSel === null) return;
+  const r = await api("player_auto", { id: playerSel, steps });
+  autoLog = [...(r.lines as { tick: number; kind: string; text: string }[]).reverse(), ...autoLog].slice(0, 200);
+}
 let dlgOut: Node | null = null;
 let selected = 1;
 let sim: Any = { loaded: false };
@@ -105,12 +130,40 @@ function graphSvg(g: Any): Node {
 }
 const kv0 = (o: Record<string, Child>) => table(["", ""], Object.entries(o).map(([k, v]) => [k, v]));
 const pre = (x: unknown) => h("pre", { class: "json" }, JSON.stringify(x, null, 2));
+const LABEL: Record<string, string> = {
+  alive: "Hidup", registered: "Terdaftar", births: "Lahir", deaths: "Meninggal", mean_age: "Usia rata-rata", dependency_ratio: "Rasio ketergantungan",
+  age_0_17: "Usia 0-17", age_18_39: "Usia 18-39", age_40_64: "Usia 40-64", age_65_plus: "Usia 65+", year_days: "Hari per tahun", lifecycle: "Siklus hidup aktif",
+  score: "Skor", personal: "Pribadi", social: "Sosial", situational: "Keringanan situasi", conflicts: "Pertentangan", justification: "Pembenaran",
+  winner: "Pemenang", day: "Hari", votes: "Suara", reasons: "Alasan", name: "Nama", count: "Jumlah",
+};
+const lab = (k: string) => LABEL[k] ?? k.replace(/_/g, " ");
+/** Tampilan data bersarang sebagai tabel/daftar yang bisa dibaca (bukan JSON mentah). */
+function readable(x: Any): Node {
+  const t = (v: string) => document.createTextNode(v);
+  if (x === null || x === undefined) return h("span", { class: "mute" }, "—");
+  if (typeof x === "number") return t(Number.isInteger(x) ? String(x) : x.toFixed(2));
+  if (typeof x === "boolean") return t(x ? "ya" : "tidak");
+  if (typeof x === "string") return t(x);
+  if (Array.isArray(x)) {
+    if (!x.length) return h("span", { class: "mute" }, "—");
+    if (x.every(v => v === null || typeof v !== "object")) return t(x.map(v => (typeof v === "number" && !Number.isInteger(v) ? v.toFixed(2) : String(v))).join(", "));
+    return h("ul", { class: "plain" }, x.map(v => h("li", {}, readable(v))));
+  }
+  return h("table", { class: "kvt" }, h("tbody", {}, Object.entries(x).map(([k, v]) => h("tr", {}, h("th", {}, lab(k)), h("td", {}, readable(v))))));
+}
+const iconOf = (kind: string) => ({ birth: "Kelahiran", death: "Kematian", marry: "Pernikahan", player_marry: "Pernikahan", breakup: "Putus", player_breakup: "Putus", comes_of_age: "Dewasa", promotion: "Promosi", election: "Pemilu" } as Record<string, string>)[kind] ?? kind;
 
 const views: Record<string, () => Promise<Child[]>> = {
+  async "Help"() { return helpView(); },
   async "Dashboard"() {
     const d = await api("dashboard");
     const m = d.metrics;
+    const ss = await api("society_stats");
     return [
+      h("div", { class: "stats big" }, stat("Hidup", ss.alive), stat("Meninggal", ss.dead), stat("Lahir", ss.births), stat("Pasangan menikah", ss.married_couples),
+        stat("Pasangan (belum menikah)", ss.dating_couples), stat("Lajang dewasa", ss.singles), stat("Anak (<18)", ss.children), stat("Pernikahan tercatat", ss.marriages_recorded), stat("Putus tercatat", ss.breakups_recorded)),
+      ss.lifecycle ? null : h("p", { class: "mute" }, "Siklus hidup nonaktif: tidak ada kelahiran/kematian alami. Aktifkan di World Configuration."),
+      card("Kejadian hidup terbaru (lahir, mati, menikah, putus, promosi)", ss.recent.length ? table(["Kapan", "Jenis", "Kejadian"], ss.recent.map((a: Any) => [when(a.tick), iconOf(a.kind), a.text])) : h("p", { class: "mute" }, "Belum ada.")),
       h("div", { class: "stats" }, stat("NPC hidup", d.alive), stat("Ikatan", d.bonds), stat("Memori aktif", d.memories), stat("Memori terlupa", d.forgotten),
         stat("Posting", d.posts), stat("Suasana hati", n2(m.avg_mood)), stat("Kepercayaan", n2(m.avg_trust)), stat("Pengangguran", `${Math.round(m.unemployment * 100)}%`), stat("Indeks harga", n2(m.price_index))),
       h("div", { class: "grid" },
@@ -217,6 +270,31 @@ const views: Record<string, () => Promise<Child[]>> = {
       h("ul", {}, t.changes.map((c: string) => h("li", {}, c.replace(/(\d+)→(\d+)/, (_m, a, b) => `${who(Number(a))}→${who(Number(b))}`))))));
     return [h("div", { class: "row" }, person()), h("div", { class: "grid" }, card("Kepribadian (Big Five)", kv(d.personality)), card("Nilai moral", kv(d.values)), card("Nilai aksi yang dipelajari", table(["Aksi", "Nilai"], Object.entries(d.learned as Record<string, number>).map(([k, v]) => [k, n2(v)])))), ...traces];
   },
+  async "Engine Progress"() {
+    const e = await api("engines");
+    const top = (o: Record<string, number>, n = 10) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+    const maxOf = (o: Record<string, number>) => Math.max(1, ...Object.values(o));
+    const dist = (o: Record<string, number>) => table(["Jenis", "Jumlah", ""], top(o).map(([k, v]) => [k, v, bar(v / maxOf(o))]));
+    const L = e.love, M = e.moral, E = e.event;
+    return [
+      h("p", { class: "mute" }, "Ringkasan kerja tiga engine selain NPC Engine, dihitung dari keadaan dunia saat ini. Kebanyakan angka terisi setelah simulasi berjalan beberapa hari."),
+      h("h3", {}, "Love Engine"),
+      h("div", { class: "stats" }, stat("Ikatan", L.bonds), stat("Pasangan/menikah", (L.by_context.partner ?? 0) + (L.by_context.spouse ?? 0)), stat("Mantan", L.by_context.ex ?? 0), stat("Permusuhan", L.by_type["permusuhan"] ?? 0), stat("Berduka", L.by_type["berduka/patah hati"] ?? 0)),
+      h("div", { class: "grid" }, card("Jenis cinta (dominan)", dist(L.by_type)), card("Konteks hubungan", dist(L.by_context)), card("Rata-rata dimensi", kv(L.average)),
+        card("Pasangan terkuat", table(["Dari", "Kepada", "Status", "Kehangatan", "Komitmen"], L.strongest.map((x: Any) => [x.from, x.to, x.context, n2(x.warmth), n2(x.commitment)])))),
+      h("h3", {}, "Moral Engine"),
+      h("div", { class: "stats" }, stat("Penilaian", M.evaluated), stat("Skor rata-rata", n2(M.average_score)), stat("Ada pertentangan", M.with_conflict), stat("Dibenarkan pelaku", M.justified), stat("Opsi buruk dipertimbangkan", M.considered_bad_options)),
+      h("div", { class: "grid" }, card("Aksi dengan penilaian paling buruk", M.worst_actions.length ? table(["Aksi", "Jumlah", "Skor rata-rata"], M.worst_actions.map((x: Any) => [x.action, x.count, n2(x.average)])) : h("p", { class: "mute" }, "Belum ada penilaian negatif.")),
+        card("Norma masyarakat", readable(M.norms))),
+      h("h3", {}, "Random Event Engine"),
+      h("div", { class: "stats" }, stat("Event terjadi", E.total), stat("Berantai", E.chained), stat("Sedang berlangsung", E.active.length), stat("Rantai tertunda", E.pending_chains)),
+      h("div", { class: "grid" }, card("Per kategori", dist(E.by_category)),
+        card("Berlangsung sekarang", E.active.length ? table(["Event", "Subjek", "Sampai"], E.active.map((x: Any) => [x.title, x.subject ?? "dunia", when(x.end)])) : h("p", { class: "mute" }, "Tidak ada.")),
+        card("10 event terakhir", table(["Kapan", "Event", "Subjek", "Dampak"], E.recent.map((x: Any) => [when(x.tick), `${x.title} [${x.category}]`, x.subject ?? "dunia", x.effects])))),
+      h("h3", {}, "NPC Engine"),
+      h("div", { class: "grid" }, card(`Aksi dipilih (${e.npc.decisions} keputusan tersimpan)`, dist(e.npc.actions))),
+    ];
+  },
   async "Player"() {
     const list: Any[] = await api("players");
     if (playerSel === null || !list.some(p => p.id === playerSel)) playerSel = list[0]?.id ?? null;
@@ -233,30 +311,43 @@ const views: Record<string, () => Promise<Child[]>> = {
     const target = h("select", { id: "pl-target", "aria-label": "Target" }, here.length ? here.map(n => h("option", { value: n.id }, `${n.id}. ${n.name} (${n.activity})`)) : [h("option", { value: "" }, "(tidak ada NPC di lokasi ini)")]) as HTMLSelectElement;
     const actions = ["chat", "gift", "help", "comfort", "insult", "steal", "flirt", "date", "propose", "marry", "breakup"];
     const rep = p.reputation;
+    const live = h("div");
+    liveEl = live;
+    const autoBtn = h("button", { class: autoOn ? "primary" : "", id: "auto-btn", onclick: async () => {
+      autoOn = !autoOn;
+      try { if (autoOn && !sim.running) await api("run", { speed: 6 }); await refresh(false); } catch (e) { fail(e); }
+      autoBtn.textContent = autoOn ? "Pemain otomatis: AKTIF (klik untuk mematikan)" : "Nyalakan pemain otomatis";
+      autoBtn.className = autoOn ? "primary" : "";
+      void drawLive();
+    } }, autoOn ? "Pemain otomatis: AKTIF (klik untuk mematikan)" : "Nyalakan pemain otomatis");
+    void drawLive();
     return [
       h("div", { class: "row" }, h("select", { "aria-label": "Pilih pemain", onchange: (e: Event) => { playerSel = Number((e.target as HTMLSelectElement).value); void render(); } }, list.map(x => h("option", { value: x.id, selected: x.id === pid ? "" : undefined }, `${x.id}. ${x.name}`)))),
       h("div", { class: "stats" }, stat("Uang", p.money), stat("Lokasi", p.location), stat("Pasangan", p.partner ?? "—"), stat("Undangan menunggu", p.pending_approaches), stat("Dikenal oleh", `${p.known_by.length} NPC`)),
-      card("Tindakan", h("div", { class: "row" }, target, actions.map(a => h("button", { onclick: () => act(a, Number(target.value)) }, a)),
+      card("Pemain otomatis", h("p", { class: "mute" }, "Pemain bergerak sendiri: menjawab pendekatan NPC, pindah ke tempat yang ramai, lalu mengobrol, menolong, merayu, berpacaran, dan menikah sesuai tingkat keakraban. Waktu simulasi dijalankan otomatis. Tampilan ini tidak lagi menyegarkan formulir tiap detik."),
+        h("div", { class: "row" }, autoBtn, h("button", { onclick: async () => { try { await autoStep(5); await drawLive(); } catch (e) { fail(e); } } }, "Jalankan 5 langkah sekali"))),
+      live,
+      h("details", { open: manualOpen ? "" : undefined, ontoggle: (e: Event) => { manualOpen = (e.target as HTMLDetailsElement).open; } }, h("summary", {}, "Kendali manual (tindakan dan kotak masuk)"), card("Tindakan", h("div", { class: "row" }, target, actions.map(a => h("button", { onclick: () => act(a, Number(target.value)) }, a)),
         h("input", { id: "pl-loc", list: "locs", value: p.location, "aria-label": "Lokasi" }), h("datalist", { id: "locs" }, ["taman", "pasar", "warkop"].map(l => h("option", { value: l }))),
         h("button", { onclick: () => command("player_move", { id: pid, location: val("pl-loc") }) }, "Pindah"))),
       card(`Kotak masuk (${inbox.length})`, inbox.length ? table(["#", "Kapan", "NPC", "Jenis", "Status", "Aksi"], inbox.map(a => [a.id, when(a.tick), a.npc_name, a.kind, a.status,
-        a.status === "pending" ? h("span", {}, ["accept", "decline"].map(r => h("button", { onclick: () => command("player_respond", { id: pid, approach: a.id, response: r }) }, r))) : (a.response ?? "")])) : h("p", { class: "mute" }, "Kosong.")),
-      card("Reputasi di masyarakat (dengan bukti)", pre(rep)),
+        a.status === "pending" ? h("span", {}, ["accept", "decline"].map(r => h("button", { onclick: () => command("player_respond", { id: pid, approach: a.id, response: r }) }, r))) : (a.response ?? "")])) : h("p", { class: "mute" }, "Kosong."))),
+      card("Reputasi di masyarakat (dengan bukti)", readable(rep)),
       card("Ikatan NPC → pemain", table(["NPC", "Konteks", "Jenis", "Kehangatan"], p.bonds.map((b: Any) => [b.from_name, b.context, b.love_type, n2(b.warmth)]))),
       card("Kerabat", p.kin.length ? table(["Nama", "Relasi"], p.kin.map((k: Any) => [k.name, k.relation])) : h("p", { class: "mute" }, "Tidak ada.")),
-      card("Riwayat tindakan", table(["Kapan", "Rincian"], p.recent.map((r: Any) => [when(r.tick), JSON.stringify(r)]))),
+      card("Riwayat tindakan", table(["Kapan", "Rincian"], p.recent.map((r: Any) => [when(r.tick), `${r.action} ${who(r.target)} → ${r.response}: ${r.reason}`]))),
       createCard,
     ];
   },
   async "Society"() {
     const [pop, pol] = [await api("population"), await api("politics")];
-    const out: Child[] = [card("Demografi", pre(pop))];
+    const out: Child[] = [card("Demografi", readable(pop))];
     if (!pol.enabled) out.push(card("Politik", h("p", { class: "mute" }, "Politik nonaktif. Aktifkan config.politics (dan lifecycle untuk demografi) di World Configuration.")));
     else {
       out.push(h("div", { class: "stats" }, stat("Kepala desa", pol.head?.name ?? "—"), stat("Fase", pol.phase), stat("Pemilu berikutnya (hari)", pol.next_election_day), stat("Pemilu berlangsung", pol.elections)));
       out.push(card("Kebijakan berlaku", kv(Object.fromEntries(Object.entries(pol.policy as Record<string, number>)))), card("Norma masyarakat", kv(pol.norms)));
-      if (pol.candidates.length) out.push(card("Kandidat", table(["Nama", "Platform"], pol.candidates.map((c: Any) => [c.name, JSON.stringify(c.platform)]))));
-      if (pol.last_election) out.push(card("Pemilu terakhir (alasan memilih tercatat)", pre(pol.last_election)));
+      if (pol.candidates.length) out.push(card("Kandidat", table(["Nama", "Platform"], pol.candidates.map((c: Any) => [c.name, readable(c.platform)]))));
+      if (pol.last_election) out.push(card("Pemilu terakhir (alasan memilih tercatat)", readable(pol.last_election)));
     }
     return out;
   },
@@ -272,7 +363,7 @@ const views: Record<string, () => Promise<Child[]>> = {
     const lib = () => dlgLib || libs[0]?.id;
     const ctx = () => ({ library: lib(), speaker: Number(spk.value), listener: Number(lst.value), topic: topic.value || undefined, flags: JSON.parse(flagsIn.value || "{}") });
     const run = (op: string, extra: Record<string, unknown> = {}) => async () => {
-      try { out.replaceChildren(pre(await api(op, { ...ctx(), ...extra }))); fail(""); } catch (e) { fail(e); }
+      try { out.replaceChildren(h("div", { class: "out" }, readable(await api(op, { ...ctx(), ...extra })))); fail(""); } catch (e) { fail(e); }
     };
     const imp = async (op: string) => { try { const r = await api(op, { library: JSON.parse(ta.value) }); msg.textContent = JSON.stringify(r); if (op === "dialogue_import") { dlgLib = r.id; await render(); } } catch (e) { fail(e); } };
     return [
@@ -396,11 +487,149 @@ const views: Record<string, () => Promise<Child[]>> = {
   },
 };
 
+
+// ---------------- Help Center (offline: data dibundel di help-data.js) ----------------
+interface HelpPage { id: string; title: string; md: string }
+const helpData = (): { title: string; version: Record<string, string | number>; categories: { title: string; pages: HelpPage[] }[] } | undefined => (window as Any).HSL_HELP;
+const helpPages = (): HelpPage[] => helpData()?.categories.flatMap(c => c.pages) ?? [];
+let helpTopic = "01-pengantar";
+let helpQuery = "";
+let helpBack: string[] = [];
+const helpGo = (id: string, push = true) => {
+  if (!helpPages().some(p => p.id === id)) return;
+  if (push && id !== helpTopic) helpBack.push(helpTopic);
+  helpTopic = id; helpQuery = ""; view = "Help"; void render();
+};
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function inline(text: string): Child[] {
+  const out: Child[] = [];
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)|(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:]|$)/g;
+  let last = 0, m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1] !== undefined) out.push(h("code", {}, m[1]));
+    else if (m[2] !== undefined) out.push(h("b", {}, m[2]));
+    else if (m[3] !== undefined) {
+      const target = m[4];
+      if (target.startsWith("#") && helpPages().some(p => p.id === target.slice(1))) out.push(h("a", { href: "#", class: "hl", onclick: (e: Event) => { e.preventDefault(); helpGo(target.slice(1)); } }, m[3]));
+      else out.push(m[3] + (target.startsWith("http") ? ` (${target})` : ""));
+    } else { out.push(m[5]); out.push(h("i", {}, m[6])); }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+const splitRow = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
+
+/** Renderer Markdown kecil (judul, paragraf, daftar, tabel, kode). Semua teks lewat textContent, tidak ada HTML mentah. */
+function renderMd(md: string): HTMLElement {
+  const root = h("div", { class: "md" });
+  const lines = md.replace(/\r/g, "").split("\n");
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    const fence = /^```(.*)$/.exec(l);
+    if (fence) {
+      const info = fence[1].trim(); const buf: string[] = []; i++;
+      while (i < lines.length && !lines[i].startsWith("```")) buf.push(lines[i++]);
+      i++;
+      const code = buf.join("\n");
+      const label = info.startsWith("hss-request") ? "Permintaan API (diuji otomatis)" : info.startsWith("c verify") ? "C (dikompilasi dan dijalankan oleh pengujian)" : info || "";
+      root.append(h("div", { class: "codebox" }, h("div", { class: "codebar" }, h("span", { class: "mute" }, label),
+        h("button", { onclick: (e: Event) => { void navigator.clipboard?.writeText(code); (e.target as HTMLElement).textContent = "Tersalin"; } }, "Salin")), h("pre", { class: "json" }, code)));
+      continue;
+    }
+    const hd = /^(#{1,4}) (.*)$/.exec(l);
+    if (hd) { const n = hd[1].length; root.append(h(`h${n + 1}`, { id: "s-" + slug(hd[2]) }, inline(hd[2]))); i++; continue; }
+    if (l.startsWith("|") && i + 1 < lines.length && /^\|[\s:|-]+\|?$/.test(lines[i + 1])) {
+      const head = splitRow(l); i += 2; const rows: string[][] = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(splitRow(lines[i++]));
+      root.append(h("div", { class: "tscroll" }, h("table", {}, h("thead", {}, h("tr", {}, head.map(c => h("th", {}, inline(c))))), h("tbody", {}, rows.map(r => h("tr", {}, r.map(c => h("td", {}, inline(c)))))))));
+      continue;
+    }
+    const li = /^(\s*)([-*]|\d+\.) (.*)$/.exec(l);
+    if (li) {
+      const ordered = /\d/.test(li[2]); const items: Child[][] = [];
+      while (i < lines.length) {
+        const m = /^(\s*)([-*]|\d+\.) (.*)$/.exec(lines[i]);
+        if (m) { items.push([...inline(m[3])]); i++; }
+        else if (/^\s+\S/.test(lines[i]) && items.length) { items[items.length - 1].push(" ", ...inline(lines[i].trim())); i++; }
+        else break;
+      }
+      root.append(h(ordered ? "ol" : "ul", {}, items.map(it => h("li", {}, it))));
+      continue;
+    }
+    const buf: string[] = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4} |```|\|)/.test(lines[i]) && !/^(\s*)([-*]|\d+\.) /.test(lines[i])) buf.push(lines[i++]);
+    root.append(h("p", {}, inline(buf.join(" "))));
+  }
+  return root;
+}
+
+function helpSearch(q: string) {
+  const terms = q.toLowerCase().split(/\s+/).filter(t => t.length > 1);
+  if (!terms.length) return [];
+  const res: { page: HelpPage; score: number; snippet: string }[] = [];
+  for (const page of helpPages()) {
+    const body = page.md.toLowerCase(), title = page.title.toLowerCase();
+    let score = 0;
+    for (const t of terms) {
+      if (title.includes(t)) score += 10;
+      for (const hd of page.md.matchAll(/^#{1,4} (.*)$/gm)) if (hd[1].toLowerCase().includes(t)) score += 4;
+      score += Math.min(8, body.split(t).length - 1);
+      if (!body.includes(t)) { score = 0; break; }
+    }
+    if (score > 0) {
+      const at = body.indexOf(terms[0]);
+      const from = Math.max(0, at - 60);
+      res.push({ page, score, snippet: (from > 0 ? "…" : "") + page.md.slice(from, at + 120).replace(/[#*`|\n]+/g, " ").trim() + "…" });
+    }
+  }
+  return res.sort((a, b) => b.score - a.score).slice(0, 15);
+}
+
+async function helpView(): Promise<Child[]> {
+  const data = helpData();
+  if (!data) return [card("Help Center tidak termuat", h("p", { class: "bad" }, "help-data.js tidak ditemukan. Jalankan python3 tools/build_help.py."))];
+  const v = data.version;
+  let live = "";
+  try { const r = await api("version"); live = r.api_version === v.api && r.schema_version === v.schema ? "sesuai dengan runtime yang berjalan" : `TIDAK SESUAI dengan runtime (API ${r.api_version}, skema ${r.schema_version})`; } catch { live = "runtime tidak dapat diperiksa"; }
+  const searchBox = h("input", { id: "help-q", type: "search", placeholder: "Cari topik, op API, istilah…", "aria-label": "Cari dokumentasi", value: helpQuery }) as HTMLInputElement;
+  const main = h("div", { class: "help-main" });
+  const toc = h("nav", { class: "help-toc", "aria-label": "Daftar isi" });
+  for (const c of data.categories) {
+    toc.append(h("div", { class: "help-cat" }, c.title), ...c.pages.map(p => h("button", { class: p.id === helpTopic && !helpQuery ? "on" : "", onclick: () => helpGo(p.id) }, p.title)));
+  }
+  const drawBody = () => {
+    helpQuery = searchBox.value.trim();
+    if (helpQuery) {
+      const res = helpSearch(helpQuery);
+      main.replaceChildren(h("h2", {}, `Hasil pencarian: ${helpQuery}`), res.length ? h("div", {}, res.map(r => h("div", { class: "hit" }, h("a", { href: "#", class: "hl", onclick: (e: Event) => { e.preventDefault(); helpGo(r.page.id); } }, r.page.title), h("div", { class: "mute" }, r.snippet)))) : h("p", { class: "mute" }, "Tidak ada topik yang cocok."));
+      return;
+    }
+    const page = helpPages().find(p => p.id === helpTopic) ?? helpPages()[0];
+    const heads = [...page.md.matchAll(/^## (.*)$/gm)].map(m => m[1]);
+    main.replaceChildren(...[
+      h("div", { class: "row" }, helpBack.length ? h("button", { onclick: () => { const b = helpBack.pop(); if (b) helpGo(b, false); } }, "← Kembali") : null,
+        h("span", { class: "mute" }, `${data.categories.find(c => c.pages.includes(page))?.title} › ${page.title}`)),
+      heads.length > 2 ? h("div", { class: "card" }, h("b", {}, "Di halaman ini: "), heads.map(t => h("a", { href: "#", class: "hl", onclick: (e: Event) => { e.preventDefault(); document.getElementById("s-" + slug(t))?.scrollIntoView(); } }, t + "  "))) : null,
+      renderMd(page.md)].filter((x): x is HTMLElement => !!x));
+  };
+  searchBox.addEventListener("input", () => { drawBody(); toc.querySelectorAll("button.on").forEach(b => b.classList.remove("on")); });
+  drawBody();
+  return [
+    h("div", { class: "row" }, searchBox, h("span", { class: "mute" }, `Versi dokumentasi ${v.docs} · aplikasi ${v.app} · API ${v.api} · skema data ${v.schema} · ABI ${v.abi} · ${live} · tersedia offline`)),
+    h("div", { class: "help" }, toc, main),
+  ];
+}
+
 let rendering = 0;
 async function render() {
   const mine = ++rendering;
-  document.getElementById("nav")!.replaceChildren(...Object.keys(views).map(v => h("button", { class: v === view ? "on" : "", onclick: () => { view = v; void render(); } }, v)));
-  const shown = !sim.loaded && view !== "World Configuration" ? null : view;
+  document.getElementById("nav")!.replaceChildren(...Object.keys(views).sort((a, b) => Number(a === "Help") - Number(b === "Help")).map(v => h("button", { class: v === view ? "on" : "", onclick: () => { view = v; void render(); } }, v)));
+  const shown = !sim.loaded && view !== "World Configuration" && view !== "Help" ? null : view;
   try {
     const body = shown ? await views[shown]() : [card("Belum ada dunia", h("p", {}, "Buat dunia di World Configuration, atau muat slot."), h("button", { class: "primary", onclick: () => command("create", { config: { population: 100, seed: 1 } }) }, "Buat 100 NPC"))];
     if (mine !== rendering) return;
@@ -418,9 +647,18 @@ async function refresh(redraw: boolean) {
 }
 
 void refresh(true).catch(fail);
-// Hanya menyegarkan tampilan; jam simulasi berjalan di host.
-setInterval(() => {
-  const editing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "");
-  if (sim.running) void refresh(!editing && !["World Configuration", "Simulation Control"].includes(view)).catch(fail);
+document.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "F1") { e.preventDefault(); view = "Help"; void render(); } });
+document.getElementById("help-btn")?.addEventListener("click", () => { view = "Help"; void render(); });
+// Hanya menyegarkan tampilan; jam simulasi berjalan di host. Halaman Player tidak digambar ulang (formulir tetap utuh);
+// hanya panel laporan yang diperbarui. Pemain otomatis dipanggil di sini.
+let ticking = false;
+setInterval(async () => {
+  if (ticking || !sim.loaded) return;
+  ticking = true;
+  try {
+    if (autoOn && playerSel !== null) await autoStep(2);
+    const editing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "");
+    if (sim.running || autoOn) await refresh(!editing && !["World Configuration", "Simulation Control", "Player", "Help"].includes(view));
+    if (view === "Player") await drawLive();
+  } catch (e) { fail(e); } finally { ticking = false; }
 }, 1500);
-

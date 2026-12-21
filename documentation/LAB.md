@@ -26,7 +26,7 @@ Sembilan menu lama dipertahankan tanpa perubahan fungsi; ditambah empat menu.
 - Ekspor SDK menyertakan pustaka hanya bila ada di folder aplikasi; di dev server tanpa DLL hanya header/adapter/dokumen (diberi peringatan).
 
 ## Menjalankan uji GUI
-`hsl-server --port 8787` lalu `NODE_PATH=<playwright> node tools/lab_gui_test.js http://127.0.0.1:8787 [folder-tangkapan]`.
+`hsl-server --port 8787` lalu (Help Center: `node tools/help_gui_test.js`; panduan: `python3 tools/test_help.py`; bundel: `python3 tools/build_help.py`) `NODE_PATH=<playwright> node tools/lab_gui_test.js http://127.0.0.1:8787 [folder-tangkapan]`.
 
 ## Batas
 Graf memangkas ke 24 simpul teratas menurut kekuatan ikatan; sisi lemah antar-tetangga disembunyikan agar terbaca. Panggilan `lab_evaluate` kecil (<1 detik). `scenario_run` dibatasi populasi × hari × seed ≤ 400000 dan memblokir API selama berjalan. Benchmark satu kali jalan di mesin ini, bukan rata-rata.

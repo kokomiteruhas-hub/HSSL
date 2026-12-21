@@ -54,6 +54,7 @@ fn serve(mut s: TcpStream, api: &Arc<Mutex<hsl_api::Api>>, ui: &str, port: &str)
                 "/" | "/index.html" => ("index.html", "text/html; charset=utf-8"),
                 "/style.css" => ("style.css", "text/css"),
                 "/dist/app.js" => ("dist/app.js", "text/javascript"),
+                "/help-data.js" => ("help-data.js", "text/javascript; charset=utf-8"),
                 _ => return reply(&mut s, "404 Not Found", "text/plain", b"tidak ada"),
             };
             match std::fs::read(format!("{ui}/{file}")) {

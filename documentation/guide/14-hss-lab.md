@@ -1,0 +1,37 @@
+# Menggunakan HSS Lab
+
+HSS Lab adalah klien GUI di atas API publik. Menu di sisi kiri:
+
+| Menu | Untuk apa |
+|---|---|
+| Dashboard | ringkasan: hidup, meninggal, lahir, pasangan menikah/berpasangan, lajang, kejadian hidup terbaru, emosi, event berlangsung |
+| Simulation Control | jalankan/jeda, +1 jam/+1 hari/+30 hari, reset, simpan/muat slot, Integrity Checker |
+| Life Monitor | kebutuhan, emosi, memori, pengetahuan, riwayat satu NPC |
+| NPC Database | semua NPC, cari, klik untuk membuka Life Monitor |
+| Relationship Explorer | graf relasi dan riwayat perubahan hubungan |
+| Social Media | tren dan feed |
+| Event History | event beserta penyebabnya |
+| Engine Inspector | alasan keputusan NPC: skor utilitas, penilaian moral |
+| **Engine Progress** | progres Love, Moral, Random Event, dan NPC Engine |
+| Player | pemain otomatis atau manual, kotak masuk, reputasi |
+| Society | demografi dan politik |
+| Narrative Lab | uji pustaka dialog |
+| Evaluation & SDK | kriteria engine dan info SDK |
+| World Configuration | parameter dunia baru |
+| Project | slot, ekspor/impor, ekspor paket SDK |
+| NPC Editor | ubah kepribadian/nilai moral; buat warga baru |
+| Scenarios & Seeds | skenario, uji determinisme, benchmark |
+| Logs | log panggilan API dan aktivitas |
+| **Help** | Help Center ini (F1 atau tombol Help di kepala jendela) |
+
+## Alur kerja yang disarankan
+1. **World Configuration** → atur populasi/seed (aktifkan *Siklus hidup* bila ingin lahir/mati) → *Buat dunia*.
+2. **Simulation Control** → *Jalankan* (kecepatan jam/detik) atau *+30 hari*.
+3. **Dashboard** dan **Engine Progress** untuk melihat perkembangan.
+4. **Player** → nyalakan pemain otomatis; baca laporan kegiatan.
+5. **Simulation Control → Periksa integritas** sebelum menyimpan.
+
+## Tentang tampilan saat berjalan
+Saat simulasi berjalan, halaman diperbarui otomatis tiap 1,5 detik. Halaman **Player** tidak digambar ulang (formulir tidak hilang); hanya panel laporan yang diperbarui.
+
+Detail: [LAB](#LAB).

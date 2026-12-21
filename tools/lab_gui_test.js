@@ -34,7 +34,9 @@ const assert = require('assert');
   // Player
   await nav('Player');
   await page.getByRole('button', { name: 'Buat', exact: true }).click();
-  await page.getByText('Kotak masuk').waitFor();
+  await page.getByText('Pemain otomatis').first().waitFor();
+  await page.getByText('Kendali manual').click();
+  await page.getByRole('heading', { name: /Kotak masuk/ }).waitFor();
   let tgt = await page.locator('#pl-target').inputValue();
   for (const loc of ['pasar', 'warkop', 'taman']) {
     if (tgt) break;
@@ -61,10 +63,10 @@ const assert = require('assert');
   await page.getByRole('button', { name: 'Impor' }).click();
   await page.getByText('Terimpor: village').waitFor();
   await page.getByRole('button', { name: 'Ucapkan (tanpa catat)' }).click();
-  await page.locator('pre.json').waitFor();
-  assert((await page.locator('pre.json').textContent()).includes('"text"'));
+  await page.locator('.out').waitFor();
+  assert((await page.locator('.out').textContent()).includes('text'));
   await page.getByRole('button', { name: 'Uji cakupan' }).click();
-  await page.waitForFunction(() => document.querySelector('pre.json').textContent.includes('no_line_rate'));
+  await page.waitForFunction(() => document.querySelector('.out')?.textContent.includes('no line rate'));
   await shot('narrative');
   await noError();
   // Evaluasi & SDK
