@@ -1,0 +1,501 @@
+{
+ "id": "village",
+ "version": 1,
+ "lines": [
+  {
+   "id": "greet_spouse",
+   "topic": "greeting",
+   "text": "Sayang, {time.part} ini terasa lebih baik karena ada kamu, {listener.name}.",
+   "when": {
+    "all": [
+     {
+      "path": "relationship.context",
+      "op": "==",
+      "value": "spouse"
+     },
+     {
+      "path": "relationship.warmth",
+      "op": ">",
+      "value": 0.3
+     }
+    ]
+   },
+   "priority": 5,
+   "cooldown_hours": 6
+  },
+  {
+   "id": "greet_family",
+   "topic": "greeting",
+   "text": "Eh, {listener.name}! Sudah makan belum?",
+   "when": {
+    "path": "relationship.kin",
+    "op": "in",
+    "value": [
+     "parent",
+     "child",
+     "sibling"
+    ]
+   },
+   "priority": 3
+  },
+  {
+   "id": "greet_hero",
+   "topic": "greeting",
+   "text": "Itu dia {listener.name}! Orang-orang bilang kamu sering menolong. Terima kasih.",
+   "when": {
+    "all": [
+     {
+      "path": "listener.reputation.society",
+      "op": "contains",
+      "value": "Hero"
+     },
+     {
+      "path": "relationship.warmth",
+      "op": ">",
+      "value": -0.2
+     }
+    ]
+   },
+   "priority": 4,
+   "cooldown_hours": 24
+  },
+  {
+   "id": "greet_thief",
+   "topic": "greeting",
+   "text": "Hm. {listener.name}. Jaga dompet kita semua.",
+   "when": {
+    "all": [
+     {
+      "path": "listener.reputation.society",
+      "op": "contains",
+      "value": "Thief"
+     },
+     {
+      "path": "relationship.trust",
+      "op": "<",
+      "value": 0.5
+     }
+    ]
+   },
+   "priority": 4
+  },
+  {
+   "id": "greet_angry",
+   "topic": "greeting",
+   "text": "Jangan ajak saya bicara sekarang.",
+   "when": {
+    "all": [
+     {
+      "path": "speaker.emotion.anger",
+      "op": ">",
+      "value": 0.5
+     },
+     {
+      "path": "relationship.resentment",
+      "op": ">",
+      "value": 0.3
+     }
+    ]
+   },
+   "priority": 6
+  },
+  {
+   "id": "greet_remember_help",
+   "topic": "greeting",
+   "text": "{listener.name}, saya belum lupa bantuanmu tempo hari.",
+   "when": {
+    "all": [
+     {
+      "path": "memory.keys",
+      "op": "contains",
+      "value": "help_received"
+     },
+     {
+      "path": "relationship.warmth",
+      "op": ">",
+      "value": 0.2
+     }
+    ]
+   },
+   "priority": 4,
+   "cooldown_hours": 72
+  },
+  {
+   "id": "greet_friend",
+   "topic": "greeting",
+   "text": "Halo {listener.name}, senang ketemu lagi!",
+   "when": {
+    "all": [
+     {
+      "path": "relationship.warmth",
+      "op": ">",
+      "value": 0.35
+     },
+     {
+      "path": "relationship.known",
+      "op": "==",
+      "value": true
+     }
+    ]
+   },
+   "priority": 2
+  },
+  {
+   "id": "greet_morning",
+   "topic": "greeting",
+   "text": "Selamat pagi, {listener.name}.",
+   "when": {
+    "path": "time.part",
+    "op": "==",
+    "value": "pagi"
+   },
+   "priority": 1
+  },
+  {
+   "id": "greet_night",
+   "topic": "greeting",
+   "text": "Sudah larut, {listener.name}. Hati-hati di jalan.",
+   "when": {
+    "path": "time.part",
+    "op": "==",
+    "value": "malam"
+   },
+   "priority": 1
+  },
+  {
+   "id": "greet_default",
+   "topic": "greeting",
+   "text": "Halo, {listener.name}.",
+   "weight": 1.0
+  },
+  {
+   "id": "greet_default_2",
+   "topic": "greeting",
+   "text": "Oh, {listener.name}. Apa kabar?"
+  },
+  {
+   "id": "greet_stranger",
+   "topic": "greeting",
+   "text": "Maaf, kita belum kenal. Saya {speaker.name}.",
+   "when": {
+    "path": "relationship.known",
+    "op": "==",
+    "value": false
+   },
+   "priority": 2,
+   "once_per_listener": true
+  },
+  {
+   "id": "small_tired",
+   "topic": "smalltalk",
+   "text": "Saya capek sekali hari ini.",
+   "when": {
+    "path": "speaker.need.energy",
+    "op": "<",
+    "value": 0.35
+   },
+   "priority": 3
+  },
+  {
+   "id": "small_hungry",
+   "topic": "smalltalk",
+   "text": "Perut saya keroncongan sejak tadi.",
+   "when": {
+    "path": "speaker.need.food",
+    "op": "<",
+    "value": 0.35
+   },
+   "priority": 3
+  },
+  {
+   "id": "small_joy",
+   "topic": "smalltalk",
+   "text": "Entah kenapa hari ini rasanya ringan sekali.",
+   "when": {
+    "path": "speaker.emotion.joy",
+    "op": ">",
+    "value": 0.6
+   },
+   "priority": 2
+  },
+  {
+   "id": "small_sad",
+   "topic": "smalltalk",
+   "text": "Akhir-akhir ini saya agak murung.",
+   "when": {
+    "path": "speaker.emotion.sadness",
+    "op": ">",
+    "value": 0.4
+   },
+   "priority": 3
+  },
+  {
+   "id": "small_rain",
+   "topic": "smalltalk",
+   "text": "Hujannya awet ya. Jalanan jadi becek.",
+   "when": {
+    "path": "world.rainfall",
+    "op": ">",
+    "value": 0.6
+   },
+   "priority": 1
+  },
+  {
+   "id": "small_job",
+   "topic": "smalltalk",
+   "text": "Kerjaan lagi lancar, syukurlah.",
+   "when": {
+    "all": [
+     {
+      "path": "speaker.employed",
+      "op": "==",
+      "value": true
+     },
+     {
+      "path": "speaker.mood",
+      "op": ">",
+      "value": 0.1
+     }
+    ]
+   },
+   "priority": 1
+  },
+  {
+   "id": "small_nojob",
+   "topic": "smalltalk",
+   "text": "Saya masih cari kerja. Kalau ada kabar, kasih tahu ya.",
+   "when": {
+    "path": "speaker.employed",
+    "op": "==",
+    "value": false
+   },
+   "priority": 2
+  },
+  {
+   "id": "small_default",
+   "topic": "smalltalk",
+   "text": "Ya begitulah, seperti biasa."
+  },
+  {
+   "id": "small_default_2",
+   "topic": "smalltalk",
+   "text": "Biasa saja. Kamu sendiri bagaimana?"
+  },
+  {
+   "id": "help_ask",
+   "topic": "ask_help",
+   "text": "Boleh saya minta tolong? Uang saya menipis.",
+   "when": {
+    "all": [
+     {
+      "path": "speaker.money",
+      "op": "<",
+      "value": 30
+     },
+     {
+      "path": "relationship.trust",
+      "op": ">",
+      "value": 0.3
+     }
+    ]
+   },
+   "priority": 3,
+   "choices": [
+    {
+     "id": "yes",
+     "text": "Tentu, saya bantu.",
+     "next": "help_thanks"
+    },
+    {
+     "id": "no",
+     "text": "Maaf, lagi tidak bisa.",
+     "next": "help_sad"
+    },
+    {
+     "id": "later",
+     "text": "Nanti ya.",
+     "next": ""
+    }
+   ]
+  },
+  {
+   "id": "help_ask_generic",
+   "topic": "ask_help",
+   "text": "Kalau tidak keberatan, bisa bantu sedikit?",
+   "choices": [
+    {
+     "id": "yes",
+     "text": "Tentu.",
+     "next": "help_thanks"
+    },
+    {
+     "id": "no",
+     "text": "Maaf.",
+     "next": "help_sad"
+    }
+   ]
+  },
+  {
+   "id": "help_thanks",
+   "topic": "help_reply",
+   "text": "Terima kasih banyak, {listener.name}. Saya ingat kebaikanmu.",
+   "priority": 2,
+   "sets_flags": [
+    "helped_someone"
+   ],
+   "suggested_action": "thank"
+  },
+  {
+   "id": "help_sad",
+   "topic": "help_reply",
+   "text": "Tidak apa-apa. Saya paham.",
+   "when": {
+    "path": "speaker.personality.agreeableness",
+    "op": ">",
+    "value": 0.5
+   },
+   "priority": 1
+  },
+  {
+   "id": "help_sad_cold",
+   "topic": "help_reply",
+   "text": "Ya sudah.",
+   "suggested_action": "brush_off"
+  },
+  {
+   "id": "gossip_theft",
+   "topic": "gossip",
+   "text": "Katanya {listener.name} pernah kedapatan mengambil barang orang. Benarkah?",
+   "when": {
+    "all": [
+     {
+      "path": "knowledge.about_listener",
+      "op": "contains",
+      "value": "pencurian"
+     },
+     {
+      "path": "knowledge.about_listener.pencurian.confidence",
+      "op": ">",
+      "value": 0.3
+     }
+    ]
+   },
+   "priority": 4
+  },
+  {
+   "id": "gossip_help",
+   "topic": "gossip",
+   "text": "Saya dengar kamu sering membantu orang. Kabar baik cepat menyebar di sini.",
+   "when": {
+    "path": "knowledge.about_listener",
+    "op": "contains",
+    "value": "tolong-menolong"
+   },
+   "priority": 3
+  },
+  {
+   "id": "gossip_head",
+   "topic": "gossip",
+   "text": "Kepala desa kita sekarang {world.head}. Semoga adil.",
+   "when": {
+    "path": "world.head",
+    "op": "exists"
+   },
+   "priority": 2
+  },
+  {
+   "id": "gossip_default",
+   "topic": "gossip",
+   "text": "Belum ada kabar menarik."
+  },
+  {
+   "id": "flirt_warm",
+   "topic": "romance",
+   "text": "Kalau sedang bersamamu, waktu rasanya cepat berlalu.",
+   "when": {
+    "all": [
+     {
+      "path": "relationship.attraction",
+      "op": ">",
+      "value": 0.4
+     },
+     {
+      "path": "relationship.affection",
+      "op": ">",
+      "value": 0.4
+     }
+    ]
+   },
+   "priority": 3
+  },
+  {
+   "id": "flirt_polite",
+   "topic": "romance",
+   "text": "Kamu baik sekali. Terima kasih sudah berbicara denganku.",
+   "when": {
+    "path": "relationship.attraction",
+    "op": ">",
+    "value": 0.15
+   },
+   "priority": 1
+  },
+  {
+   "id": "flirt_decline",
+   "topic": "romance",
+   "text": "Maaf, saya anggap kamu teman saja.",
+   "priority": 0
+  },
+  {
+   "id": "tax_rich",
+   "topic": "politics",
+   "text": "Pajak {world.tax_rate} sebenarnya cukup berat bagi yang berpenghasilan.",
+   "when": {
+    "all": [
+     {
+      "path": "speaker.money",
+      "op": ">",
+      "value": 300
+     },
+     {
+      "path": "world.tax_rate",
+      "op": ">",
+      "value": 0.1
+     }
+    ]
+   },
+   "priority": 2
+  },
+  {
+   "id": "tax_poor",
+   "topic": "politics",
+   "text": "Bantuan desa sangat membantu keluarga yang kurang mampu.",
+   "when": {
+    "path": "speaker.money",
+    "op": "<",
+    "value": 40
+   },
+   "priority": 2
+  },
+  {
+   "id": "politics_default",
+   "topic": "politics",
+   "text": "Soal politik desa, saya ikut saja kata orang banyak."
+  },
+  {
+   "id": "bye_warm",
+   "topic": "farewell",
+   "text": "Sampai ketemu lagi, {listener.name}. Jaga diri.",
+   "when": {
+    "path": "relationship.warmth",
+    "op": ">",
+    "value": 0.3
+   },
+   "priority": 2
+  },
+  {
+   "id": "bye_default",
+   "topic": "farewell",
+   "text": "Sampai nanti."
+  }
+ ]
+}

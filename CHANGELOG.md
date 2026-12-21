@@ -8,6 +8,10 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Proyek contoh Godot
+**Alat dan dokumentasi**
+- `examples/godot_demo/`: proyek Godot 4 (GDScript + GDExtension) dengan UI, skrip bangun Linux/Windows, mode `--selftest`; langkah uji ditambahkan ke workflow `gdext`.
+
 ### Fitur: Ekspor engine mentah dan tutorial ekspor
 **Aplikasi**
 - Op baru `engine_export` (tanpa dunia): menulis `exports/<nama>` berisi sumber engine terpilih (workspace Cargo mandiri), pustaka terbangun bila ada, header, dokumen, `README.txt`, dan `MANIFEST.json` (SHA-256). Kartu "Ekspor engine mentah" di menu Project HSS Lab. `sdk_export` kini menyertakan lebih banyak berkas adapter Godot dan dokumen.

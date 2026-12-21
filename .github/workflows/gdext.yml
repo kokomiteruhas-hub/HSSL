@@ -31,6 +31,14 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           timeout 120 "$RUNNER_TEMP"/g/Godot_v*linux.x86_64 --headless --path tests/godot_native 2>&1 | tee godot-native.log
           grep -q "GDEXTENSION NATIVE: LOLOS" godot-native.log
+      - name: Uji proyek contoh (examples/godot_demo)
+        run: |
+          P=examples/godot_demo
+          mkdir -p $P/bin $P/.godot
+          cp tests/godot_native/bin/* $P/bin/
+          echo 'res://hsl.gdextension' > $P/.godot/extension_list.cfg
+          timeout 120 "$RUNNER_TEMP"/g/Godot_v*linux.x86_64 --headless --path $P -- --selftest 2>&1 | tee demo.log
+          grep -q "DEMO GODOT: LOLOS" demo.log
   gdext-windows:
     runs-on: windows-latest
     timeout-minutes: 40

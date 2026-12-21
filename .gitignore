@@ -4,3 +4,5 @@ saves/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
 saves*/
+examples/godot_demo/bin/
+examples/godot_demo/.godot/

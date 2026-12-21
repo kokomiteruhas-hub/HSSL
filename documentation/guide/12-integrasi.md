@@ -53,6 +53,8 @@ var r = JSON.parse_string(s.call_json('{"op":"status"}'))
 ```
 Hanya diuji di Godot 4.4.1 headless; versi Godot lain, ekspor game, dan Android belum diuji.
 
+Contoh proyek lengkap: `examples/godot_demo/` (GDScript, GDExtension; README di dalamnya). Berstatus: `--selftest` dijalankan di CI gdext; tampilan grafisnya belum dijalankan manual.
+
 ## Unity dan Unreal
 Ikuti langkah di [SDK](#SDK) (bagian "Uji adapter di mesin Anda"). Statusnya baru naik setelah ada hasil kompilasi/uji nyata.
 
