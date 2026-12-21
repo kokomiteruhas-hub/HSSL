@@ -8,6 +8,10 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Perbaikan: pustaka tidak ikut ekspor
+**Aplikasi**
+- Penyebab: installer Windows tidak menyertakan DLL (inti terhubung statis ke exe), sehingga `sdk_export` dan `engine_export` tidak menemukan pustaka. Perbaikan: installer kini menyertakan `hsl_api`, `hsl_npc`, `hsl_love`, `hsl_moral`, `hsl_events` (`.dll` dan `.dll.lib`) di folder `lib` aplikasi; pencarian pustaka kini memeriksa folder exe, `resources`, dan `lib`. `tools/windows_smoke.ps1` memeriksa pustaka ikut terpasang. Belum terverifikasi sampai CI Windows berjalan.
+
 ### Fitur: Proyek contoh Godot
 **Alat dan dokumentasi**
 - `examples/godot_demo/`: proyek Godot 4 (GDScript + GDExtension) dengan UI, skrip bangun Linux/Windows, mode `--selftest`; langkah uji ditambahkan ke workflow `gdext`.

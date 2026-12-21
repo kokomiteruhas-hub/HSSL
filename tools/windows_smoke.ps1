@@ -28,6 +28,11 @@ if ($p.ExitCode -ne 0) { throw "installer gagal: $($p.ExitCode)" }
 $exe = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Recurse -Filter hsl-desktop.exe -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $exe) { throw 'hsl-desktop.exe tidak terpasang' }
 Write-Host "terpasang: $($exe.FullName)"
+$instDir = $exe.DirectoryName
+foreach ($f in 'hsl_api.dll','hsl_npc.dll','hsl_love.dll','hsl_moral.dll','hsl_events.dll') {
+  if (-not (Get-ChildItem $instDir -Recurse -Filter $f -ErrorAction SilentlyContinue)) { throw "pustaka $f tidak ikut terpasang di $instDir" }
+}
+Write-Host 'pustaka SDK terpasang bersama aplikasi'
 
 Write-Host '== aplikasi (WebView2)'
 # WebView2 150+ mengabaikan variabel lingkungan pada proses ber-hak admin (seperti runner CI),

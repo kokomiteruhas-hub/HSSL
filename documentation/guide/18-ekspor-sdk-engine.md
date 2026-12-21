@@ -121,5 +121,5 @@ int main(void) {
 ### Batasan engine mentah
 - Tidak ada dunia: tidak ada waktu, lokasi, populasi, kelahiran, atau interaksi antar-NPC kecuali Anda yang membangunnya.
 - Engine Love membutuhkan temperamen NPC yang dikirim dari sisi Anda; Engine Moral membutuhkan norma dan konteks.
-- Pustaka terbangun hanya ikut bila ada di samping aplikasi; selain itu gunakan `source/`.
+- Pustaka terbangun hanya ikut bila ditemukan di folder aplikasi (`.`, `resources`, atau `lib`; installer Windows menaruhnya di `lib`). Bila tidak ada, hasil ekspor memuat peringatan; gunakan `source/` dan bangun sendiri dengan `cargo build --release`.
 - Belum diuji di engine game mana pun selain lewat C ABI dan adapter Godot.

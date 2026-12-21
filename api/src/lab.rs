@@ -130,11 +130,20 @@ fn graph(w: &World, v: &Value) -> Result<Value> {
     Ok(Value::obj([("center", id.to_json()), ("nodes", Value::Arr(nodes)), ("edges", Value::Arr(edges))]))
 }
 
+/// Folder tempat pustaka HSS dicari: folder exe, lalu `resources` dan `lib` di sebelahnya (tempat installer/bundle menaruhnya).
+fn lib_search_dirs() -> Vec<std::path::PathBuf> {
+    let mut v = vec![];
+    if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
+        for sub in ["", "resources", "lib"] { let p = if sub.is_empty() { d.clone() } else { d.join(sub) }; if p.is_dir() { v.push(p); } }
+    }
+    v
+}
+
 fn sdk_info() -> Value {
     let exe = std::env::current_exe().ok();
     let dir = exe.as_ref().and_then(|e| e.parent().map(|p| p.to_path_buf()));
     let mut libs = vec![];
-    if let Some(d) = &dir {
+    for d in &lib_search_dirs() {
         if let Ok(rd) = std::fs::read_dir(d) {
             for e in rd.flatten() {
                 let n = e.file_name().to_string_lossy().to_string();
@@ -203,14 +212,14 @@ impl Api {
                 }
                 let mut libs = 0usize;
                 if with_libs {
-                    if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
+                    for d in lib_search_dirs() {
                         for e in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
                             let n = e.file_name().to_string_lossy().to_string();
                             let l = n.to_ascii_lowercase();
                             for (key, _, base, _) in ENGINE_DIRS.iter().filter(|d| wanted.iter().any(|w| w == d.0)) {
                                 let _ = key;
                                 if [format!("{base}.dll"), format!("{base}.dll.lib"), format!("{base}.lib"), format!("lib{base}.so"), format!("lib{base}.dylib")].contains(&l) {
-                                    if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; }
+                                    if !files.iter().any(|f| f.0 == format!("lib/{n}")) { if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; } }
                                 }
                             }
                         }
@@ -452,14 +461,13 @@ impl Api {
                 if out.exists() { return Err(format!("paket '{name}' sudah ada; hapus atau pilih nama lain")); }
                 let mut files: Vec<(String, Vec<u8>)> = EMBEDDED.iter().map(|(p, c)| (p.to_string(), c.as_bytes().to_vec())).collect();
                 let mut warnings = vec![];
-                let dir = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf()));
                 let mut libs = 0usize;
-                if let Some(d) = dir {
+                for d in lib_search_dirs() {
                     for e in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
                         let n = e.file_name().to_string_lossy().to_string();
                         let l = n.to_ascii_lowercase();
                         let is_api = l == "hsl_api.dll" || l == "hsl_api.dll.lib" || l == "hsl_api.lib" || l == "libhsl_api.so" || l == "libhsl_api.dylib";
-                        if is_api { if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; } }
+                        if is_api && !files.iter().any(|f| f.0 == format!("lib/{n}")) { if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; } }
                     }
                 }
                 if libs == 0 { warnings.push("pustaka hsl_api tidak ditemukan di folder aplikasi; paket hanya berisi header, adapter, dan dokumen. Bangun dengan cargo build --release lalu jalankan tools/package_sdk.py.".to_string()); }
