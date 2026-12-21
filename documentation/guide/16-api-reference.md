@@ -17,7 +17,8 @@ Semua operasi lewat satu pintu: `hsl_call(handle, '{"op":"...", ...}')` (C ABI),
 |---|---|---|
 | version | | api_version, schema_version, package |
 | status | | loaded, running, speed, tick, day, hour, population, seed |
-| default_config, config | | Config |
+| default_config, config | | Config (`demography` ditulis bila bukan standar) |
+| demography_presets | | semua preset demografi + harapan hidup model |
 | create | seed?, config? | status |
 | reset | | status |
 | step | hours (≤ 8784) | status |

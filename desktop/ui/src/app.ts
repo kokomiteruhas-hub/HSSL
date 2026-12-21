@@ -132,7 +132,7 @@ const kv0 = (o: Record<string, Child>) => table(["", ""], Object.entries(o).map(
 const pre = (x: unknown) => h("pre", { class: "json" }, JSON.stringify(x, null, 2));
 const LABEL: Record<string, string> = {
   alive: "Hidup", registered: "Terdaftar", births: "Lahir", deaths: "Meninggal", mean_age: "Usia rata-rata", dependency_ratio: "Rasio ketergantungan",
-  age_0_17: "Usia 0-17", age_18_39: "Usia 18-39", age_40_64: "Usia 40-64", age_65_plus: "Usia 65+", year_days: "Hari per tahun", lifecycle: "Siklus hidup aktif",
+  age_0_17: "Usia 0-17", age_18_39: "Usia 18-39", age_40_64: "Usia 40-64", age_65_plus: "Usia 65+", year_days: "Hari per tahun", lifecycle: "Siklus hidup aktif", demography_preset: "Preset demografi", expected_births_per_year: "Kelahiran diharapkan per tahun", projected_tfr: "TFR proyeksi (anak per perempuan)",
   score: "Skor", personal: "Pribadi", social: "Sosial", situational: "Keringanan situasi", conflicts: "Pertentangan", justification: "Pembenaran",
   winner: "Pemenang", day: "Hari", votes: "Suara", reasons: "Alasan", name: "Nama", count: "Jumlah",
 };
@@ -466,6 +466,14 @@ const views: Record<string, () => Promise<Child[]>> = {
   async "World Configuration"() {
     const cfg = sim.loaded ? await api("config") : await api("default_config");
     const field = (label: string, key: string, step = "1") => h("label", {}, `${label} `, h("input", { type: "number", step, value: cfg[key], id: `cfg-${key}` }));
+    const presets: Any[] = await api("demography_presets");
+    const current = cfg.demography ?? presets[0];
+    const demoText = h("textarea", { "aria-label": "Parameter demografi (JSON)", rows: 9 }, JSON.stringify(Object.fromEntries(Object.entries(current).filter(([k]) => k !== "life_expectancy_health_1")), null, 2)) as HTMLTextAreaElement;
+    const demoInfo = h("p", { class: "mute" });
+    const showInfo = (p: Any) => { demoInfo.textContent = `Harapan hidup yang diimplikasikan model (kesehatan penuh): ${n2(p.life_expectancy_health_1)} tahun.`; };
+    const demoSel = h("select", { id: "cfg-demo", "aria-label": "Preset demografi" }, presets.map(p => h("option", { value: p.preset, selected: p.preset === current.preset ? "" : undefined }, p.preset))) as HTMLSelectElement;
+    showInfo(presets.find(p => p.preset === current.preset) ?? presets[0]);
+    demoSel.addEventListener("change", () => { const p = presets.find(x => x.preset === demoSel.value)!; demoText.value = JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => k !== "life_expectancy_health_1")), null, 2); showInfo(p); });
     const adv = h("textarea", { "aria-label": "Norma dan event (JSON)" }, JSON.stringify({ norms: cfg.norms, events: cfg.events }, null, 2)) as HTMLTextAreaElement;
     const create = () => {
       try {
@@ -473,6 +481,7 @@ const views: Record<string, () => Promise<Child[]>> = {
         for (const k of ["seed", "population", "employment_rate", "social_media_rate", "start_rainfall"]) config[k] = Number((document.getElementById(`cfg-${k}`) as HTMLInputElement).value);
         for (const k of ["lifecycle", "politics"]) config[k] = (document.getElementById(`cfg-${k}`) as HTMLInputElement).checked;
         config.year_days = Number((document.getElementById("cfg-year_days") as HTMLInputElement).value);
+        config.demography = JSON.parse(demoText.value);
         if (!sim.loaded || confirm("Ganti dunia saat ini? Perubahan yang belum disimpan hilang.")) void command("create", { config });
       } catch (e) { fail(e); }
     };
@@ -481,6 +490,8 @@ const views: Record<string, () => Promise<Child[]>> = {
       card("Masyarakat (opsional, mati secara bawaan)", h("div", { class: "row" },
         h("label", {}, h("input", { type: "checkbox", id: "cfg-lifecycle", checked: cfg.lifecycle ? "" : undefined }), " Siklus hidup (lahir/mati)"),
         h("label", {}, h("input", { type: "checkbox", id: "cfg-politics", checked: cfg.politics ? "" : undefined }), " Politik desa (pemilu)"), field("Hari per tahun", "year_days", "30"))),
+      card("Demografi (berlaku bila siklus hidup aktif)", h("div", {}, h("div", { class: "row" }, h("label", {}, "Preset ", demoSel), demoInfo),
+        h("p", { class: "mute" }, "Preset: standar (nilai lama), stabil, tumbuh, menua (hasil penyetelan simulasi), indonesia (bersumber data publik, lihat Help → Demografi). Ubah angka di bawah untuk kustom."), demoText)),
       card("Lanjutan: norma sosial dan definisi event (events kosong = bawaan)", adv),
       h("button", { class: "primary", onclick: create }, "Buat dunia"),
     ];

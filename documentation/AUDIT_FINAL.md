@@ -15,7 +15,7 @@ Batas: Rust memakai libm platform untuk exp/ln/pow; kecocokan hanya dibuktikan u
 
 ## 3. Simulasi jangka panjang (`hsl-soak`, Linux, satu kali jalan)
 100 NPC, seed 3, siklus hidup + politik, 15 tahun (510 dtk). Integritas `ok` setiap tahun; tidak ada NaN; pemilu 60 kali; memori NPC stabil 9,0–9,4 ribu, fakta 12,1–12,4 ribu, aktivitas dibatasi 20.000, ikatan tumbuh melambat (6997→9838); ekspor akhir 46,5 MB.
-Temuan jujur: populasi menyusut 101→86 (kelahiran 7, kematian 21 selama 15 tahun). Laju kelahiran/kematian adalah nilai rancangan yang belum dikalibrasi; dunia kecil tidak berkelanjutan. Ini keterbatasan, bukan kegagalan integritas. Satu seed, satu konfigurasi: bukan bukti perilaku umum.
+Temuan jujur: populasi menyusut 101→86 (kelahiran 7, kematian 21 selama 15 tahun). Laju kelahiran/kematian kini dapat diatur (`config.demography`, DEMOGRAPHY.md); nilai standar adalah rancangan yang belum dikalibrasi; dunia kecil tidak berkelanjutan. Ini keterbatasan, bukan kegagalan integritas. Satu seed, satu konfigurasi: bukan bukti perilaku umum.
 
 ## 4. Evaluasi lintas-engine dan SDK
 - Empat engine dipanggil terpisah lewat C ABI (ctypes dan C di Linux; MSVC C di Windows CI): Tested.

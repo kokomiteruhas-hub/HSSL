@@ -21,4 +21,4 @@ Simpan/muat tidak berubah: 1000 NPC ≈ 0,8 s simpan / 1,2 s muat, ±35 MB (22,7
 ## Batas yang diketahui
 - Populasi 2..2000 per dunia. Satu handle = satu mutex: panggilan serial.
 - 1000 NPC belum real-time pada mesin pengukuran; jangan merancang game yang butuh itu tanpa mengukur di perangkat sasaran.
-- Siklus hidup 15 tahun × 100 NPC: stabil (integritas lolos tiap tahun) tetapi populasi menyusut (kelahiran belum dikalibrasi); lihat [AUDIT_FINAL](#AUDIT_FINAL).
+- Siklus hidup 15 tahun × 100 NPC: stabil (integritas lolos tiap tahun) tetapi populasi menyusut. Parameter kelahiran/kematian kini dapat diatur (preset termasuk pola Indonesia dari data publik), namun tidak ada preset yang terbukti menahan populasi 25 tahun pada dunia kecil: lihat [DEMOGRAPHY](#DEMOGRAPHY).

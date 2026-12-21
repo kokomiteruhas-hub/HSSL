@@ -9,7 +9,7 @@ Dua fitur opsional di lapisan Simulasi (`core/simulation/src/society.rs`). Keemp
 |---|---|---|
 | Usia | `usia = (hari − born) / year_days`; `born` tersimpan per NPC (penghuni awal bernilai negatif) | aturan |
 | Kematian | Peluang harian = 0,00002·e^(0,1·usia) / year_days × (1 + 2·(1 − kesehatan)); bentuk Gompertz | **nilai rancangan, tidak dicocokkan ke tabel kematian**; tanpa kematian bayi khusus |
-| Kelahiran | Pasangan **menikah** NPC–NPC, ibu 18–42 tahun, jarak ≥ 0,75 tahun, uang gabungan ≥ 80; laju/tahun 0,15 / 0,12 / 0,07 / 0,02 menurut jumlah anak | **nilai rancangan, tidak dikalibrasi** |
+| Kelahiran | Pasangan **menikah** NPC–NPC, ibu 18–42 tahun, jarak ≥ 0,75 tahun, uang gabungan ≥ 80; laju/tahun menurut jumlah anak dan usia ibu: dapat diatur (`config.demography`, lihat DEMOGRAPHY.md); nilai `standar` 0,15 / 0,12 / 0,07 / 0,02 | **nilai rancangan, tidak dikalibrasi** |
 | Keinginan berkeluarga | Hanya bila siklus hidup aktif: untuk pasangan beda jenis dengan perempuan 18–40 tahun beranak < 3, kandidat `ask_partner` dan `propose` mendapat bonus +0,35 pada skor keputusan NPC (tetap lewat `hsl_npc::decide`, bukan paksaan) | nilai rancangan |
 | Pewarisan sifat | Kepribadian dan nilai moral anak = 0,5 × rata-rata orang tua + 0,5 × acak | rancangan (studi kembar melaporkan heritabilitas sifat kira-kira separuh; belum diverifikasi ulang di proyek ini) |
 | Anak (< 18) | Tidak memutuskan, tidak jadi sasaran interaksi dewasa, tidak bekerja/berkelompok/berpasangan, tinggal di rumah (sesekali ke taman); biaya hidup ditanggung orang tua terkaya, atau kas negara bila yatim piatu; orang tua merawat tiap hari (menjaga ikatan keluarga) | aturan |

@@ -75,7 +75,7 @@ try:
     for line in ref.splitlines():
         m = re.match(r"\| ([a-z_, ]+) \|", line)
         if m and not line.startswith("| op") :
-            ops.update(o.strip() for o in m.group(1).split(",") if o.strip() and "_" in o or o.strip() in {"version","status","create","reset","step","run","pause","save","load","export","import","integrity","config","names","npcs","npc","feed","trending","events","activities","population","politics","elections","reputation","players","player","dashboard","engines","graph","inspector","relationships","slots","benchmark","api_log","sdk_export"})
+            ops.update(o.strip() for o in m.group(1).split(",") if o.strip() and "_" in o or o.strip() in {"version","status","create","reset","step","run","pause","save","load","export","import","integrity","config","names","npcs","npc","feed","trending","events","activities","population","politics","elections","reputation","players","player","dashboard","engines","graph","inspector","relationships","slots","benchmark","api_log","sdk_export","demography_presets"})
     ops |= {"dialogue_validate","dialogue_import","dialogue_libraries","dialogue_context","dialogue_say","dialogue_choose","dialogue_explain","dialogue_history","dialogue_test"}
     unknown = []
     for op in sorted(ops):

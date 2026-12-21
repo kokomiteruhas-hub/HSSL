@@ -44,7 +44,7 @@ Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bysta
 
 ## Keterbatasan yang perlu diketahui
 - Bobot perilaku disetel manual dari keluaran simulasi, belum divalidasi terhadap data manusia nyata.
-- Kematian: tanpa siklus hidup hanya dari kesehatan habis; dengan siklus hidup (rancangan, belum dikalibrasi) populasi kecil menyusut perlahan (soak 100 NPC × 15 tahun: 101→86; kelahiran 7, kematian 21).
+- Kematian: tanpa siklus hidup hanya dari kesehatan habis; dengan siklus hidup (rancangan, belum dikalibrasi) populasi kecil menyusut perlahan (parameter kini dapat diatur lewat `config.demography`, lihat DEMOGRAPHY.md; soak 100 NPC × 15 tahun dengan standar: 101→86; kelahiran 7, kematian 21).
 - NPC menganggap rasa lapar, sedih, dan stres orang di dekatnya terlihat.
 - Peristiwa PHK dan banjir bergantung keadaan; tidak muncul di setiap seed.
 - Determinisme Linux↔Windows (MSVC) terbukti bit-demi-bit hanya untuk skenario yang dipin pada `api/tests/determinism.rs` dan tes hash Tahap 8 (hasil CI di AUDIT_FINAL.md); macOS/ARM/Android belum diuji. Perhitungan memakai libm platform: skenario lain belum dijamin.

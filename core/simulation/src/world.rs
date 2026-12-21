@@ -1,4 +1,5 @@
 //! Keadaan dunia dan pembentukan populasi awal.
+use crate::demography::Demography;
 use hsl_career::{Careers, Employer};
 use hsl_economy::{self as eco, Economy};
 use hsl_events::{EventDef, EventState, Occurrence};
@@ -11,7 +12,8 @@ use hsl_shared::{record, NpcId, Result, Rng, SCHEMA_VERSION};
 use hsl_social::{Account, Platform};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-record!(pub struct Config {
+#[derive(Clone, Debug, PartialEq)]
+pub struct Config {
     pub seed: u64,
     pub population: u32,
     pub employment_rate: f64,
@@ -26,11 +28,35 @@ record!(pub struct Config {
     pub politics: bool,
     /// hari per tahun simulasi (30..720)
     pub year_days: u32,
-});
+    /// parameter kelahiran dan kematian (hanya berlaku bila `lifecycle`). Tidak ditulis ke JSON bila sama dengan `standar`,
+    /// sehingga dunia dan simpanan lama tetap identik dan tidak perlu migrasi skema.
+    pub demography: Demography,
+}
+
+impl Default for Config { fn default() -> Self { Config::standard(1, 100) } }
+
+impl hsl_shared::Json for Config {
+    fn to_json(&self) -> hsl_shared::Value {
+        use hsl_shared::Json;
+        let mut pairs = vec![("seed", self.seed.to_json()), ("population", self.population.to_json()), ("employment_rate", self.employment_rate.to_json()),
+            ("social_media_rate", self.social_media_rate.to_json()), ("start_rainfall", self.start_rainfall.to_json()), ("norms", self.norms.to_json()),
+            ("events", self.events.to_json()), ("lifecycle", self.lifecycle.to_json()), ("politics", self.politics.to_json()), ("year_days", self.year_days.to_json())];
+        if self.demography != Demography::standard() { pairs.push(("demography", self.demography.to_json())); }
+        hsl_shared::Value::Obj(pairs.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
+    }
+    fn from_json(v: &hsl_shared::Value) -> std::result::Result<Self, String> {
+        Ok(Config {
+            seed: v.req("seed")?, population: v.req("population")?, employment_rate: v.req("employment_rate")?, social_media_rate: v.req("social_media_rate")?,
+            start_rainfall: v.req("start_rainfall")?, norms: v.req("norms")?, events: v.req("events")?, lifecycle: v.req("lifecycle")?, politics: v.req("politics")?,
+            year_days: v.req("year_days")?,
+            demography: match v.get("demography") { Some(d) => hsl_shared::Json::from_json(d)?, None => Demography::standard() },
+        })
+    }
+}
 
 impl Config {
     pub fn standard(seed: u64, population: u32) -> Self {
-        Config { seed, population, employment_rate: 0.75, social_media_rate: 0.7, start_rainfall: 0.45, norms: Norms::standard(), events: vec![], lifecycle: false, politics: false, year_days: 360 }
+        Config { seed, population, employment_rate: 0.75, social_media_rate: 0.7, start_rainfall: 0.45, norms: Norms::standard(), events: vec![], lifecycle: false, politics: false, year_days: 360, demography: Demography::standard() }
     }
     pub fn validate(&self) -> Result<()> {
         if !(2..=2000).contains(&self.population) { return Err("populasi harus 2..2000".into()); }
@@ -38,6 +64,7 @@ impl Config {
         for (k, v) in [("employment_rate", self.employment_rate), ("social_media_rate", self.social_media_rate), ("start_rainfall", self.start_rainfall)] {
             if !(0.0..=1.0).contains(&v) { return Err(format!("{k} harus 0..1")); }
         }
+        self.demography.validate()?;
         hsl_events::validate_defs(&self.event_defs())
     }
     pub fn event_defs(&self) -> Vec<EventDef> {

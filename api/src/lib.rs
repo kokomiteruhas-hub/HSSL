@@ -79,7 +79,7 @@ impl Api {
                 if let Some(Value::Obj(given)) = v.get("config") {
                     let mut base = cfg.to_json();
                     for (k, x) in given {
-                        if base.get(k).is_none() { return Err(format!("field konfigurasi tidak dikenal: {k}")); }
+                        if base.get(k).is_none() && k != "demography" { return Err(format!("field konfigurasi tidak dikenal: {k}")); }
                         base.set(k, x.clone());
                     }
                     cfg = Config::from_json(&base)?;
@@ -124,7 +124,17 @@ impl Api {
                 Ok(self.status())
             }
             "integrity" => Ok(integrity::check(self.world()?).to_json()),
-            "default_config" => Ok(Config::standard(1, 100).to_json()),
+            "default_config" => {
+                let mut c = Config::standard(1, 100).to_json();
+                c.set("demography", hsl_sim::demography::Demography::standard().to_json());
+                Ok(c)
+            }
+            "demography_presets" => Ok(Value::Arr(hsl_sim::demography::PRESETS.iter().map(|n| {
+                let d = hsl_sim::demography::Demography::preset(n).expect("preset");
+                let mut o = d.to_json();
+                o.set("life_expectancy_health_1", d.life_expectancy(1.0, 360).to_json());
+                o
+            }).collect())),
             "dialogue_example" | "graph" | "lab_evaluate" | "sdk_info" => self.lab(&op, v),
             "slots" | "slot_delete" | "npc_create" | "npc_edit" | "seed_check" | "scenario_run" | "benchmark" | "api_log" | "sdk_export" => self.lab2(&op, v),
             o if o.starts_with("dialogue_") => self.dialogue(o, v),

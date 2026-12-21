@@ -52,7 +52,7 @@ const assert = require('assert');
   await noError();
   // Society
   await nav('Society');
-  await page.getByText('Demografi').waitFor();
+  await page.getByRole('heading', { name: 'Demografi', exact: true }).waitFor();
   await page.getByText('Kepala desa').waitFor();
   await shot('society');
   await noError();

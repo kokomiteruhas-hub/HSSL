@@ -8,6 +8,20 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Demografi yang dapat diatur
+**Simulasi dan modul**
+- `config.demography`: peluang lahir menurut jumlah anak dan usia ibu, jarak kelahiran, syarat uang, kematian Gompertz, kematian bayi. Preset `standar` (nilai lama, hasil dan hash identik; tidak ditulis ke JSON sehingga tidak ada migrasi skema), `stabil`, `tumbuh`, `menua`, `indonesia` (kurva usia UN WPP 2024, TFR dan kematian bayi BPS SUPAS 2025, harapan hidup World Bank 2024; batasan di DEMOGRAPHY.md).
+- `population` melaporkan preset, kelahiran diharapkan, dan TFR proyeksi.
+
+**Aplikasi**
+- World Configuration: pilihan preset dan angka kustom.
+
+**Engine**
+- Tidak ada perubahan pada empat engine. Op baru `demography_presets`; `create` menerima `demography`.
+
+**Alat dan dokumentasi**
+- `hsl-demo` (kalibrasi), `api/tests/demography.rs` (7 tes), `documentation/DEMOGRAPHY.md` (sumber, pengukuran, temuan: tidak ada preset yang menahan populasi 25 tahun).
+
 ### Perbaikan UI dan Help Center
 **Simulasi dan modul**
 - Tidak ada perubahan perilaku simulasi atau engine.

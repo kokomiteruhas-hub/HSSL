@@ -25,4 +25,4 @@ Di HSS Lab, menu **Player** punya **pemain otomatis**: dengan satu klik pemain m
 Event dunia dapat melibatkan pemain (definisi di `player.rs`); lihat bagian *Event dunia yang melibatkan pemain* di [PLAYER](#PLAYER).
 
 ## Siklus hidup dan politik (opsional)
-Kelahiran, kematian, pewarisan, pemilu, kebijakan, perubahan norma. Mati secara bawaan; nilai-nilai parameternya adalah **rancangan yang belum dikalibrasi** ke data demografi nyata. Rincian dan temuan jujur: [SOCIETY](#SOCIETY).
+Kelahiran, kematian, pewarisan, pemilu, kebijakan, perubahan norma. Mati secara bawaan; parameter kelahiran dan kematian **dapat diatur** per dunia (`config.demography`, preset standar/stabil/tumbuh/menua/indonesia; lihat [DEMOGRAPHY](#DEMOGRAPHY)). Nilai bawaan adalah **rancangan yang belum dikalibrasi** ke data demografi nyata. Rincian dan temuan jujur: [SOCIETY](#SOCIETY).

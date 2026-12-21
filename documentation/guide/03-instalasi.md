@@ -33,6 +33,7 @@ Field `config` pada op `create` (boleh sebagian; field tak dikenal ditolak):
 | lifecycle | false | bool | penuaan, kematian, kelahiran, warisan |
 | politics | false | bool | pemilu, kebijakan, evolusi norma |
 | year_days | 30 | 30..720 | hari per tahun simulasi |
+| demography | standar | nama preset atau objek | kelahiran dan kematian; preset standar, stabil, tumbuh, menua, indonesia (lihat [DEMOGRAPHY](#DEMOGRAPHY)); hanya berlaku bila lifecycle aktif |
 | norms, events | bawaan | | norma moral dan definisi event (kosong = bawaan) |
 
 Contoh (diverifikasi otomatis oleh `tools/test_help.py`):

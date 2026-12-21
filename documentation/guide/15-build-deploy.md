@@ -26,6 +26,6 @@ Sertakan **hanya** pustaka `hsl_api` (`.dll`/`.so`), header, dan adapter yang An
 | Pustaka tidak termuat | Windows: `hsl_api.dll` harus di folder exe atau PATH; Linux: `LD_LIBRARY_PATH` atau rpath |
 | Godot GDExtension tidak terdaftar | pastikan `hsl_api` satu folder dengan `hsl_gdext`, dan proyek dibuka sekali di editor |
 | Data lebih baru ditolak | `schema_version` lebih tinggi dari runtime: perbarui pustaka |
-| Populasi menyusut di siklus hidup | kelahiran belum dikalibrasi: [SOCIETY](#SOCIETY) |
+| Populasi menyusut di siklus hidup | atur `config.demography` (preset, `birth_rates`, `birth_min_money`); batasannya: [DEMOGRAPHY](#DEMOGRAPHY) |
 | GUI tampak diam | simulasi dijeda; tekan *Jalankan* atau *+1 hari* |
 | Dunia lambat | kurangi populasi atau ukur dengan benchmark: [PERFORMANCE](#PERFORMANCE) |

@@ -6,5 +6,5 @@
     {"title": "Integrasi", "pages": ["12-integrasi", "15-build-deploy"]},
     {"title": "Referensi", "pages": ["16-api-reference", "17-glosarium"]}
   ],
-  "technical": ["ARCHITECTURE", "MODEL", "API", "SDK", "INTEGRATION", "GODOT", "PLAYER", "DIALOGUE", "SOCIETY", "LAB", "PERFORMANCE", "STATUS", "ROADMAP", "AUDIT_FINAL", "PENGEMBANGAN"]
+  "technical": ["ARCHITECTURE", "MODEL", "API", "SDK", "INTEGRATION", "GODOT", "PLAYER", "DIALOGUE", "SOCIETY", "DEMOGRAPHY", "LAB", "PERFORMANCE", "STATUS", "ROADMAP", "AUDIT_FINAL", "PENGEMBANGAN"]
 }

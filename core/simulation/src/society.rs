@@ -55,13 +55,10 @@ impl World {
 
     /// Peluang meninggal per hari: bentuk Gompertz (laju kematian naik eksponensial menurut usia), dikali kesehatan.
     /// Parameter 0,00002·e^(0,1·usia) per tahun adalah nilai rancangan yang masuk akal, BUKAN hasil penyesuaian pada tabel kematian.
-    pub fn daily_death_chance(age: u32, health: f64, year_days: u32) -> f64 {
-        let annual = (0.00002 * (0.1 * age as f64).exp()).min(1.0);
-        (annual / year_days as f64 * (1.0 + 2.0 * (1.0 - health))).min(1.0)
+    /// Parameternya dapat diatur lewat `Config.demography` (lihat demography.rs).
+    pub fn daily_death_chance(&self, age: u32, health: f64) -> f64 {
+        self.config.demography.death_chance(age, health, self.config.year_days)
     }
-
-    /// Laju kelahiran tahunan pasangan menurut jumlah anak yang sudah ada (nilai rancangan, tidak dikalibrasi).
-    fn annual_birth_rate(children: usize) -> f64 { [0.15, 0.12, 0.07, 0.02][children.min(3)] }
 
     /// Pasangan beda jenis dengan perempuan berusia subur (ADULT..=40) yang anaknya belum 3.
     pub(crate) fn can_have_children(&self, a: NpcId, b: NpcId) -> bool {
@@ -84,7 +81,7 @@ impl World {
             n.age = new_age.max(n.age);
             let (age, health) = (n.age, n.health);
             if grew && age == ADULT { self.come_of_age(id, day); }
-            if self.rng.chance(Self::daily_death_chance(age, health, yd)) { self.die(id, day); }
+            if self.rng.chance(self.daily_death_chance(age, health)) { self.die(id, day); }
         }
         self.family_care(day);
         self.births_today(day);
@@ -122,19 +119,35 @@ impl World {
         self.log("comes_of_age", Some(id), None, Source { kind: "rule".into(), id: day }, text);
     }
 
-    fn births_today(&mut self, day: u64) {
+    /// Ibu yang saat ini memenuhi syarat melahirkan beserta ayahnya dan peluang tahunannya.
+    /// Syarat: usia 18..=42, menikah dengan pria dewasa hidup, jarak kelahiran terpenuhi, uang rumah tangga ≥ 80.
+    fn birth_candidates(&self, day: u64) -> Vec<(NpcId, NpcId, f64)> {
         let yd = self.config.year_days as f64;
-        let mothers: Vec<NpcId> = self.npcs.values()
-            .filter(|n| n.alive && n.gender == "P" && (ADULT..=42).contains(&n.age)).map(|n| n.id).collect();
-        for m in mothers {
+        let mut out = vec![];
+        for m in self.npcs.values().filter(|n| n.alive && n.gender == "P" && (ADULT..=42).contains(&n.age)).map(|n| n.id) {
             let Some(f) = self.families.spouse(m).filter(|f| self.npcs.get(f).is_some_and(|x| x.alive && x.gender == "L" && x.age >= ADULT)) else { continue };
             let kids = self.children_of(m);
             let youngest = kids.iter().filter_map(|k| self.npcs.get(k)).map(|k| k.born).max();
-            if youngest.is_some_and(|b| (day as i64 - b) < (0.75 * yd) as i64) { continue; }
-            if self.money(m) + self.money(f) < 80 { continue; }
-            let p = Self::annual_birth_rate(kids.len()) / yd;
-            if self.rng.chance(p) { self.give_birth(m, f, day); }
+            if youngest.is_some_and(|b| (day as i64 - b) < (self.config.demography.birth_gap_years * yd) as i64) { continue; }
+            if self.money(m) + self.money(f) < self.config.demography.birth_min_money { continue; }
+            out.push((m, f, self.config.demography.annual_birth(kids.len(), self.npcs[&m].age)));
         }
+        out
+    }
+
+    fn births_today(&mut self, day: u64) {
+        let yd = self.config.year_days as f64;
+        for (m, f, annual) in self.birth_candidates(day) {
+            if self.rng.chance(annual / yd) { self.give_birth(m, f, day); }
+        }
+    }
+
+    /// Proyeksi kelahiran dari keadaan sekarang: (kelahiran yang diharapkan per tahun, ibu yang memenuhi syarat, perempuan usia 18-42).
+    /// Dipakai untuk menyetel parameter tanpa menunggu bertahun-tahun simulasi.
+    pub fn birth_outlook(&self) -> (f64, usize, usize) {
+        let c = self.birth_candidates(self.day());
+        let women = self.npcs.values().filter(|n| n.alive && n.gender == "P" && (ADULT..=42).contains(&n.age)).count();
+        (c.iter().map(|x| x.2).sum(), c.len(), women)
     }
 
     fn give_birth(&mut self, mother: NpcId, father: NpcId, day: u64) {
@@ -241,6 +254,9 @@ impl World {
             ("mean_age", mean.to_json()),
             ("dependency_ratio", ((alive.len() - adults + bucket(65, 200).min(adults)) as f64 / adults.max(1) as f64).to_json()),
             ("year_days", self.config.year_days.to_json()), ("lifecycle", Value::Bool(self.config.lifecycle)),
+            ("demography_preset", self.config.demography.preset.to_json()),
+            ("expected_births_per_year", self.birth_outlook().0.to_json()),
+            ("projected_tfr", (self.birth_outlook().0 / self.birth_outlook().2.max(1) as f64 * 25.0).to_json()),
         ])
     }
 
