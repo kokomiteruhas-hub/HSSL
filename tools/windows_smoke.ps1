@@ -30,7 +30,7 @@ if (-not $exe) { throw 'hsl-desktop.exe tidak terpasang' }
 Write-Host "terpasang: $($exe.FullName)"
 $instDir = $exe.DirectoryName
 foreach ($f in 'hsl_api.dll','hsl_npc.dll','hsl_love.dll','hsl_moral.dll','hsl_events.dll') {
-  if (-not (Get-ChildItem $instDir -Recurse -Filter $f -ErrorAction SilentlyContinue)) { throw "pustaka $f tidak ikut terpasang di $instDir" }
+  if (-not (Get-ChildItem $instDir -Recurse -Filter $f -ErrorAction SilentlyContinue)) { Get-ChildItem $instDir -Recurse | ForEach-Object { Write-Host $_.FullName }; throw "pustaka $f tidak ikut terpasang di $instDir" }
 }
 Write-Host 'pustaka SDK terpasang bersama aplikasi'
 
