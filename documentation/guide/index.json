@@ -1,10 +1,61 @@
 {
   "title": "HSS SDK User Guide",
   "categories": [
-    {"title": "Mulai", "pages": ["01-pengantar", "03-instalasi", "13-tutorial", "14-hss-lab"]},
-    {"title": "Konsep dan engine", "pages": ["02-arsitektur", "04-engine-npc", "05-engine-love", "06-engine-moral", "07-engine-event", "08-sistem-pendukung", "09-narasi-dialog", "10-simulasi", "11-simpan-muat"]},
-    {"title": "Integrasi", "pages": ["12-integrasi", "15-build-deploy"]},
-    {"title": "Referensi", "pages": ["16-api-reference", "17-glosarium"]}
+    {
+      "title": "Mulai",
+      "pages": [
+        "01-pengantar",
+        "03-instalasi",
+        "13-tutorial",
+        "14-hss-lab"
+      ]
+    },
+    {
+      "title": "Konsep dan engine",
+      "pages": [
+        "02-arsitektur",
+        "04-engine-npc",
+        "05-engine-love",
+        "06-engine-moral",
+        "07-engine-event",
+        "08-sistem-pendukung",
+        "09-narasi-dialog",
+        "10-simulasi",
+        "11-simpan-muat"
+      ]
+    },
+    {
+      "title": "Integrasi",
+      "pages": [
+        "12-integrasi",
+        "18-ekspor-sdk-engine",
+        "15-build-deploy"
+      ]
+    },
+    {
+      "title": "Referensi",
+      "pages": [
+        "16-api-reference",
+        "17-glosarium"
+      ]
+    }
   ],
-  "technical": ["ARCHITECTURE", "MODEL", "API", "SDK", "INTEGRATION", "GODOT", "PLAYER", "DIALOGUE", "SOCIETY", "DEMOGRAPHY", "LAB", "PERFORMANCE", "STATUS", "ROADMAP", "AUDIT_FINAL", "PENGEMBANGAN"]
+  "technical": [
+    "ARCHITECTURE",
+    "MODEL",
+    "API",
+    "SDK",
+    "INTEGRATION",
+    "GODOT",
+    "PLAYER",
+    "DIALOGUE",
+    "SOCIETY",
+    "DEMOGRAPHY",
+    "LAB",
+    "PERFORMANCE",
+    "STATUS",
+    "ROADMAP",
+    "AUDIT_FINAL",
+    "PENGEMBANGAN"
+  ]
 }

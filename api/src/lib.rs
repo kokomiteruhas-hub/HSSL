@@ -135,7 +135,7 @@ impl Api {
                 o.set("life_expectancy_health_1", d.life_expectancy(1.0, 360).to_json());
                 o
             }).collect())),
-            "dialogue_example" | "graph" | "lab_evaluate" | "sdk_info" => self.lab(&op, v),
+            "dialogue_example" | "graph" | "lab_evaluate" | "sdk_info" | "engine_export" => self.lab(&op, v),
             "slots" | "slot_delete" | "npc_create" | "npc_edit" | "seed_check" | "scenario_run" | "benchmark" | "api_log" | "sdk_export" => self.lab2(&op, v),
             o if o.starts_with("dialogue_") => self.dialogue(o, v),
             _ => views::view(self.world()?, &op, v),

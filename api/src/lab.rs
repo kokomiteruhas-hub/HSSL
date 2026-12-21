@@ -173,6 +173,64 @@ impl Api {
             }
             "sdk_info" => Ok(sdk_info()),
             "dialogue_example" => Value::parse(EXAMPLE_DIALOGUE).map_err(|e| format!("contoh dialog rusak: {e}")),
+            "engine_export" => {
+                let name: String = v.req("name")?;
+                if !valid_name(&name) { return Err("nama paket hanya huruf, angka, - dan _".into()); }
+                let wanted: Vec<String> = match v.get("engines") {
+                    None => ENGINE_DIRS.iter().map(|e| e.0.to_string()).collect(),
+                    Some(Value::Str(x)) if x == "all" => ENGINE_DIRS.iter().map(|e| e.0.to_string()).collect(),
+                    Some(x) => Vec::<String>::from_json(x).map_err(|_| "engines harus \"all\" atau daftar nama: npc, love, moral, events".to_string())?,
+                };
+                if wanted.is_empty() { return Err("pilih minimal satu engine".into()); }
+                for e in &wanted { if !ENGINE_DIRS.iter().any(|d| d.0 == e) { return Err(format!("engine tidak dikenal: {e} (pilih: npc, love, moral, events)")); } }
+                let with_source = v.get("source").map_or(true, |x| x == &Value::Bool(true));
+                let with_libs = v.get("libraries").map_or(true, |x| x == &Value::Bool(true));
+                if !with_source && !with_libs { return Err("pilih source dan/atau libraries".into()); }
+                let out = self.save_root.join("exports").join(&name);
+                if out.exists() { return Err(format!("paket '{name}' sudah ada; hapus atau pilih nama lain")); }
+                let mut files: Vec<(String, Vec<u8>)> = vec![("include/hsl.h".into(), include_str!("../../adapters/generic/hsl.h").as_bytes().to_vec()), ("include/hsl.hpp".into(), include_str!("../../adapters/generic/hsl.hpp").as_bytes().to_vec())];
+                for (k, path, c) in ENGINE_DOCS { if k == "all" || wanted.iter().any(|w| w == k) { files.push((path.to_string(), c.as_bytes().to_vec())); } }
+                let mut warnings = vec![];
+                let mut sources = 0usize;
+                if with_source {
+                    let dirs: Vec<&str> = ENGINE_DIRS.iter().filter(|d| wanted.iter().any(|w| w == d.0)).map(|d| d.1).collect();
+                    let members = std::iter::once("shared").chain(dirs.iter().copied()).map(|m| format!("\"{m}\"")).collect::<Vec<_>>().join(", ");
+                    files.push(("source/Cargo.toml".into(), format!("[workspace]\nresolver = \"2\"\nmembers = [{members}]\n\n[profile.release]\nopt-level = 3\n").into_bytes()));
+                    for (k, path, c) in ENGINE_SOURCES {
+                        if k == "shared" || wanted.iter().any(|w| w == k) { files.push((format!("source/{path}"), c.as_bytes().to_vec())); sources += 1; }
+                        else if k == "docs" { files.push((path.to_string(), c.as_bytes().to_vec())); }
+                    }
+                }
+                let mut libs = 0usize;
+                if with_libs {
+                    if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
+                        for e in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
+                            let n = e.file_name().to_string_lossy().to_string();
+                            let l = n.to_ascii_lowercase();
+                            for (key, _, base, _) in ENGINE_DIRS.iter().filter(|d| wanted.iter().any(|w| w == d.0)) {
+                                let _ = key;
+                                if [format!("{base}.dll"), format!("{base}.dll.lib"), format!("{base}.lib"), format!("lib{base}.so"), format!("lib{base}.dylib")].contains(&l) {
+                                    if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; }
+                                }
+                            }
+                        }
+                    }
+                    if libs == 0 { warnings.push("pustaka engine (hsl_npc, hsl_love, hsl_moral, hsl_events) tidak ditemukan di folder aplikasi. Bangun dari folder source/ dengan `cargo build --release` (butuh Rust), atau jalankan `cargo build --release` di repositori.".to_string()); }
+                }
+                let readme = engine_readme(&name, &wanted, with_source, libs);
+                files.push(("README.txt".into(), readme.into_bytes()));
+                let mut manifest = vec![];
+                for (p, b) in &files {
+                    let path = out.join(p);
+                    std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+                    std::fs::write(&path, b).map_err(|e| e.to_string())?;
+                    manifest.push(Value::obj([("path", s(p)), ("bytes", b.len().to_json()), ("sha256", s(&sha256_hex(b)))]));
+                }
+                let m = Value::obj([("name", s(&name)), ("kind", s("raw-engines")), ("engines", wanted.to_json()), ("abi_version", s("1.0")), ("api_version", s(hsl_shared::API_VERSION)),
+                    ("contains_simulation", Value::Bool(false)), ("contains_gui", Value::Bool(false)), ("files", Value::Arr(manifest)), ("warnings", warnings.to_json())]);
+                std::fs::write(out.join("MANIFEST.json"), m.to_string()).map_err(|e| e.to_string())?;
+                Ok(Value::obj([("dir", s(&out.display().to_string())), ("engines", wanted.to_json()), ("files", files.len().to_json()), ("source_files", sources.to_json()), ("libraries", libs.to_json()), ("warnings", warnings.to_json())]))
+            }
             _ => Err(format!("op tidak dikenal: {op}")),
         }
     }
@@ -217,16 +275,59 @@ pub fn sha256_hex(data: &[u8]) -> String {
 fn valid_name(n: &str) -> bool { !n.is_empty() && n.len() <= 40 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') }
 
 /// Berkas SDK yang ditanam di binari (runtime saja; tanpa GUI, alat riset, atau data NPC).
-const EMBEDDED: [(&str, &str); 9] = [
+const EMBEDDED: [(&str, &str); 15] = [
     ("include/hsl.h", include_str!("../../adapters/generic/hsl.h")),
     ("include/hsl.hpp", include_str!("../../adapters/generic/hsl.hpp")),
     ("adapters/unity/HslSimulation.cs", include_str!("../../adapters/unity/HslSimulation.cs")),
     ("adapters/unity/HslSmokeBehaviour.cs", include_str!("../../adapters/unity/HslSmokeBehaviour.cs")),
     ("adapters/godot/HslNode.cs", include_str!("../../adapters/godot/HslNode.cs")),
+    ("adapters/godot/HslSmokeNode.cs", include_str!("../../adapters/godot/HslSmokeNode.cs")),
+    ("adapters/godot/hsl_client.gd", include_str!("../../adapters/godot/hsl_client.gd")),
+    ("adapters/godot/gdextension/hsl_gdext.c", include_str!("../../adapters/godot/gdextension/hsl_gdext.c")),
+    ("adapters/godot/gdextension/hsl.gdextension", include_str!("../../adapters/godot/gdextension/hsl.gdextension")),
     ("adapters/unreal/HslSubsystem.h", include_str!("../../adapters/unreal/HslSubsystem.h")),
     ("docs/API.md", include_str!("../../documentation/API.md")),
     ("docs/SDK.md", include_str!("../../documentation/SDK.md")),
     ("docs/DIALOGUE.md", include_str!("../../documentation/DIALOGUE.md")),
+    ("docs/GODOT.md", include_str!("../../documentation/GODOT.md")),
+    ("docs/DEMOGRAPHY.md", include_str!("../../documentation/DEMOGRAPHY.md")),
+];
+
+/// Sumber engine mentah yang ditanam di binari untuk "Ekspor engine mentah" (engine, jalur relatif di proyek hasil ekspor, isi).
+const ENGINE_SOURCES: [(&str, &str, &str); 17] = [
+    ("shared", "shared/Cargo.toml", include_str!("../../core/shared/Cargo.toml")),
+    ("shared", "shared/src/lib.rs", include_str!("../../core/shared/src/lib.rs")),
+    ("shared", "shared/src/json.rs", include_str!("../../core/shared/src/json.rs")),
+    ("shared", "shared/src/rng.rs", include_str!("../../core/shared/src/rng.rs")),
+    ("shared", "shared/src/ffi.rs", include_str!("../../core/shared/src/ffi.rs")),
+    ("npc", "npc_engine/Cargo.toml", include_str!("../../core/npc_engine/Cargo.toml")),
+    ("npc", "npc_engine/src/lib.rs", include_str!("../../core/npc_engine/src/lib.rs")),
+    ("npc", "npc_engine/src/api.rs", include_str!("../../core/npc_engine/src/api.rs")),
+    ("npc", "npc_engine/src/memory.rs", include_str!("../../core/npc_engine/src/memory.rs")),
+    ("love", "love_engine/Cargo.toml", include_str!("../../core/love_engine/Cargo.toml")),
+    ("love", "love_engine/src/lib.rs", include_str!("../../core/love_engine/src/lib.rs")),
+    ("moral", "moral_engine/Cargo.toml", include_str!("../../core/moral_engine/Cargo.toml")),
+    ("moral", "moral_engine/src/lib.rs", include_str!("../../core/moral_engine/src/lib.rs")),
+    ("events", "random_event_engine/Cargo.toml", include_str!("../../core/random_event_engine/Cargo.toml")),
+    ("events", "random_event_engine/src/lib.rs", include_str!("../../core/random_event_engine/src/lib.rs")),
+    ("events", "random_event_engine/src/default_events.json", include_str!("../../core/random_event_engine/src/default_events.json")),
+    ("docs", "docs/MODEL.md", include_str!("../../documentation/MODEL.md")),
+];
+
+/// Dokumen penjelasan per engine (ikut diekspor bersama engine yang dipilih).
+const ENGINE_DOCS: [(&str, &str, &str); 5] = [
+    ("npc", "docs/NPC_ENGINE.md", include_str!("../../documentation/guide/04-engine-npc.md")),
+    ("love", "docs/LOVE_ENGINE.md", include_str!("../../documentation/guide/05-engine-love.md")),
+    ("moral", "docs/MORAL_ENGINE.md", include_str!("../../documentation/guide/06-engine-moral.md")),
+    ("events", "docs/RANDOM_EVENT_ENGINE.md", include_str!("../../documentation/guide/07-engine-event.md")),
+    ("all", "docs/INTEGRATION.md", include_str!("../../documentation/INTEGRATION.md")),
+];
+
+const ENGINE_DIRS: [(&str, &str, &str, &str); 4] = [
+    ("npc", "npc_engine", "hsl_npc", "NPC Engine: keputusan (Utility AI), memori, pengetahuan, pembelajaran"),
+    ("love", "love_engine", "hsl_love", "Love Engine: ikatan berarah 9 dimensi dan jenis cinta"),
+    ("moral", "moral_engine", "hsl_moral", "Moral Engine: penilaian moral, rasa bersalah, reputasi"),
+    ("events", "random_event_engine", "hsl_events", "Random Event Engine: event bersyarat dan berantai dari definisi JSON"),
 ];
 
 fn metrics_row(w: &World, seed: u64, ms: u128) -> Value {
@@ -377,4 +478,18 @@ impl Api {
             _ => Err(format!("op tidak dikenal: {op}")),
         }
     }
+}
+
+fn engine_readme(name: &str, engines: &[String], source: bool, libs: usize) -> String {
+    let mut t = format!("HSS raw engine: {name}\n=====================\n\n");
+    t += "Paket ini berisi engine mentah HSS yang dipilih. TIDAK berisi Simulation Core (dunia, keluarga, ekonomi, dsb.), GUI, atau data NPC.\n";
+    t += "Tiap engine stateless: Anda memegang state (JSON), mengirim permintaan, dan menerima state baru. Engine tidak saling bergantung.\n\nIsi:\n";
+    for (k, dir, base, desc) in ENGINE_DIRS.iter().filter(|d| engines.iter().any(|w| w == d.0)) {
+        t += &format!("  - {desc}\n      fungsi C: {base}_call / {base}_free; sumber: source/{dir}; dokumen: docs/*.md ({k})\n");
+    }
+    t += "\n  include/hsl.h, include/hsl.hpp : header C/C++ (fungsi hsl_<engine>_call dan hsl_<engine>_free)\n  docs/ : penjelasan engine, MODEL.md (semua parameter), INTEGRATION.md\n  MANIFEST.json : daftar berkas dan SHA-256\n";
+    if source { t += "\nMembangun dari sumber (butuh Rust 1.97 atau lebih baru; tanpa dependensi eksternal):\n  cd source\n  cargo build --release --offline\nHasil di source/target/release: pustaka dinamis (.dll/.so), statis (.lib/.a).\n"; }
+    if libs > 0 { t += "\nlib/ berisi pustaka siap pakai dari build aplikasi ini.\n"; }
+    t += "\nPemakaian singkat (C): char *r = hsl_moral_call(\"{\\\"op\\\":\\\"standard_norms\\\"}\"); ... hsl_moral_free(r);\nSetiap string hasil wajib dibebaskan dengan fungsi *_free dari pustaka yang sama. Kontrak: docs/INTEGRATION.md.\n";
+    t
 }

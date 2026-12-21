@@ -415,6 +415,7 @@ const views = {
         const nm = h("input", { id: "pj-slot", value: "proyek1", "aria-label": "Nama slot" });
         const exp = h("input", { id: "pj-sdk", value: "sdk-uji", "aria-label": "Nama paket SDK" });
         const out = h("p", { class: "mute" });
+        const engOut = h("p", { class: "mute", id: "pj-eng-out" });
         const file = h("input", { type: "file", accept: ".json", id: "pj-file", "aria-label": "Berkas dunia JSON" });
         const sdk = await api("sdk_info");
         return [
@@ -449,6 +450,17 @@ const views = {
                 catch (e) {
                     fail(e);
                 } } }, "Ekspor")), out, h("p", { class: "mute" }, `Pustaka hsl_api ditemukan di folder aplikasi: ${sdk.libraries_found.filter((l) => /hsl_api/i.test(l.file)).length}. Berkas dan SHA-256 tercatat di MANIFEST.json.`)),
+            card("Ekspor engine mentah (NPC, Love, Moral, Random Event)", h("div", {}, h("p", { class: "mute" }, "Engine mentah berdiri sendiri: tanpa dunia, keluarga, ekonomi, atau GUI. Anda memegang state JSON dan memanggil fungsi C hsl_<engine>_call. Paket berisi sumber Rust (dapat dibangun mandiri dengan cargo, tanpa dependensi), pustaka siap pakai bila ada di folder aplikasi, header C/C++, dokumen engine, dan MANIFEST.json (SHA-256). Panduan lengkap: Help → Ekspor SDK dan engine mentah."), h("div", { class: "row" }, h("input", { id: "pj-eng-name", value: "engine-uji", "aria-label": "Nama paket engine" }), ...["npc", "love", "moral", "events"].map(k => h("label", {}, h("input", { type: "checkbox", id: `pj-eng-${k}`, checked: "" }), ` ${k}`)), h("label", {}, h("input", { type: "checkbox", id: "pj-eng-src", checked: "" }), " sumber"), h("label", {}, h("input", { type: "checkbox", id: "pj-eng-lib", checked: "" }), " pustaka"), h("button", { class: "primary", id: "pj-eng-go", onclick: async () => {
+                    try {
+                        const on = (id) => document.getElementById(id).checked;
+                        const engines = ["npc", "love", "moral", "events"].filter(k => on(`pj-eng-${k}`));
+                        const r = await api("engine_export", { name: document.getElementById("pj-eng-name").value, engines, source: on("pj-eng-src"), libraries: on("pj-eng-lib") });
+                        engOut.textContent = `Ditulis ke ${r.dir}: engine ${r.engines.join(", ")}; ${r.files} berkas (${r.source_files} sumber, ${r.libraries} pustaka). ${r.warnings.join(" ")}`;
+                    }
+                    catch (e) {
+                        fail(e);
+                    }
+                } }, "Ekspor engine")), engOut)),
         ];
     },
     async "NPC Editor"() {

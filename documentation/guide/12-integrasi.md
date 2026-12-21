@@ -64,3 +64,5 @@ Ikuti langkah di [SDK](#SDK) (bagian "Uji adapter di mesin Anda"). Statusnya bar
 python3 tools/package_sdk.py --out dist/hss-sdk --modules api --adapters generic,godot
 ```
 Berisi `lib/`, `include/hsl.h`, adapter, skema, dokumen, `SDK_MANIFEST.json` (SHA-256). Tidak berisi GUI. Diuji oleh `tools/test_sdk_package.py` (Linux).
+
+Tutorial lengkap ekspor SDK dan engine mentah (HSS Lab, API, baris perintah): [Ekspor SDK dan engine](#18-ekspor-sdk-engine).

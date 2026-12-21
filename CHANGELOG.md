@@ -8,6 +8,12 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Ekspor engine mentah dan tutorial ekspor
+**Aplikasi**
+- Op baru `engine_export` (tanpa dunia): menulis `exports/<nama>` berisi sumber engine terpilih (workspace Cargo mandiri), pustaka terbangun bila ada, header, dokumen, `README.txt`, dan `MANIFEST.json` (SHA-256). Kartu "Ekspor engine mentah" di menu Project HSS Lab. `sdk_export` kini menyertakan lebih banyak berkas adapter Godot dan dokumen.
+**Alat dan dokumentasi**
+- Halaman panduan baru "Ekspor SDK dan engine mentah" (tutorial, struktur hasil, batasan). Tes `api/tests/engine_export.rs` mengekspor lalu membangun hasilnya secara mandiri (offline).
+
 ### Fitur: Demografi yang dapat diatur
 **Simulasi dan modul**
 - `config.demography`: peluang lahir menurut jumlah anak dan usia ibu, jarak kelahiran, syarat uang, kematian Gompertz, kematian bayi. Preset `standar` (nilai lama, hasil dan hash identik; tidak ditulis ke JSON sehingga tidak ada migrasi skema), `stabil`, `tumbuh`, `menua`, `indonesia` (kurva usia UN WPP 2024, TFR dan kematian bayi BPS SUPAS 2025, harapan hidup World Bank 2024; batasan di DEMOGRAPHY.md).

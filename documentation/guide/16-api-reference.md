@@ -66,7 +66,8 @@ Semua operasi lewat satu pintu: `hsl_call(handle, '{"op":"...", ...}')` (C ABI),
 | scenario_run | config?, days?, seeds?, from_seed? |
 | benchmark | population?, days?, seed? |
 | api_log | limit? |
-| sdk_export | name |
+| sdk_export | name (tidak perlu dunia; menulis ke `exports/<name>`) |
+| engine_export | name, engines? (`all` atau daftar npc/love/moral/events), source? (true), libraries? (true) |
 
 ## Engine mandiri
 | Fungsi | op |

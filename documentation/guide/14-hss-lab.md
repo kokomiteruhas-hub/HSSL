@@ -18,7 +18,7 @@ HSS Lab adalah klien GUI di atas API publik. Menu di sisi kiri:
 | Narrative Lab | uji pustaka dialog |
 | Evaluation & SDK | kriteria engine dan info SDK |
 | World Configuration | parameter dunia baru |
-| Project | slot, ekspor/impor, ekspor paket SDK |
+| Project | slot, ekspor/impor, ekspor paket SDK, ekspor engine mentah (lihat [Ekspor SDK dan engine](#18-ekspor-sdk-engine)) |
 | NPC Editor | ubah kepribadian/nilai moral; buat warga baru |
 | Scenarios & Seeds | skenario, uji determinisme, benchmark |
 | Logs | log panggilan API dan aktivitas |
