@@ -66,6 +66,9 @@ Engine yang tidak dipilih tidak ada di paket (ukuran dan lisensi tetap minimal),
 - Godot 4.4.1 dan 4.8 diuji di CI (Linux dan Windows). Versi di antaranya dan yang lebih baru dari 4.8 tidak diuji; struktur dipertahankan Godot lewat `classdb_register_extension_class4`, tetapi itu asumsi.
 - Header Godot versi baru tidak tersedia di lingkungan pengembangan (tanpa Godot dan jaringan), jadi tidak diperiksa terhadap `--dump-gdextension-interface` versi baru.
 
+### Dua proyek contoh siap jalan
+Artifact `godot-contoh-linux` dan `godot-contoh-windows` dari workflow `gdext` berisi `godot-contoh-sdk/` (simulasi penuh) dan `godot-contoh-engine/` (NPC, Love, Moral, Random Event mentah). Keduanya dibuat dari hasil ekspor nyata dan sudah dijalankan di Godot headless sebelum diunggah. Untuk membuatnya sendiri: `cargo build --release` lalu `python tools/make_godot_examples.py <folder>`.
+
 ### Bukti
 - Linux, lokal: `cargo test --release --offline -p hsl-api --test gdext_mock` (HslSim) dan `-p hsl-gdext-engines` (HslEngine, memuat pustaka engine nyata) lolos; `nm -D` menunjukkan `hsl_gdext_init` dan `hsl_gdext_engines_init` diekspor.
 - Godot sungguhan, run 50939411078 (`tools/godot_ci.py`), tiap job menjalankan HASIL EKSPOR apa adanya sebagai proyek Godot headless: proyek `tests/godot_native` (HslSim, 13 pemeriksaan), paket `tools/package_sdk.py`, `sdk_export` dan `engine_export` (moral+events) dari server lokal, serta `tools/export_engine.py love`. Semua lolos di Linux dan Windows pada Godot 4.4.1 dan 4.8. Engine yang tidak dipilih memberi galat "tidak disertakan dalam paket ini" dan tidak ada di `bin/`; `hsl_gdext_init` terlihat diekspor (`nm -D`, `dumpbin`).

@@ -12,6 +12,10 @@ dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dib
 **Aplikasi**
 - Penyebab: installer Windows tidak menyertakan DLL (inti terhubung statis ke exe), sehingga `sdk_export` dan `engine_export` tidak menemukan pustaka. Perbaikan: installer kini menyertakan `hsl_api`, `hsl_npc`, `hsl_love`, `hsl_moral`, `hsl_events` (`.dll` dan `.dll.lib`) di folder `lib` aplikasi; pencarian pustaka kini memeriksa folder exe, `resources`, dan `lib`. `tools/windows_smoke.ps1` memeriksa pustaka ikut terpasang. Belum terverifikasi sampai CI Windows berjalan.
 
+### Fitur: Dua proyek contoh Godot dari hasil ekspor
+**Alat dan dokumentasi**
+- `tools/make_godot_examples.py` membuat `godot-contoh-sdk` (dari `package_sdk.py`, kelas `HslSim`) dan `godot-contoh-engine` (dari `export_engine.py all`, empat engine mentah, termasuk alur NPC dan Love). `gdext.yml` menjalankan keduanya di Godot headless (selftest, dan UI demo SDK selama 120 frame) lalu mengunggahnya sebagai artifact `godot-contoh-linux` dan `godot-contoh-windows`. Lolos di Linux dan Windows, Godot 4.4.1 dan 4.8 (run 50941591870).
+
 ### Fitur: SDK dan engine mentah langsung bisa dipakai di Godot 4 standar
 **Engine / pustaka**
 - `hsl_api` kini mengekspor `hsl_gdext_init` (kelas `HslSim`), port Rust dari `hsl_gdext.c`; tanpa crate eksternal, `catch_unwind` di setiap titik masuk. Ekspor `hsl_*` yang ada tidak berubah.
