@@ -17,10 +17,12 @@ def check(ok, name, extra=""):
     if not ok: fails.append(name)
 
 
-def run_godot(godot, project, markers, absent=(), timeout=240):
+def run_godot(godot, project, markers, absent=(), timeout=240, ui=False):
     """Jalankan `godot --headless --path project -- --selftest`; kembalikan teks log."""
     log = pathlib.Path(tempfile.mkdtemp()) / "godot.log"
-    cmd = [str(godot), "--headless", "--path", str(project), "--log-file", str(log), "--", "--selftest"]
+    # ui=True: jalankan antarmuka demo (bukan --selftest) selama beberapa frame untuk memastikan UI terbangun tanpa galat skrip
+    tail = ["--quit-after", "120"] if ui else ["--", "--selftest"]
+    cmd = [str(godot), "--headless", "--path", str(project), "--log-file", str(log), *tail]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         code = r.returncode
@@ -85,7 +87,13 @@ def main():
     # 5. engine mentah lewat tools/export_engine.py (love dan moral)
     ee = work / "eng-py"
     subprocess.run([sys.executable, str(ROOT / "tools/export_engine.py"), "love", str(ee)], check=True)
-    text = run_godot(godot, ee / "godot_project", ["ENGINE GODOT: LOLOS", "ENGINE love: tersedia", "ENGINE moral: tidak disertakan", "love.apply #3"])
+    run_godot(godot, ee / "godot_project", ["ENGINE GODOT: LOLOS", "ENGINE love: tersedia", "ENGINE moral: tidak disertakan", "love.apply #3"])
+    # 6. dua proyek contoh (SDK penuh dan empat engine mentah) dibuat dari hasil ekspor, dijalankan apa adanya, lalu disimpan
+    ex = pathlib.Path(os.environ.get("CONTOH_OUT", str(work / "contoh")))
+    subprocess.run([sys.executable, str(ROOT / "tools/make_godot_examples.py"), str(ex)], check=True)
+    run_godot(godot, ex / "godot-contoh-sdk", ["DEMO GODOT: LOLOS"])
+    run_godot(godot, ex / "godot-contoh-sdk", ["Dunia dibuat"], absent=["SCRIPT ERROR", "Parse Error", "GALAT"], ui=True)
+    run_godot(godot, ex / "godot-contoh-engine", ["ENGINE GODOT: LOLOS", "ENGINE npc: tersedia", "ENGINE love: tersedia", "ENGINE moral: tersedia", "ENGINE events: tersedia", "npc.retrieve menemukan 1 ingatan", "love.apply #3"], absent=["tidak disertakan dalam paket ini"])
     print("PENGUJIAN GODOT PAKET: " + ("LOLOS" if not fails else f"GAGAL ({len(fails)})"))
     sys.exit(1 if fails else 0)
 

@@ -14,7 +14,7 @@ func call_engine(name: String, req: Dictionary) -> Dictionary:
 
 # PENTING: JSON.parse_string di Godot menghasilkan SEMUA angka sebagai float (1 menjadi 1.0), sedangkan engine meminta
 # bilangan bulat untuk id dan tick. Sebelum mengirim ulang status yang pernah diterima, ubah kembali field bilangan bulat.
-const INT_KEYS := ["from", "to", "since", "tick", "id", "uid", "seed", "next_uid"]
+const INT_KEYS := ["from", "to", "since", "tick", "id", "uid", "seed", "next_uid", "about", "limit", "next_memory_id", "forgotten_total", "memory_id", "target"]
 
 func fix_ints(v):
 	if v is Dictionary:
@@ -57,6 +57,21 @@ func _ready() -> void:
 		check(defs.get("ok") == true, "events.default_defs")
 		var result = defs.get("result")
 		print("[HSS] definisi event: ", (result.size() if result is Array or result is Dictionary else 0))
+	if "npc" in present:
+		# Alur NPC: new_mind -> experience -> retrieve -> tick. "mind" (status NPC) disimpan oleh kita dan dikirim ulang.
+		var nm := call_engine("npc", {"op": "new_mind", "id": 1, "seed": 5})
+		check(nm.get("ok") == true, "npc.new_mind")
+		var mind = nm.get("result")
+		var ex := call_engine("npc", {"op": "experience", "mind": mind, "tick": 1, "kind": "greet", "about": 2,
+			"valence": 0.5, "intensity": 0.4, "origin": "game:1"})
+		check(ex.get("ok") == true, "npc.experience %s" % str(ex.get("error", "")))
+		mind = fix_ints(ex.get("result", {}).get("mind", mind))
+		var rt := call_engine("npc", {"op": "retrieve", "mind": mind, "tick": 2, "about": 2, "limit": 3})
+		check(rt.get("ok") == true and rt.get("result", {}).get("memories", []).size() == 1, "npc.retrieve menemukan 1 ingatan %s" % str(rt.get("error", "")))
+		mind = fix_ints(rt.get("result", {}).get("mind", mind))
+		var tk := call_engine("npc", {"op": "tick", "mind": mind, "hours": 1, "tick": 2})
+		check(tk.get("ok") == true, "npc.tick %s" % str(tk.get("error", "")))
+		print("[HSS] emosi NPC setelah 1 jam: ", tk.get("result", {}).get("mind", {}).get("emotions"))
 	if "love" in present:
 		# Alur ikatan: new_bond -> apply. Ikatan (state) dikirim ulang oleh kita pada tiap panggilan.
 		var nb := call_engine("love", {"op": "new_bond", "from": 1, "to": 2, "context": "acquaintance", "tick": 0})
