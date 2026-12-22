@@ -61,7 +61,7 @@ func _ready() -> void:
 		# Alur NPC: new_mind -> experience -> retrieve -> tick. "mind" (status NPC) disimpan oleh kita dan dikirim ulang.
 		var nm := call_engine("npc", {"op": "new_mind", "id": 1, "seed": 5})
 		check(nm.get("ok") == true, "npc.new_mind")
-		var mind = nm.get("result")
+		var mind = fix_ints(nm.get("result"))
 		var ex := call_engine("npc", {"op": "experience", "mind": mind, "tick": 1, "kind": "greet", "about": 2,
 			"valence": 0.5, "intensity": 0.4, "origin": "game:1"})
 		check(ex.get("ok") == true, "npc.experience %s" % str(ex.get("error", "")))
