@@ -13,17 +13,18 @@ func call_engine(name: String, req: Dictionary) -> Dictionary:
 	return parsed if parsed is Dictionary else {"ok": false, "error": "respons bukan JSON"}
 
 # PENTING: JSON.parse_string di Godot menghasilkan SEMUA angka sebagai float (1 menjadi 1.0), sedangkan engine meminta
-# bilangan bulat untuk id dan tick. Sebelum mengirim ulang status yang pernah diterima, ubah kembali field bilangan bulat.
-const INT_KEYS := ["from", "to", "since", "tick", "id", "uid", "seed", "next_uid", "about", "limit", "next_memory_id", "forgotten_total", "memory_id", "target"]
-
+# bilangan bulat untuk id, tick, dan hitungan. Sebelum mengirim ulang status yang pernah diterima, ubah setiap float yang
+# bulat (1.0, 0.0) kembali menjadi int. Engine menerima int juga untuk field desimal, jadi aturan ini aman dipakai menyeluruh.
 func fix_ints(v):
 	if v is Dictionary:
 		var out := {}
 		for k in v:
-			out[k] = int(v[k]) if (INT_KEYS.has(k) and v[k] is float) else fix_ints(v[k])
+			out[k] = fix_ints(v[k])
 		return out
 	if v is Array:
 		return v.map(func(x): return fix_ints(x))
+	if v is float and v == floor(v) and abs(v) < 9.0e15:
+		return int(v)
 	return v
 
 func available(name: String) -> bool:

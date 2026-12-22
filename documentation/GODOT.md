@@ -69,7 +69,7 @@ Engine yang tidak dipilih tidak ada di paket (ukuran dan lisensi tetap minimal),
 ### Bukti
 - Linux, lokal: `cargo test --release --offline -p hsl-api --test gdext_mock` (HslSim) dan `-p hsl-gdext-engines` (HslEngine, memuat pustaka engine nyata) lolos; `nm -D` menunjukkan `hsl_gdext_init` dan `hsl_gdext_engines_init` diekspor.
 - Godot sungguhan, run 50939411078 (`tools/godot_ci.py`), tiap job menjalankan HASIL EKSPOR apa adanya sebagai proyek Godot headless: proyek `tests/godot_native` (HslSim, 13 pemeriksaan), paket `tools/package_sdk.py`, `sdk_export` dan `engine_export` (moral+events) dari server lokal, serta `tools/export_engine.py love`. Semua lolos di Linux dan Windows pada Godot 4.4.1 dan 4.8. Engine yang tidak dipilih memberi galat "tidak disertakan dalam paket ini" dan tidak ada di `bin/`; `hsl_gdext_init` terlihat diekspor (`nm -D`, `dumpbin`).
-- Temuan: `JSON.parse_string` Godot menghasilkan semua angka sebagai float, sedangkan engine meminta integer untuk id/tick; status yang dikirim ulang harus dikonversi (`fix_ints` di `engine_template/main.gd`). Ini ditemukan oleh CI pada percobaan pertama dan sudah diperbaiki.
+- Temuan: `JSON.parse_string` Godot menghasilkan semua angka sebagai float, sedangkan engine meminta integer untuk id, tick, dan hitungan; status yang dikirim ulang harus dikonversi: ubah setiap float bulat menjadi int (`fix_ints` di `engine_template/main.gd`; engine menerima int juga untuk field desimal). Ditemukan oleh CI pada percobaan pertama dan kedua (NPC mind, ikatan Love) dan sudah diperbaiki.
 
 Batasan: belum diuji di build ekspor game, Android, macOS (di luar cakupan), maupun editor non-headless.
 

@@ -140,7 +140,7 @@ Contoh alur cinta (data hubungan dibawa oleh game): buat hubungan dengan `love.n
 
 **Status jujur:** sama seperti Paket SDK (diuji di CI Linux dan Windows, Godot 4.4.1 dan 4.8).
 
-**Hati-hati angka di Godot:** `JSON.parse_string` mengubah semua angka menjadi desimal (1 menjadi 1.0), padahal id dan tick harus bilangan bulat. Sebelum mengirim ulang data yang diterima dari engine, ubah id dan tick kembali menjadi bilangan bulat. Contoh fungsinya (`fix_ints`) ada di `godot_project/main.gd`.
+**Hati-hati angka di Godot:** `JSON.parse_string` mengubah semua angka menjadi desimal (1 menjadi 1.0), padahal id, tick, dan hitungan harus bilangan bulat. Sebelum mengirim ulang data yang diterima dari engine, ubah setiap angka desimal yang bulat (1.0, 0.0) kembali menjadi bilangan bulat; engine tetap menerima bilangan bulat untuk field desimal. Contoh fungsinya (`fix_ints`) ada di `godot_project/main.gd`.
 
 ### Cara lain: baris perintah
 ```
