@@ -8,6 +8,12 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Fitur: Serah-terima engine mentah untuk RPG Creator
+- **Aplikasi/alat:** `tools/package_handoff.py` menyusun zip serah-terima dari hasil ekspor engine mentah: keempat engine (npc, love, moral, events), jembatan `hsl_gdext_engines`, `godot_project/`, dokumen, dan panduan. Menolak membuat zip bila ada engine hilang, peringatan di MANIFEST, atau SHA-256 tidak cocok (`--allow-partial` untuk sebagian). Diuji lokal di Linux; belum diuji di dalam RPG Creator.
+- **Panduan:** halaman baru "Memakai engine mentah di RPG Creator" (pola `HssBrain.gd`, daftar status yang harus disimpan).
+- **Engine/contoh:** contoh Godot engine mentah kini juga menjalankan `moral.evaluate` dan 99 langkah `events.step` (diverifikasi di CI gdext).
+- **Uji:** smoke Windows kini memanggil `engine_export` lewat aplikasi terpasang dan memastikan jembatan Godot ikut di `lib/` dan `godot_project/bin/`.
+
 ### Perbaikan: pustaka tidak ikut ekspor
 **Aplikasi**
 - Penyebab: installer Windows tidak menyertakan DLL (inti terhubung statis ke exe), sehingga `sdk_export` dan `engine_export` tidak menemukan pustaka. Perbaikan: installer kini menyertakan `hsl_api`, `hsl_npc`, `hsl_love`, `hsl_moral`, `hsl_events` (`.dll` dan `.dll.lib`) di folder `lib` aplikasi; pencarian pustaka kini memeriksa folder exe, `resources`, dan `lib`. `tools/windows_smoke.ps1` memeriksa pustaka ikut terpasang. Belum terverifikasi sampai CI Windows berjalan.

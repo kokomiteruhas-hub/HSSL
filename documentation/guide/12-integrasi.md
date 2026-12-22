@@ -10,7 +10,7 @@
 | **Unity** (`adapters/unity`) | Implemented but Untested | kode ditulis dan dilintas-periksa simbolnya; belum dikompilasi di Unity (ditunda) |
 | **Unreal** (`adapters/unreal`) | Implemented but Untested | idem; belum dikompilasi di Unreal (ditunda) |
 | **Android** (`libhsl_api.so`) | Built, belum dijalankan | CI membangun aarch64 dan x86_64; adapter/APK: Planned |
-| **RPG Creator** (RPG Maker dsb.) | Unsupported | tidak ada adapter, plugin, atau uji. Secara teori mesin yang dapat memuat pustaka C bisa memakai C ABI, tetapi itu belum dibuktikan |
+| **RPG Creator** (aplikasi pembuat game di atas Godot) | Engine mentah di Godot: Tested (CI). Di dalam RPG Creator dan game hasil ekspornya: Not tested | lihat [Memakai engine mentah di RPG Creator](#21-integrasi-rpg-creator). Zip serah-terima: `tools/package_handoff.py` |
 | **macOS** | Unsupported | di luar cakupan |
 
 ## Prinsip semua integrasi

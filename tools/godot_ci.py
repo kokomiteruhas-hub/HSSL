@@ -93,7 +93,7 @@ def main():
     subprocess.run([sys.executable, str(ROOT / "tools/make_godot_examples.py"), str(ex)], check=True)
     run_godot(godot, ex / "godot-contoh-sdk", ["DEMO GODOT: LOLOS"])
     run_godot(godot, ex / "godot-contoh-sdk", ["Dunia dibuat"], absent=["SCRIPT ERROR", "Parse Error", "GALAT"], ui=True)
-    run_godot(godot, ex / "godot-contoh-engine", ["ENGINE GODOT: LOLOS", "ENGINE npc: tersedia", "ENGINE love: tersedia", "ENGINE moral: tersedia", "ENGINE events: tersedia", "npc.retrieve menemukan 1 ingatan", "love.apply #3"], absent=["tidak disertakan dalam paket ini"])
+    run_godot(godot, ex / "godot-contoh-engine", ["ENGINE GODOT: LOLOS", "ENGINE npc: tersedia", "ENGINE love: tersedia", "ENGINE moral: tersedia", "ENGINE events: tersedia", "npc.retrieve menemukan 1 ingatan", "love.apply #3", "moral.evaluate", "events.step"], absent=["tidak disertakan dalam paket ini"])
     print("PENGUJIAN GODOT PAKET: " + ("LOLOS" if not fails else f"GAGAL ({len(fails)})"))
     sys.exit(1 if fails else 0)
 

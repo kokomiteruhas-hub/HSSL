@@ -53,11 +53,31 @@ func _ready() -> void:
 		var norms := call_engine("moral", {"op": "standard_norms"})
 		check(norms.get("ok") == true, "moral.standard_norms")
 		print("[HSS] norma standar: ", norms.get("result"))
+		# Nilai moral NPC + tindakan + norma + situasi -> putusan. Semua masukan dikirim sendiri oleh game.
+		var values := {"empathy": 0.8, "honesty": 0.7, "fairness": 0.7, "loyalty": 0.6, "responsibility": 0.6, "principle": 0.7}
+		var act := {"name": "insult", "harm": 0.7, "deception": 0, "unfairness": 0.2, "betrayal": 0.1, "neglect": 0, "care": 0}
+		var ev := call_engine("moral", {"op": "evaluate", "values": values, "act": act, "norms": fix_ints(norms.get("result")),
+			"situation": {"need": 0.0, "provocation": 0.8, "closeness": -0.2, "witnesses": 2}})
+		check(ev.get("ok") == true and ev.get("result", {}).has("score"), "moral.evaluate %s" % str(ev.get("error", "")))
+		print("[HSS] putusan moral: skor ", ev.get("result", {}).get("score"))
 	if "events" in present:
 		var defs := call_engine("events", {"op": "default_defs"})
 		check(defs.get("ok") == true, "events.default_defs")
 		var result = defs.get("result")
 		print("[HSS] definisi event: ", (result.size() if result is Array or result is Dictionary else 0))
+		# Satu langkah event: state (event aktif, tertunda, cooldown) disimpan game. Seed dibuat game dari penghitungnya sendiri
+		# (bukan memakai seed keluaran engine) supaya selalu bilangan bulat kecil dan hasilnya bisa diulang.
+		var ev_state := {"next_uid": 0, "active": [], "pending": [], "cooldown": {}}
+		var fired_total := 0
+		for tick in range(6, 600, 6):
+			var st := call_engine("events", {"op": "step", "defs": fix_ints(result), "state": fix_ints(ev_state), "seed": 99 * 1000 + tick,
+				"tick": tick, "subjects": [], "world": {"day": tick / 24, "rainfall": 0.8, "avg_mood": 0.3, "avg_trust": 0.5, "unemployment": 0.1, "price_index": 1.0, "business_cash": 1.0}})
+			if st.get("ok") != true:
+				check(false, "events.step tick %d: %s" % [tick, str(st.get("error", ""))])
+				break
+			ev_state = st.get("result", {}).get("state", ev_state)
+			fired_total += st.get("result", {}).get("fired", []).size()
+		check(failures == 0, "events.step 99 langkah, event terpicu: %d" % fired_total)
 	if "npc" in present:
 		# Alur NPC: new_mind -> experience -> retrieve -> tick. "mind" (status NPC) disimpan oleh kita dan dikirim ulang.
 		var nm := call_engine("npc", {"op": "new_mind", "id": 1, "seed": 5})
