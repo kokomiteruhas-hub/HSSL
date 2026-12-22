@@ -45,11 +45,11 @@ const assert = require('assert');
   if (shots) await page.screenshot({ path: `${shots}/help-search.png` });
   // tautan internal + kembali
   await page.locator('#help-q').fill('');
-  await page.locator('.help-toc button', { hasText: 'Pengenalan HSS' }).click();
-  await page.locator('.md a.hl', { hasText: 'Instalasi' }).first().click();
-  await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Instalasi'));
+  await page.locator('.help-toc button', { hasText: 'Mulai di sini' }).click();
+  await page.locator('.md a.hl', { hasText: 'Pemasangan' }).first().click();
+  await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Pemasangan'));
   await page.getByRole('button', { name: '← Kembali' }).click();
-  await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Pengenalan'));
+  await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Mulai'));
   // tabel dan blok kode dirender
   await page.locator('.help-toc button', { hasText: 'Tutorial' }).click();
   await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Tutorial'));

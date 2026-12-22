@@ -27,7 +27,7 @@ Proyek Rust lain cukup: `hsl-love = { path = "hsl/love_engine" }`.
 | Python | examples/python/engines.py | diuji |
 | Unity (C#) | adapters/unity/HslSimulation.cs | belum diuji (ditunda) |
 | Godot .NET | adapters/godot/HslNode.cs + berkas Unity | diuji di CI Linux dan Windows (Godot 4.4.1) |
-| Godot GDScript | adapters/godot/gdextension | diuji di CI Linux dan Windows (Godot 4.4.1) |
+| Godot GDScript | adapters/godot/gdextension, project_template, engine_template | Rust; diuji dengan Godot palsu (Linux); uji Godot sungguhan menunggu CI (lihat GODOT.md) |
 | Unreal | adapters/unreal/HslSubsystem.h | belum diuji (ditunda) |
 
 ## Contoh C

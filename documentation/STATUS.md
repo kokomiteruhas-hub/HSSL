@@ -31,7 +31,7 @@ Player dan Reputasi: tes `player_*`, `reputation_*`, `theft_*`, `told_*`, `bysta
 *Puncak proses mencakup simpan dan muat (dua dunia di memori). Angka 0.1.0 lama (123/467 MB) tidak sebanding. 1000 NPC: lihat [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Ditulis, BELUM diverifikasi
-- Adapter Unity dan Unreal: ditulis, belum dikompilasi/diuji (ditunda). Adapter Godot .NET dan GDExtension native: Tested di CI Linux dan Windows, Godot 4.4.1 (GODOT.md). Android: `libhsl_api.so` Built (aarch64, x86_64), belum dijalankan di perangkat.
+- Adapter Unity dan Unreal: ditulis, belum dikompilasi/diuji (ditunda). Adapter Godot .NET: Tested di CI Linux dan Windows, Godot 4.4.1. GDExtension native (HslSim dan HslEngine, kini Rust, tanpa kompilasi pengguna): Implemented; Tested hanya dengan Godot palsu di Linux, uji Godot sungguhan menunggu CI `gdext.yml` (GODOT.md). Android: `libhsl_api.so` Built (aarch64, x86_64), belum dijalankan di perangkat.
 - DLL memerlukan VCRUNTIME140.dll pada komputer tujuan.
 
 ## Belum ada

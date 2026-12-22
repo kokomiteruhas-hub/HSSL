@@ -1,109 +1,160 @@
-# Ekspor SDK dan engine mentah
+# Ekspor SDK dan engine mentah (untuk dipakai di game)
 
-Halaman ini menjelaskan dua jenis ekspor. Pilih sesuai kebutuhan:
+Halaman ini menjelaskan cara "mengeluarkan" HSS dari HSS Lab supaya bisa dipakai di game Anda. Ada dua pilihan. Pilih satu.
 
-| | Paket SDK | Engine mentah |
+## Mana yang saya pilih?
+
+| | **Paket SDK** | **Engine mentah** |
 |---|---|---|
-| Isi | Simulation Core + API lengkap (`hsl_api`), adapter, skema, contoh | Hanya 1–4 engine (NPC, Love, Moral, Random Event) |
-| Ada dunia/masyarakat? | Ya (`hsl_create`, `hsl_call`) | **Tidak**. Engine tidak punya dunia; Anda yang menyimpan status |
-| Cocok untuk | Game yang ingin memakai simulasi masyarakat utuh | Game yang sudah punya dunia sendiri dan hanya butuh otak NPC, ikatan cinta, moral, atau pemicu kejadian |
-| Status | Implemented & Tested (paket Linux; dibangun juga di CI Windows) | Implemented & Tested (ekspor + bangun mandiri diuji di Linux) |
+| Analoginya | Mobil yang sudah dirakit | Mesin mobil saja |
+| Isinya | Dunia penuh: penduduk, keluarga, ekonomi, kejadian, dialog | Satu sampai empat "otak" kecil: NPC, Love (cinta), Moral, Random Event |
+| Siapa yang menyimpan data? | HSS | **Game Anda** |
+| Cocok jika | Anda ingin masyarakat yang hidup tanpa membangunnya sendiri | Game Anda sudah punya dunia sendiri dan hanya butuh otaknya |
 
-Semua ekspor ditulis ke `<folder simpan>/exports/<nama>`. Folder simpan adalah folder tempat HSS Lab menyimpan dunia (`--saves` pada `hsl-server`).
+Jika ragu, pilih **Paket SDK**.
 
-## A. Tutorial: mengekspor paket SDK
+Di mana hasilnya? Selalu di folder `exports/<nama>` di dalam folder simpan HSS Lab. Aplikasi menampilkan lokasi lengkapnya setelah ekspor selesai.
 
-### Cara 1: dari HSS Lab (paling mudah)
-1. Buka HSS Lab, pilih menu **Project**.
-2. Pada kartu **Ekspor paket SDK**, isi *Nama* (huruf, angka, `-`, `_`), misalnya `sdk-gameku`.
-3. Klik tombol ekspor. Hasilnya muncul sebagai folder, jumlah berkas, dan daftar peringatan bila ada.
-4. Buka folder `exports/sdk-gameku`. Berkas `MANIFEST.json` mencantumkan SHA-256 setiap berkas.
+Dua istilah yang muncul:
+- **Pustaka** (DLL di Windows, `.so` di Linux): berkas berisi kode HSS yang sudah jadi. Game memakainya, Anda tidak perlu membangunnya.
+- **Godot standar**: Godot 4.4 atau lebih baru, edisi biasa. Edisi ".NET/C#" tidak diperlukan.
 
-Ekuivalen API (bisa dijalankan tanpa dunia):
+---
+
+## A. Ekspor paket SDK
+
+### Langkah demi langkah (di HSS Lab)
+1. Buka HSS Lab, lalu pilih menu **Project**.
+2. Cari kartu **Ekspor paket SDK**.
+3. Isi **Nama**, misalnya `sdk-gameku`. Boleh huruf, angka, `-`, dan `_`.
+4. Klik tombol ekspor.
+5. Baca hasilnya. Jika ada **peringatan**, baca dulu. Peringatan umum: pustaka tidak ditemukan.
+6. Buka folder `exports/sdk-gameku`.
+
+Hal yang sama bisa dilakukan lewat perintah (dijalankan otomatis oleh pengujian panduan ini):
 ```hss-request
 {"op":"sdk_export","name":"panduan-sdk"}
 ```
-Isi tipikal: `include/hsl.h`, adapter (`generic`, `godot`), contoh, dokumen, dan `lib/` berisi pustaka `hsl_api` bila ditemukan di samping aplikasi. Bila pustaka tidak ditemukan, hasil memuat peringatan, bukan kegagalan diam-diam.
 
-### Cara 2: dari baris perintah (paket lengkap)
+### Apa isi paketnya?
+| Folder atau berkas | Gunanya |
+|---|---|
+| `godot_project/` | Proyek Godot yang langsung bisa dibuka. Lihat bagian "Memakai di Godot" |
+| `lib/` | Pustaka HSS (`hsl_api.dll` atau `libhsl_api.so`) |
+| `include/hsl.h` | Daftar fungsi untuk game berbahasa C/C++ |
+| `adapters/` | Pembungkus untuk engine game (Godot, Unity, Unreal) |
+| `docs/` | Dokumentasi |
+| `MANIFEST.json` | Daftar semua berkas beserta "sidik jari" (SHA-256) masing-masing |
+
+### Apakah paketnya utuh? (opsional)
+Setiap berkas di `MANIFEST.json` punya sidik jari SHA-256. Hitung ulang sidik jari berkas (misalnya `sha256sum lib/libhsl_api.so`), lalu bandingkan. Jika sama, berkas tidak rusak atau berubah. Ini bukan jaminan keamanan sumbernya.
+
+### Memakai di Godot 4 standar (tanpa kompilasi)
+1. Buka folder `godot_project/` di Godot 4.4 atau lebih baru.
+2. Tekan **F5**. Demo muncul: buat dunia, majukan waktu, lihat penduduk, dialog, simpan, dan muat.
+3. Untuk memakainya di skrip Anda sendiri:
+```gdscript
+var sim = HslSim.new()
+var hasil = JSON.parse_string(sim.call_json('{"op":"status"}'))
+```
+`call_json` adalah satu-satunya pintu masuk. Kirim perintah dalam bentuk teks JSON, terima jawaban teks JSON. Daftar perintah ada di [API Reference](#16-api-reference).
+
+Tiga fungsi `HslSim`: `call_json(teks)`, `abi_version()` (mengembalikan "1.0"), dan `set_save_root(folder)` (panggil sebelum perintah pertama jika ingin mengatur folder simpanan). Dua `HslSim` adalah dua dunia yang terpisah.
+
+**Status jujur:** ditulis dalam Rust dan diuji memakai Godot tiruan di Linux. Pengujian di Godot sungguhan dijalankan otomatis oleh GitHub Actions (`gdext.yml`); hasilnya dicatat di dokumen [GODOT](#GODOT). Godot 4.8 belum pernah diuji.
+
+### Cara lain: lewat baris perintah
 Butuh Python 3 dan hasil `cargo build --release`:
 ```
-cargo build --release
-python tools/package_sdk.py --out paket-sdk --lib-dir target/release
+python tools/package_sdk.py --out paket-sdk --modules api --adapters generic,godot
 ```
-Opsi: `--modules api,npc,love,moral,events` (pustaka mana yang disertakan), `--adapters generic,godot,unity,unreal`, `--static`. Folder tujuan harus kosong. Hasil: `lib/`, `include/hsl.h`, `adapters/`, `docs/`, `schemas/` (skema JSON), `examples/`, dan `SDK_MANIFEST.json`.
-
-### Memverifikasi paket
-`MANIFEST.json` / `SDK_MANIFEST.json` berisi `path`, `bytes`, dan `sha256` per berkas. Hitung ulang hash berkas (mis. `sha256sum lib/libhsl_api.so`) dan bandingkan. Ini mendeteksi berkas rusak atau berubah, bukan menjamin keamanan sumbernya.
-
-### Memakai di game
-1. Salin `lib/` dan `include/hsl.h` ke proyek game.
-2. Tautkan pustaka `hsl_api`; panggil `hsl_create`, `hsl_call` (JSON masuk, JSON keluar), bebaskan string dengan `hsl_free_string`, lalu `hsl_destroy`. Lihat [Integrasi](#12-integrasi).
-3. Untuk Godot ikuti [GODOT](#GODOT). Adapter Unity/Unreal berstatus Implemented but Untested (ditunda).
+Folder tujuan harus kosong. Hasilnya sama, termasuk `godot_project/`.
 
 ### Batasan
-- Pustaka yang disertakan hanya untuk platform tempat Anda membangunnya (Windows `.dll`, Linux `.so`). macOS tidak didukung.
-- Lisensi proyek belum ditetapkan; putuskan sebelum mendistribusikan paket.
+- Pustaka hanya untuk sistem tempat ia dibangun. Ekspor dari HSS Lab di Windows hanya berisi `hsl_api.dll`. Untuk Linux, ambil `libhsl_api.so` dari hasil build Linux dan taruh di `godot_project/bin/`.
+- macOS dan Android belum didukung oleh paket ini.
+- Lisensi proyek belum ditetapkan. Putuskan sebelum membagikan paket.
 
-## B. Engine mentah
+---
+
+## B. Ekspor engine mentah
 
 ### Apa itu engine mentah?
-Engine mentah adalah satu pustaka mandiri per engine: `hsl_npc`, `hsl_love`, `hsl_moral`, `hsl_events`. Tiap engine adalah fungsi murni: Anda mengirim JSON (status + masukan) dan menerima JSON (status baru). Engine **tidak** menyimpan dunia, jam, atau daftar NPC. Anda memegang statusnya (mis. objek `bond` dari Love) dan mengirimkannya kembali pada panggilan berikutnya. Hasil sama untuk masukan sama (deterministik).
+Satu engine adalah "otak" kecil yang tidak punya ingatan. Anda menyerahkan data (misalnya kondisi seorang NPC), ia menghitung, lalu mengembalikan hasil. Setelah itu ia lupa semuanya.
 
-| Engine | Fungsi C | Operasi |
+Artinya **game Anda yang menyimpan datanya** dan menyerahkannya lagi pada panggilan berikutnya. Seperti koki yang hanya memasak apa yang diberikan: bahan dan resep datang dari Anda.
+
+| Engine | Gunanya | Nama pemanggilan |
 |---|---|---|
-| NPC | `hsl_npc_call` / `hsl_npc_free` | new_mind, tick, experience, retrieve, consolidate, learn, learn_fact, decide |
-| Love | `hsl_love_call` / `hsl_love_free` | new_bond, apply, decay, describe |
-| Moral | `hsl_moral_call` / `hsl_moral_free` | evaluate, aftermath, standard_norms |
-| Random Event | `hsl_events_call` / `hsl_events_free` | default_defs, step |
+| NPC | Memutuskan apa yang dilakukan seorang NPC | `npc` |
+| Love | Hubungan, rasa suka, dan cinta antar dua orang | `love` |
+| Moral | Menilai apakah suatu tindakan benar atau salah | `moral` |
+| Random Event | Memunculkan kejadian acak | `events` |
 
-Aturan memori: setiap string hasil `*_call` wajib dibebaskan dengan `*_free` dari pustaka yang sama.
+Engine mentah **tidak** punya dunia, jam, daftar penduduk, kelahiran, atau keluarga. Jika butuh itu, pakai Paket SDK.
 
-### Yang disertakan dan yang tidak
-Disertakan: sumber engine + `shared` (JSON, RNG), header `hsl.h`/`hsl.hpp`, dokumen engine, pustaka terbangun (bila ada), `README.txt`, dan `MANIFEST.json` dengan SHA-256. **Tidak** disertakan: Simulation Core, API dunia, GUI, adapter engine game.
+### Langkah demi langkah (di HSS Lab)
+1. Buka menu **Project**, kartu **Ekspor engine mentah**.
+2. Isi **Nama**.
+3. Centang engine yang Anda butuhkan. **Hanya yang dicentang yang ikut.**
+4. Centang **Pustaka** (siap pakai) dan/atau **Sumber** (kode, jika ingin membangun sendiri).
+5. Klik tombol ekspor dan baca peringatan jika ada.
 
-### Cara 1: dari HSS Lab
-1. Menu **Project**, kartu **Ekspor engine mentah**.
-2. Isi nama, centang engine yang diinginkan.
-3. Centang **Sumber** (proyek Rust yang bisa dibangun ulang) dan/atau **Pustaka** (biner yang sudah terbangun).
-4. Klik ekspor. Hasil menampilkan folder, jumlah berkas, dan peringatan.
-
-### Cara 2: lewat API
+Lewat perintah (diuji otomatis):
 ```hss-request
 {"op":"engine_export","name":"panduan-engine","engines":["moral","events"],"source":true,"libraries":false}
 ```
-Argumen: `name`; `engines` = `"all"` atau daftar (`npc`, `love`, `moral`, `events`); `source` (bawaan true); `libraries` (bawaan true). Ditolak bila nama tidak valid, engine tidak dikenal, daftar kosong, atau `source` dan `libraries` sama-sama false. Nama yang sudah dipakai juga ditolak agar ekspor lama tidak tertimpa.
+Pilihan: `engines` berisi `"all"` atau daftar nama engine. `source` dan `libraries` bernilai `true` atau `false`. Keduanya tidak boleh `false` bersamaan. Nama yang sudah dipakai ditolak, supaya ekspor lama tidak tertimpa.
 
-### Cara 3: dari baris perintah
+### Apa isi hasilnya?
+```
+exports/<nama>/
+  godot_project/   Proyek Godot siap pakai (buka, F5)
+  lib/             Pustaka engine yang Anda pilih + jembatan Godot
+  source/          Kode sumber (workspace Cargo mandiri)
+  include/         Daftar fungsi untuk C/C++
+  docs/            Penjelasan tiap engine
+  README.txt       Petunjuk singkat
+  MANIFEST.json    Daftar berkas + SHA-256
+```
+Jika pustaka tidak ditemukan di folder aplikasi, hasilnya tetap dibuat, disertai **peringatan** yang menyebut pustaka mana yang hilang.
+
+### Memakai di Godot 4 standar (tanpa kompilasi)
+1. Buka `godot_project/` di Godot 4.4 atau lebih baru.
+2. Tekan **F5**. Hasil panggilan engine muncul di panel *Output*.
+3. Di skripmu sendiri:
+```gdscript
+var eng = HslEngine.new()
+var hasil = JSON.parse_string(eng.moral('{"op":"standard_norms"}'))
+```
+Metode yang tersedia: `eng.npc(teks)`, `eng.love(teks)`, `eng.moral(teks)`, `eng.events(teks)`.
+
+Jika Anda memanggil engine yang **tidak** ikut dalam paket, Anda mendapat jawaban ini (bukan crash):
+```json
+{"ok": false, "error": "engine npc tidak disertakan dalam paket ini"}
+```
+
+Contoh alur cinta (data hubungan dibawa oleh game): buat hubungan dengan `love.new_bond`, lalu setiap ada kejadian kirim `love.apply` dengan hubungan terakhir, dan simpan hubungan baru dari jawabannya. Kode lengkapnya ada di `godot_project/main.gd`.
+
+**Cara kerjanya:** `bin/` berisi jembatan `hsl_gdext_engines` ditambah pustaka engine yang dipilih. Jembatan membuka pustaka engine hanya saat dipakai. Itu sebabnya engine yang tidak dipilih benar-benar tidak ikut paket.
+
+**Status jujur:** sama seperti Paket SDK: diuji dengan Godot tiruan di Linux; uji Godot sungguhan menunggu hasil CI.
+
+### Cara lain: baris perintah
 ```
 python tools/export_engine.py moral ./engine-moral
 python tools/export_engine.py all ./engine-semua
 ```
-Menyalin `core/shared` dan engine terpilih menjadi workspace Cargo mandiri (folder tujuan harus kosong).
+Folder tujuan harus kosong. Pustaka diambil dari `target/release` (ubah dengan `--lib-dir`).
 
-### Struktur hasil (`engine_export`)
+### Membangun sendiri dari sumber (opsional)
+Jika Anda memilih **Sumber**, buka terminal di folder `source/`:
 ```
-exports/<nama>/
-  README.txt        petunjuk singkat hasil ekspor
-  MANIFEST.json     path, bytes, sha256 tiap berkas; contains_simulation=false
-  include/          hsl.h, hsl.hpp
-  docs/             halaman engine dan INTEGRATION.md
-  source/           Cargo.toml (workspace) + shared + engine terpilih
-  lib/              pustaka engine bila ditemukan di samping aplikasi
+cargo build --release --offline
 ```
+Tidak perlu internet dan tidak ada pustaka tambahan. Hasilnya ada di `source/target/release`. Pengujian otomatis (`api/tests/engine_export.rs`) memeriksa bahwa proyek hasil ekspor memang bisa dibangun.
 
-### Tutorial: membangun dan memakai engine mentah
-1. Ekspor `moral` dan `events` seperti di atas.
-2. Bangun dari `source/` (tanpa jaringan, tidak ada dependensi luar):
-```
-cd exports/panduan-engine/source
-cargo build --release
-```
-Hasil: `target/release/libhsl_moral.so` dan `libhsl_events.so` (di Windows `hsl_moral.dll`, `hsl_events.dll`). Alur ini diuji otomatis di `api/tests/engine_export.rs`.
-3. Dari C: sertakan `hsl.h`, tautkan `-lhsl_moral`, panggil `hsl_moral_call` dengan `{"op":"standard_norms"}` lalu bebaskan hasilnya dengan `hsl_moral_free`.
-4. Simpan status yang dikembalikan engine di sisi game, dan kirim lagi pada panggilan berikutnya.
-
-Contoh C yang dikompilasi dan dijalankan oleh pengujian panduan:
+### Memakai dari C
 ```c verify
 #include <stdio.h>
 #include <string.h>
@@ -117,9 +168,10 @@ int main(void) {
     return ok ? 0 : 1;
 }
 ```
+Aturan penting: hasil `hsl_moral_call` harus dibebaskan dengan `hsl_moral_free` dari pustaka yang sama.
 
-### Batasan engine mentah
-- Tidak ada dunia: tidak ada waktu, lokasi, populasi, kelahiran, atau interaksi antar-NPC kecuali Anda yang membangunnya.
-- Engine Love membutuhkan temperamen NPC yang dikirim dari sisi Anda; Engine Moral membutuhkan norma dan konteks.
-- Pustaka terbangun hanya ikut bila ditemukan di folder aplikasi (`.`, `resources`, atau `lib`; installer Windows menaruhnya di `lib`). Bila tidak ada, hasil ekspor memuat peringatan; gunakan `source/` dan bangun sendiri dengan `cargo build --release`.
-- Belum diuji di engine game mana pun selain lewat C ABI dan adapter Godot.
+### Batasan
+- Tidak ada dunia, waktu, atau populasi. Anda yang membangunnya di game.
+- Engine Love butuh data kepribadian (temperamen) dari Anda. Engine Moral butuh norma dan konteks.
+- Pustaka hanya ikut bila ditemukan di folder aplikasi. Jika tidak, bangun dari `source/`.
+- Belum diuji di engine game selain lewat C dan Godot.

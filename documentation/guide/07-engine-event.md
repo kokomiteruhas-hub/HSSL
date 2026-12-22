@@ -1,13 +1,25 @@
-# Random Event Engine
+# Random Event Engine: kejadian di dunia
 
-Menghasilkan peristiwa dari **syarat yang tercatat**, bukan acak buta. Definisi event adalah **data JSON** (`core/random_event_engine/default_events.json`; bisa diganti lewat `config.events`): syarat atas metrik dunia atau NPC, peluang, pengali, durasi, efek, dan cabang berantai. Setiap kejadian menyimpan penyebab: nilai metrik saat itu, peluang, undian, dan induk rantai.
+## Apa gunanya?
+Random Event Engine memunculkan **kejadian** seperti hujan lebat, wabah, panen, atau keributan. Kejadiannya bukan "acak buta": ia hanya muncul bila syaratnya terpenuhi, dan setiap kejadian mencatat sebabnya.
 
-## Engine mandiri (`hsl_events_call`)
-`default_defs` dan `step` (defs, state, metrik dunia, subjek, tick, seed) → state baru dan `fired[]`. State awal: `{"next_uid":0,"active":[],"pending":[],"cooldown":{}}`. Catatan seed: masuk sebagai integer, keluar sebagai string u64; lihat [API](#API).
+## Cara kerjanya
+Daftar kejadian ditulis sebagai data (berkas JSON), jadi Anda bisa menggantinya. Setiap kejadian punya:
+- **Syarat**: misalnya "curah hujan di atas sekian" atau "banyak orang sakit".
+- **Peluang**: seberapa mungkin terjadi bila syarat terpenuhi.
+- **Durasi dan dampak**: berapa lama dan apa pengaruhnya.
+- **Kejadian lanjutan**: satu kejadian bisa memicu kejadian berikutnya.
 
-## Di HSS Lab
-- **Event History**: setiap event beserta penyebab, syarat terpenuhi, peluang, dan dampak.
-- **Engine Progress**: total event, berantai, per kategori, yang sedang berlangsung, 10 terakhir.
-- **Dashboard**: peristiwa yang sedang berlangsung.
+Catatan sebabnya berisi: nilai yang membuat syarat terpenuhi, peluang, hasil undian, dan kejadian induknya.
 
-Status: **Implemented & Tested** (uji unit, `hsl-eval` E1–E4, C ABI, Python; Linux dan Windows CI).
+## Di HSS Lab: di mana melihatnya?
+| Menu | Yang bisa dilihat |
+|---|---|
+| **Event History** | Setiap kejadian beserta sebab, syarat, peluang, dan dampaknya |
+| **Engine Progress** | Jumlah kejadian, yang berantai, per kategori, yang sedang berlangsung |
+| **Dashboard** | Kejadian yang sedang berlangsung |
+
+## Memakainya sendiri di game
+Lihat [Ekspor SDK dan engine](#18-ekspor-sdk-engine) dan [Detail engine](#20-detail-engine) (termasuk bentuk state awal).
+
+Status: **Implemented & Tested** (uji unit, evaluasi E1 sampai E4, C ABI, Python; CI Linux dan Windows).

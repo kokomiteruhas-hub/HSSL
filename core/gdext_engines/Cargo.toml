@@ -1,0 +1,11 @@
+[package]
+name = "hsl-gdext-engines"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "hsl_gdext_engines"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+hsl-shared = { path = "../shared" }

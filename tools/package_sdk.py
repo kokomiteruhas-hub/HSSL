@@ -52,9 +52,21 @@ def main():
                 sys.exit(f"berkas tidak ada: {p} (jalankan cargo build --release dulu)")
             put(p, f"lib/{n}")
     put(ROOT / "adapters/generic/hsl.h", "include/hsl.h")
+    TEMPLATES = ("project_template/", "engine_template/")  # template proyek Godot disalin terpisah ke godot_project/
     for ad in ads:
         for f in sorted((ROOT / ADAPTERS[ad]).rglob("*")):
-            if f.is_file(): put(f, f"adapters/{ad}/{f.relative_to(ROOT / ADAPTERS[ad])}")
+            rel = f.relative_to(ROOT / ADAPTERS[ad]).as_posix()
+            if f.is_file() and not rel.startswith(TEMPLATES): put(f, f"adapters/{ad}/{rel}")
+    if "godot" in ads:
+        # Proyek Godot 4 standar siap pakai: kelas HslSim dari hsl_api itu sendiri (tanpa kompilasi oleh pengguna).
+        tmpl = ROOT / "adapters/godot/project_template"
+        for f in sorted(tmpl.rglob("*")):
+            if f.is_file(): put(f, f"godot_project/{f.relative_to(tmpl).as_posix()}")
+        if "api" in mods:
+            for n in libnames("hsl_api", system):
+                if not n.endswith(".lib") and (out / "lib" / n).exists(): put(out / "lib" / n, f"godot_project/bin/{n}")
+        else:
+            print("PERINGATAN: modul api tidak dipilih; godot_project/bin/ kosong dan proyek Godot belum bisa dijalankan", file=sys.stderr)
     for d in DOCS:
         if (ROOT / d).exists(): put(ROOT / d, f"docs/{pathlib.Path(d).name}")
     for f in sorted((ROOT / "schemas").glob("*.json")): put(f, f"schemas/{f.name}")

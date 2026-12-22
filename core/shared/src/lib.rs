@@ -3,6 +3,8 @@
 pub mod json;
 pub mod rng;
 pub mod ffi;
+pub mod gdext;
+pub mod gdext_mock;
 
 pub use json::{Json, Value};
 pub use rng::Rng;

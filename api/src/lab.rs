@@ -133,6 +133,8 @@ fn graph(w: &World, v: &Value) -> Result<Value> {
 /// Folder tempat pustaka HSS dicari: folder exe, lalu `resources` dan `lib` di sebelahnya (tempat installer/bundle menaruhnya).
 fn lib_search_dirs() -> Vec<std::path::PathBuf> {
     let mut v = vec![];
+    // HSL_LIB_DIR (opsional) menambah folder pencarian, mis. target/release saat pengembangan.
+    if let Some(d) = std::env::var_os("HSL_LIB_DIR").map(std::path::PathBuf::from) { if d.is_dir() { v.push(d); } }
     if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
         for sub in ["", "resources", "lib"] { let p = if sub.is_empty() { d.clone() } else { d.join(sub) }; if p.is_dir() { v.push(p); } }
     }
@@ -203,10 +205,10 @@ impl Api {
                 let mut sources = 0usize;
                 if with_source {
                     let dirs: Vec<&str> = ENGINE_DIRS.iter().filter(|d| wanted.iter().any(|w| w == d.0)).map(|d| d.1).collect();
-                    let members = std::iter::once("shared").chain(dirs.iter().copied()).map(|m| format!("\"{m}\"")).collect::<Vec<_>>().join(", ");
+                    let members = std::iter::once("shared").chain(dirs.iter().copied()).chain(std::iter::once("gdext_engines")).map(|m| format!("\"{m}\"")).collect::<Vec<_>>().join(", ");
                     files.push(("source/Cargo.toml".into(), format!("[workspace]\nresolver = \"2\"\nmembers = [{members}]\n\n[profile.release]\nopt-level = 3\n").into_bytes()));
                     for (k, path, c) in ENGINE_SOURCES {
-                        if k == "shared" || wanted.iter().any(|w| w == k) { files.push((format!("source/{path}"), c.as_bytes().to_vec())); sources += 1; }
+                        if k == "shared" || k == "gdext" || wanted.iter().any(|w| w == k) { files.push((format!("source/{path}"), c.as_bytes().to_vec())); sources += 1; }
                         else if k == "docs" { files.push((path.to_string(), c.as_bytes().to_vec())); }
                     }
                 }
@@ -216,8 +218,8 @@ impl Api {
                         for e in std::fs::read_dir(&d).map_err(|e| e.to_string())?.flatten() {
                             let n = e.file_name().to_string_lossy().to_string();
                             let l = n.to_ascii_lowercase();
-                            for (key, _, base, _) in ENGINE_DIRS.iter().filter(|d| wanted.iter().any(|w| w == d.0)) {
-                                let _ = key;
+                            let bases: Vec<&str> = ENGINE_DIRS.iter().filter(|d| wanted.iter().any(|w| w == d.0)).map(|d| d.2).chain(std::iter::once("hsl_gdext_engines")).collect();
+                            for base in bases {
                                 if [format!("{base}.dll"), format!("{base}.dll.lib"), format!("{base}.lib"), format!("lib{base}.so"), format!("lib{base}.dylib")].contains(&l) {
                                     if !files.iter().any(|f| f.0 == format!("lib/{n}")) { if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; } }
                                 }
@@ -225,7 +227,16 @@ impl Api {
                         }
                     }
                     if libs == 0 { warnings.push("pustaka engine (hsl_npc, hsl_love, hsl_moral, hsl_events) tidak ditemukan di folder aplikasi. Bangun dari folder source/ dengan `cargo build --release` (butuh Rust), atau jalankan `cargo build --release` di repositori.".to_string()); }
+                    let bin: Vec<(String, Vec<u8>)> = files.iter().filter(|f| f.0.starts_with("lib/") && is_runtime_lib(&f.0.to_ascii_lowercase())).map(|f| (f.0.replace("lib/", "godot_project/bin/"), f.1.clone())).collect();
+                    files.extend(bin);
+                    let expected: Vec<&str> = ENGINE_DIRS.iter().filter(|d| wanted.iter().any(|w| w == d.0)).map(|d| d.2).chain(std::iter::once("hsl_gdext_engines")).collect();
+                    for base in expected {
+                        if !files.iter().any(|f| f.0.starts_with("lib/") && f.0.contains(base) && is_runtime_lib(&f.0.to_ascii_lowercase())) {
+                            warnings.push(format!("{base} tidak ditemukan di folder aplikasi: godot_project/ belum bisa memakainya. Letakkan {base}.dll atau lib{base}.so di godot_project/bin/ (bangun dengan cargo build --release)."));
+                        }
+                    }
                 }
+                for (p, c) in GODOT_ENGINES { files.push((format!("godot_project/{p}"), c.as_bytes().to_vec())); }
                 let readme = engine_readme(&name, &wanted, with_source, libs);
                 files.push(("README.txt".into(), readme.into_bytes()));
                 let mut manifest = vec![];
@@ -303,12 +314,17 @@ const EMBEDDED: [(&str, &str); 15] = [
 ];
 
 /// Sumber engine mentah yang ditanam di binari untuk "Ekspor engine mentah" (engine, jalur relatif di proyek hasil ekspor, isi).
-const ENGINE_SOURCES: [(&str, &str, &str); 17] = [
+const ENGINE_SOURCES: [(&str, &str, &str); 22] = [
     ("shared", "shared/Cargo.toml", include_str!("../../core/shared/Cargo.toml")),
     ("shared", "shared/src/lib.rs", include_str!("../../core/shared/src/lib.rs")),
     ("shared", "shared/src/json.rs", include_str!("../../core/shared/src/json.rs")),
     ("shared", "shared/src/rng.rs", include_str!("../../core/shared/src/rng.rs")),
     ("shared", "shared/src/ffi.rs", include_str!("../../core/shared/src/ffi.rs")),
+    ("shared", "shared/src/gdext.rs", include_str!("../../core/shared/src/gdext.rs")),
+    ("shared", "shared/src/gdext_mock.rs", include_str!("../../core/shared/src/gdext_mock.rs")),
+    ("gdext", "gdext_engines/Cargo.toml", include_str!("../../core/gdext_engines/Cargo.toml")),
+    ("gdext", "gdext_engines/src/lib.rs", include_str!("../../core/gdext_engines/src/lib.rs")),
+    ("gdext", "gdext_engines/src/loader.rs", include_str!("../../core/gdext_engines/src/loader.rs")),
     ("npc", "npc_engine/Cargo.toml", include_str!("../../core/npc_engine/Cargo.toml")),
     ("npc", "npc_engine/src/lib.rs", include_str!("../../core/npc_engine/src/lib.rs")),
     ("npc", "npc_engine/src/api.rs", include_str!("../../core/npc_engine/src/api.rs")),
@@ -338,6 +354,30 @@ const ENGINE_DIRS: [(&str, &str, &str, &str); 4] = [
     ("moral", "moral_engine", "hsl_moral", "Moral Engine: penilaian moral, rasa bersalah, reputasi"),
     ("events", "random_event_engine", "hsl_events", "Random Event Engine: event bersyarat dan berantai dari definisi JSON"),
 ];
+
+/// Proyek Godot standar siap pakai untuk paket SDK penuh (kelas `HslSim`); ditulis ke `godot_project/`.
+const GODOT_SDK: [(&str, &str); 7] = [
+    ("project.godot", include_str!("../../adapters/godot/project_template/project.godot")),
+    ("hsl.gdextension", include_str!("../../adapters/godot/project_template/hsl.gdextension")),
+    ("main.tscn", include_str!("../../adapters/godot/project_template/main.tscn")),
+    ("main.gd", include_str!("../../adapters/godot/project_template/main.gd")),
+    ("README.md", include_str!("../../adapters/godot/project_template/README.md")),
+    ("data/village.json", include_str!("../../adapters/godot/project_template/data/village.json")),
+    (".godot/extension_list.cfg", include_str!("../../adapters/godot/project_template/.godot/extension_list.cfg")),
+];
+
+/// Proyek Godot standar siap pakai untuk engine mentah (kelas `HslEngine`); ditulis ke `godot_project/`.
+const GODOT_ENGINES: [(&str, &str); 6] = [
+    ("project.godot", include_str!("../../adapters/godot/engine_template/project.godot")),
+    ("hsl_engines.gdextension", include_str!("../../adapters/godot/engine_template/hsl_engines.gdextension")),
+    ("main.tscn", include_str!("../../adapters/godot/engine_template/main.tscn")),
+    ("main.gd", include_str!("../../adapters/godot/engine_template/main.gd")),
+    ("README.md", include_str!("../../adapters/godot/engine_template/README.md")),
+    (".godot/extension_list.cfg", include_str!("../../adapters/godot/engine_template/.godot/extension_list.cfg")),
+];
+
+/// Nama berkas pustaka dinamis (bukan import-lib) yang boleh disalin ke `godot_project/bin/`.
+fn is_runtime_lib(lower: &str) -> bool { lower.ends_with(".dll") && !lower.ends_with(".dll.lib") || lower.ends_with(".so") }
 
 fn metrics_row(w: &World, seed: u64, ms: u128) -> Value {
     let m = w.metrics();
@@ -470,7 +510,10 @@ impl Api {
                         if is_api && !files.iter().any(|f| f.0 == format!("lib/{n}")) { if let Ok(b) = std::fs::read(e.path()) { files.push((format!("lib/{n}"), b)); libs += 1; } }
                     }
                 }
-                if libs == 0 { warnings.push("pustaka hsl_api tidak ditemukan di folder aplikasi; paket hanya berisi header, adapter, dan dokumen. Bangun dengan cargo build --release lalu jalankan tools/package_sdk.py.".to_string()); }
+                for (p, c) in GODOT_SDK { files.push((format!("godot_project/{p}"), c.as_bytes().to_vec())); }
+                let api_libs: Vec<(String, Vec<u8>)> = files.iter().filter(|f| f.0.starts_with("lib/") && is_runtime_lib(&f.0.to_ascii_lowercase())).map(|f| (f.0.replace("lib/", "godot_project/bin/"), f.1.clone())).collect();
+                files.extend(api_libs);
+                if libs == 0 { warnings.push("pustaka hsl_api tidak ditemukan di folder aplikasi; paket hanya berisi header, adapter, dan dokumen, sehingga godot_project/ belum bisa dijalankan. Bangun dengan cargo build --release lalu jalankan tools/package_sdk.py, atau taruh hsl_api.dll/libhsl_api.so di godot_project/bin/.".to_string()); }
                 let mut manifest = vec![];
                 for (p, b) in &files {
                     let path = out.join(p);
@@ -498,6 +541,7 @@ fn engine_readme(name: &str, engines: &[String], source: bool, libs: usize) -> S
     t += "\n  include/hsl.h, include/hsl.hpp : header C/C++ (fungsi hsl_<engine>_call dan hsl_<engine>_free)\n  docs/ : penjelasan engine, MODEL.md (semua parameter), INTEGRATION.md\n  MANIFEST.json : daftar berkas dan SHA-256\n";
     if source { t += "\nMembangun dari sumber (butuh Rust 1.97 atau lebih baru; tanpa dependensi eksternal):\n  cd source\n  cargo build --release --offline\nHasil di source/target/release: pustaka dinamis (.dll/.so), statis (.lib/.a).\n"; }
     if libs > 0 { t += "\nlib/ berisi pustaka siap pakai dari build aplikasi ini.\n"; }
+    t += "\nGodot 4 standar (tanpa .NET, tanpa kompilasi): buka godot_project/ di Godot 4.4+ dan tekan F5. Kelas HslEngine memuat engine terpilih dari godot_project/bin/ (jembatan hsl_gdext_engines + hsl_<engine>); engine yang tidak dipilih mengembalikan galat JSON \"tidak disertakan dalam paket ini\". Engine tidak punya ingatan: simpan dan kirim ulang status (mind, bond, state event) dari game Anda.\n";
     t += "\nPemakaian singkat (C): char *r = hsl_moral_call(\"{\\\"op\\\":\\\"standard_norms\\\"}\"); ... hsl_moral_free(r);\nSetiap string hasil wajib dibebaskan dengan fungsi *_free dari pustaka yang sama. Kontrak: docs/INTEGRATION.md.\n";
     t
 }

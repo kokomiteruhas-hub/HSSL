@@ -37,7 +37,7 @@ func new_world(seed_value: int, population: int) -> void:
 	var r = result_of({"op": "create", "seed": seed_value,
 		"config": {"population": population, "lifecycle": true, "demography": "standar"}})
 	if r == null: return
-	var lib = JSON.parse_string(FileAccess.get_file_as_string("res://village.json"))
+	var lib = JSON.parse_string(FileAccess.get_file_as_string("res://data/village.json"))
 	result_of({"op": "dialogue_import", "library": lib})
 	lib_id = str(lib.get("id"))
 	var pl = result_of({"op": "player_create", "name": "Pemain", "gender": "L",
@@ -94,7 +94,7 @@ func do_save_load() -> void:
 # ---- Antarmuka (dibangun lewat kode agar proyek ini hanya 2 berkas) ----
 func _ready() -> void:
 	if not ClassDB.class_exists("HslSim"):
-		push_error("GDExtension HSS belum dibangun. Jalankan build_ext.sh / build_ext.ps1 dulu (lihat README.md).")
+		push_error("GDExtension HSS tidak termuat. Pastikan folder bin/ berisi hsl_api.dll (Windows) atau libhsl_api.so (Linux) dan buka proyek di Godot 4.4+ standar.")
 		get_tree().quit(1)
 		return
 	sim = ClassDB.instantiate("HslSim")

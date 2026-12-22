@@ -159,6 +159,8 @@ pub fn start_host(save_root: impl Into<PathBuf>) -> Arc<Mutex<Api>> {
 
 // ---- C ABI ----
 
+pub mod gdext;
+
 pub struct HslHandle(Mutex<Api>);
 
 /// # Safety

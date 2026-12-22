@@ -1,29 +1,27 @@
-# Moral Engine
+# Moral Engine: benar atau salah?
 
-Menilai sebuah tindakan dari sudut pandang pelaku. Masukan: **nilai** pelaku (empati, kejujuran, keadilan, kesetiaan, tanggung jawab, prinsip), **tindakan** (`harm`, `deception`, `unfairness`, `betrayal`, `neglect`, `care`), **norma** masyarakat, dan **situasi** (kebutuhan, provokasi, kedekatan, jumlah saksi).
+## Apa gunanya?
+Moral Engine menilai **apakah sebuah tindakan terasa benar atau salah** bagi orang yang melakukannya. Misalnya, apakah mencuri roti saat sangat lapar terasa salah?
 
-Keluaran (`Verdict`): `score` (−1 sangat salah … 1 sangat baik) = 0,7 × penilaian pribadi + 0,3 × sosial; `personal`, `social`, `situational` (keringanan), daftar `conflicts` (pertentangan yang dirasakan), dan `justification` bila pelaku meringankan penilaiannya. `aftermath` menghitung rasa bersalah, bangga, dan reputasi.
+## Yang dipertimbangkan
+1. **Nilai si pelaku**: seberapa peduli ia pada orang lain (empati), kejujuran, keadilan, kesetiaan, tanggung jawab, dan prinsip.
+2. **Tindakannya**: seberapa menyakiti, menipu, tidak adil, mengkhianati, mengabaikan, atau peduli.
+3. **Aturan masyarakat** (norma): apa yang dianggap salah oleh lingkungan.
+4. **Situasinya**: sedang sangat butuh, dipancing orang lain, dekat dengan korban, atau ada saksi.
 
-## Contoh engine mandiri dari C (diuji kompilasi dan jalan)
-```c verify
-#include <stdio.h>
-#include <string.h>
-#include "hsl.h"
-int main(void) {
-    char *v = hsl_moral_call("{\"op\":\"evaluate\","
-        "\"values\":{\"empathy\":0.8,\"honesty\":0.8,\"fairness\":0.7,\"loyalty\":0.6,\"responsibility\":0.6,\"principle\":0.7},"
-        "\"act\":{\"name\":\"steal\",\"harm\":0.6,\"deception\":0.6,\"unfairness\":0.9,\"betrayal\":0,\"neglect\":0,\"care\":0},"
-        "\"norms\":{\"harm\":0.8,\"deception\":0.6,\"unfairness\":0.7,\"betrayal\":0.75,\"neglect\":0.5,\"care\":0.6},"
-        "\"situation\":{\"need\":0.9,\"provocation\":0,\"closeness\":0,\"witnesses\":1}}");
-    int ok = strstr(v, "\"ok\":true") != NULL && strstr(v, "\"score\"") != NULL;
-    printf("%s\n", v);
-    hsl_moral_free(v);
-    return ok ? 0 : 1;
-}
-```
+## Hasilnya
+- **Skor** dari −1 (sangat salah) sampai 1 (sangat baik). Skor menggabungkan 70% penilaian pribadi dan 30% pandangan masyarakat.
+- **Pertentangan batin** yang dirasakan, bila ada.
+- **Pembenaran** bila pelaku meringankan penilaiannya ("saya terpaksa").
+- Sesudah tindakan: **rasa bersalah, rasa bangga, dan reputasi**.
 
-## Di HSS Lab
-- **Engine Inspector**: penilaian moral tiap keputusan beserta pertentangan dan pembenaran.
-- **Engine Progress**: jumlah penilaian, skor rata-rata, aksi dengan penilaian terburuk, norma masyarakat. Angka berasal dari jejak keputusan yang masih disimpan.
+## Di HSS Lab: di mana melihatnya?
+| Menu | Yang bisa dilihat |
+|---|---|
+| **Engine Inspector** | Penilaian moral tiap keputusan, pertentangan, dan pembenaran |
+| **Engine Progress** | Jumlah penilaian, skor rata-rata, tindakan dengan nilai terburuk, norma masyarakat |
 
-Parameter: [MODEL](#MODEL). Status: **Implemented & Tested** (uji unit, `hsl-eval` M1–M4, C ABI; Linux dan Windows CI).
+## Memakainya sendiri di game
+Lihat [Ekspor SDK dan engine](#18-ekspor-sdk-engine). Untuk contoh kode C yang dijalankan otomatis, lihat [Detail engine](#20-detail-engine). Semua angka parameter ada di [MODEL](#MODEL).
+
+Status: **Implemented & Tested** (uji unit, evaluasi M1 sampai M4, C ABI; CI Linux dan Windows).

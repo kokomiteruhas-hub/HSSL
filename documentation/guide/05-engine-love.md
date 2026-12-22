@@ -1,16 +1,30 @@
-# Love Engine
+# Love Engine: hubungan dan cinta
 
-Memodelkan hubungan **berarah** antara dua orang (A→B berbeda dengan B→A) dalam sembilan dimensi: `affection`, `trust`, `attraction`, `attachment`, `commitment`, `jealousy`, `resentment`, `grief`, `familiarity`. Setiap ikatan punya konteks: `acquaintance`, `friend`, `family`, `partner`, `spouse`, `ex`, dan 16 perubahan terakhir beserta **asalnya** (tidak ada perubahan tanpa asal).
+## Apa gunanya?
+Love Engine mengatur **perasaan antar dua orang**: dari baru kenal, jadi teman, naksir, pacaran, menikah, sampai putus atau berduka.
 
-## Jenis cinta (turunan dimensi)
-berduka/patah hati → kasih keluarga → permusuhan → cinta romantis → persahabatan → kenalan (urutan pemeriksaan di `Bond::love_type`).
+## Hubungan itu searah
+Perasaan A kepada B bisa berbeda dari perasaan B kepada A. Karena itu tiap hubungan dicatat dua kali, satu untuk tiap arah. Contohnya: A sangat suka B, tetapi B hanya menganggap A teman.
 
-## Engine mandiri (`hsl_love_call`)
-`new_bond`, `apply` (stimulus: chat, gossip, help_received, gift_received, flirt_*, date, partnered, married, rejected, breakup, argue, insulted, betrayed, lost, dst.), `decay`, `describe`. Ikatan dua arah = dua panggilan terpisah. Hasil `warmth` dipakai orkestrator sebagai masukan NPC Engine.
+## Sembilan ukuran perasaan
+`affection` (sayang), `trust` (percaya), `attraction` (tertarik), `attachment` (terikat), `commitment` (komitmen), `jealousy` (cemburu), `resentment` (dendam), `grief` (duka), `familiarity` (akrab).
 
-## Di HSS Lab
-- **Relationship Explorer**: graf relasi (SVG), tabel ikatan dua arah, riwayat perubahan dimensi.
-- **Engine Progress**: distribusi jenis cinta, konteks hubungan, rata-rata dimensi, pasangan terkuat.
-- **Dashboard**: jumlah pasangan menikah, berpasangan, dan lajang.
+Hubungan juga punya jenis: kenalan, teman, keluarga, pasangan, suami/istri, atau mantan. Setiap perubahan dicatat beserta **sebabnya**. Tidak ada perasaan yang berubah tanpa alasan.
 
-Status: **Implemented & Tested** (uji unit, `hsl-eval` L1–L4, C ABI, Python; Linux dan Windows CI).
+## Dari ukuran menjadi "jenis cinta"
+Dari sembilan ukuran itu HSS menyimpulkan jenisnya, diperiksa berurutan: berduka, kasih keluarga, permusuhan, cinta romantis, persahabatan, lalu kenalan.
+
+## Yang membuat perasaan berubah
+Obrolan, gosip, bantuan, hadiah, merayu, kencan, jadian, menikah, ditolak, putus, bertengkar, dihina, dikhianati, atau kehilangan. Kalau lama tak berinteraksi, perasaan memudar pelan-pelan.
+
+## Di HSS Lab: di mana melihatnya?
+| Menu | Yang bisa dilihat |
+|---|---|
+| **Relationship Explorer** | Peta hubungan, tabel hubungan dua arah, riwayat perubahan |
+| **Engine Progress** | Jenis cinta yang ada, rata-rata perasaan, pasangan terkuat |
+| **Dashboard** | Jumlah pasangan menikah, berpasangan, dan lajang |
+
+## Memakainya sendiri di game
+Engine ini bisa dipakai terpisah. Game Anda menyimpan "hubungan" (bond) dan mengirimnya lagi setiap ada kejadian. Lihat [Ekspor SDK dan engine](#18-ekspor-sdk-engine) dan [Detail engine](#20-detail-engine).
+
+Status: **Implemented & Tested** (uji unit, evaluasi L1 sampai L4, C ABI, Python; CI Linux dan Windows).

@@ -24,7 +24,7 @@ Sertakan **hanya** pustaka `hsl_api` (`.dll`/`.so`), header, dan adapter yang An
 | `pemain N tidak terdaftar` | id pemain dimulai di 1.000.000; pakai id dari `player_create` |
 | `populasi harus 2..2000` | batas konfigurasi |
 | Pustaka tidak termuat | Windows: `hsl_api.dll` harus di folder exe atau PATH; Linux: `LD_LIBRARY_PATH` atau rpath |
-| Godot GDExtension tidak terdaftar | pastikan `hsl_api` satu folder dengan `hsl_gdext`, dan proyek dibuka sekali di editor |
+| `HslSim`/`HslEngine` tidak ditemukan di Godot | pastikan `bin/` berisi `hsl_api.dll`/`libhsl_api.so` (SDK) atau `hsl_gdext_engines` (engine mentah) untuk sistem Anda, dan Godot 4.4+ standar |
 | Data lebih baru ditolak | `schema_version` lebih tinggi dari runtime: perbarui pustaka |
 | Populasi menyusut di siklus hidup | atur `config.demography` (preset, `birth_rates`, `birth_min_money`); batasannya: [DEMOGRAPHY](#DEMOGRAPHY) |
 | GUI tampak diam | simulasi dijeda; tekan *Jalankan* atau *+1 hari* |

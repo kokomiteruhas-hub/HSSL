@@ -1,16 +1,32 @@
-# NPC Engine
+# NPC Engine: otak penduduk
 
-Engine pengambil keputusan (Utility AI). Memiliki **Mind**: kepribadian Big Five, kebutuhan (energi, makan, sosial, hiburan, tujuan), emosi (joy, sadness, anger, fear, stress), ingatan episodik dengan pelupaan, pengetahuan bersumber (`experience`/`observation`/`told`/`read`), tujuan, dan nilai aksi yang dipelajari.
+## Apa gunanya?
+NPC Engine memutuskan **apa yang dilakukan seorang NPC sekarang**: tidur, makan, bekerja, ngobrol, atau pergi ke tempat lain. Keputusannya tidak acak. Ia dipengaruhi oleh kepribadian, kebutuhan, perasaan, ingatan, dan hubungan NPC itu.
 
-## Cara memilih aksi
-`utilitas = kebutuhan + Big Five + emosi + tujuan + pembelajaran + ingatan + hubungan + moral + dasar + derau kecil`. Aksi dengan utilitas tertinggi dipilih; kelima komponen teratas disimpan sebagai jejak yang bisa dibaca di menu **Engine Inspector**. Parameter lengkap: [MODEL](#MODEL).
+## Seperti apa isi kepala seorang NPC?
+Setiap NPC punya **Mind** (pikiran) yang berisi:
+- **Kepribadian** (lima sifat, disebut Big Five): misalnya pemalu atau mudah bergaul.
+- **Kebutuhan**: energi, lapar, ingin bersosialisasi, hiburan, dan tujuan.
+- **Perasaan**: senang, sedih, marah, takut, stres.
+- **Ingatan**: kejadian yang dialami. Ingatan lama bisa memudar.
+- **Pengetahuan**: apa yang ia tahu, dan dari mana (mengalami sendiri, melihat, diceritakan, atau membaca).
+- **Tujuan** dan kebiasaan yang dipelajari.
 
-## Engine mandiri (`hsl_npc_call`)
-Operasi: `new_mind`, `tick`, `experience`, `retrieve`, `consolidate`, `learn`, `learn_fact`, `decide`. Host memegang state (mind) dan menyusun daftar **kandidat aksi** (`Candidate`: action, target, gains, traits, moods, goal, affinity, moral, base). Contoh lengkap penyusunan kandidat: `core/simulation/src/actions.rs`. Kontrak: [API](#API).
+## Bagaimana ia memilih?
+Bayangkan setiap pilihan diberi nilai. Nilai itu dari menjumlahkan: seberapa butuh, cocok dengan kepribadian, cocok dengan perasaan, mendukung tujuan, pernah berhasil atau tidak, ingatan terkait, hubungan dengan orang lain, dan penilaian moral. Ditambah sedikit "keacakan". Pilihan dengan nilai tertinggi menang.
 
-## Di HSS Lab
-- **Life Monitor**: kebutuhan, emosi, memori terkuat, pengetahuan, tujuan satu NPC.
-- **Engine Inspector**: skor utilitas per aksi beserta komponen, memori yang diingat, penilaian moral.
-- **Engine Progress**: ringkasan aksi yang dipilih seluruh populasi.
+Lima faktor terbesar dari tiap keputusan disimpan, jadi Anda selalu bisa melihat **kenapa** NPC memilih sesuatu.
 
-Status: **Implemented & Tested** (uji unit, `hsl-eval` kriteria N1–N5, C ABI, Python `examples/python/engines.py`; Linux dan Windows CI).
+## Di HSS Lab: di mana melihatnya?
+| Menu | Yang bisa dilihat |
+|---|---|
+| **Life Monitor** | Kebutuhan, perasaan, ingatan terkuat, pengetahuan, dan tujuan satu NPC |
+| **Engine Inspector** | Nilai tiap pilihan dan alasannya, ingatan yang dipakai, penilaian moral |
+| **Engine Progress** | Ringkasan pilihan yang diambil seluruh penduduk |
+
+Langkah: pilih NPC di menu, lalu buka **Engine Inspector** untuk melihat alasan keputusan terakhirnya.
+
+## Memakainya sendiri di game
+NPC Engine bisa dipakai tanpa dunia HSS. Lihat [Ekspor SDK dan engine](#18-ekspor-sdk-engine) dan, untuk developer, [Detail engine](#20-detail-engine).
+
+Status: **Implemented & Tested** (uji unit, kriteria evaluasi N1 sampai N5, C ABI, Python; CI Linux dan Windows).

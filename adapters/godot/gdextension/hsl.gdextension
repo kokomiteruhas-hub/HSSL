@@ -3,5 +3,5 @@ entry_symbol = "hsl_gdext_init"
 compatibility_minimum = "4.4"
 
 [libraries]
-linux.x86_64 = "res://bin/libhsl_gdext.so"
-windows.x86_64 = "res://bin/hsl_gdext.dll"
+linux.x86_64 = "res://bin/libhsl_api.so"
+windows.x86_64 = "res://bin/hsl_api.dll"

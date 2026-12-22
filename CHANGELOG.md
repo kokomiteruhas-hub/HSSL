@@ -12,6 +12,17 @@ dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dib
 **Aplikasi**
 - Penyebab: installer Windows tidak menyertakan DLL (inti terhubung statis ke exe), sehingga `sdk_export` dan `engine_export` tidak menemukan pustaka. Perbaikan: installer kini menyertakan `hsl_api`, `hsl_npc`, `hsl_love`, `hsl_moral`, `hsl_events` (`.dll` dan `.dll.lib`) di folder `lib` aplikasi; pencarian pustaka kini memeriksa folder exe, `resources`, dan `lib`. `tools/windows_smoke.ps1` memeriksa pustaka ikut terpasang. Belum terverifikasi sampai CI Windows berjalan.
 
+### Fitur: SDK dan engine mentah langsung bisa dipakai di Godot 4 standar
+**Engine / pustaka**
+- `hsl_api` kini mengekspor `hsl_gdext_init` (kelas `HslSim`), port Rust dari `hsl_gdext.c`; tanpa crate eksternal, `catch_unwind` di setiap titik masuk. Ekspor `hsl_*` yang ada tidak berubah.
+- Crate baru `hsl-gdext-engines` (`hsl_gdext_engines`, kelas `HslEngine`: `npc/love/moral/events`) yang memuat `hsl_<engine>` saat dipakai; engine yang tidak diekspor memberi galat JSON "tidak disertakan dalam paket ini".
+- Lem bersama `core/shared/src/gdext.rs` dan anfitrion palsu `gdext_mock.rs` untuk uji.
+**Aplikasi**
+- `sdk_export` dan `engine_export` menulis `godot_project/` siap pakai (+ `bin/` berisi pustaka yang ditemukan); peringatan bila pustaka tidak ada. `HSL_LIB_DIR` menambah folder pencarian pustaka. Installer Windows menyertakan `hsl_gdext_engines.dll`.
+**Alat dan dokumentasi**
+- `tools/package_sdk.py` dan `tools/export_engine.py` menyertakan `godot_project/`; template di `adapters/godot/project_template` dan `engine_template`. `.github/workflows/gdext.yml` tidak lagi mengompilasi C dan menjalankan hasil ekspor di Godot headless (`tools/godot_ci.py`); `examples/godot_demo` pindah menjadi template.
+- Status: Tested dengan Godot palsu (Linux); uji Godot sungguhan menunggu CI.
+
 ### Fitur: Proyek contoh Godot
 **Alat dan dokumentasi**
 - `examples/godot_demo/`: proyek Godot 4 (GDScript + GDExtension) dengan UI, skrip bangun Linux/Windows, mode `--selftest`; langkah uji ditambahkan ke workflow `gdext`.

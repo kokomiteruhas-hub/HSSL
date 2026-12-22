@@ -1,30 +1,46 @@
-# Pengenalan HSS, HSS Lab, Raw Engine, dan HSS SDK
+# Mulai di sini: apa itu HSS?
 
-**Human Society Simulator (HSS)** mensimulasikan masyarakat virtual: warga (NPC) punya kebutuhan, emosi, ingatan, hubungan, nilai moral, pekerjaan, dan keluarga. Ini **laboratorium simulasi**, bukan game. Seluruh simulasi berjalan lokal, deterministik (seed sama → dunia sama), dan **tanpa LLM, API AI, Ollama, cloud, atau internet**.
+**HSS (Human Society Simulator)** adalah kota kecil di dalam komputer. Isinya penduduk virtual yang disebut **NPC** (tokoh yang dijalankan komputer). Mereka tidur, bekerja, ngobrol, jatuh cinta, berbohong, dan membuat keputusan sendiri. Kita tinggal mengamati apa yang terjadi.
 
-## Empat bagian yang perlu dibedakan
-| Istilah | Artinya | Ada di |
+HSS adalah **laboratorium simulasi**, bukan game. Tapi bagian-bagiannya bisa dipakai untuk membuat game.
+
+Semuanya berjalan di komputer Anda sendiri. Tidak perlu internet, tidak memakai AI online, dan tidak perlu akun.
+
+## Empat istilah yang sering muncul
+Bayangkan sebuah pabrik mobil:
+
+| Istilah | Artinya | Analogi |
 |---|---|---|
-| **Raw Engine** | Empat engine mandiri: NPC, Love, Moral, Random Event. Tiap engine stateless: kirim state, terima state baru. Tidak saling bergantung. | `core/npc_engine`, `core/love_engine`, `core/moral_engine`, `core/random_event_engine` |
-| **Simulation Core** | Orkestrator yang merangkai engine dengan modul pendukung (keluarga, ekonomi, karier, kelompok, media sosial, pemain, dialog) menjadi dunia yang berjalan. | `core/simulation`, `modules/*` |
-| **HSS SDK** | Runtime yang dibundel ke game Anda: pustaka dinamis dengan C ABI + header + adapter + skema + dokumen. Tidak memuat GUI. | `api` + `tools/package_sdk.py` |
-| **HSS Lab** | Aplikasi desktop/web (menu yang Anda lihat sekarang) untuk menjalankan, mengamati, dan menguji simulasi. Bukan dependensi runtime game. | `desktop/` |
+| **Engine mentah** (Raw Engine) | Empat "otak" kecil yang bisa dipakai sendiri: NPC, Love, Moral, dan Random Event | Mesin mobil yang dijual terpisah |
+| **Simulation Core** | Bagian yang menggabungkan semua engine menjadi satu dunia yang hidup | Mobil yang sudah dirakit |
+| **HSS SDK** | Paket yang Anda masukkan ke game agar game bisa memakai simulasi ini | Paket suku cadang untuk bengkel Anda |
+| **HSS Lab** | Aplikasi untuk menjalankan dan mengamati dunia | Ruang uji coba berisi layar pemantau |
 
-## Status fitur: arti label
-Dokumen ini memakai label yang sama di seluruh bagian:
-| Label | Arti |
+## Mana yang perlu saya pakai?
+- **Ingin sekadar melihat dan bereksperimen?** Pakai **HSS Lab**. Mulai dari [Tutorial](#13-tutorial).
+- **Ingin membuat game dengan masyarakat yang hidup?** Pakai **HSS SDK**. Lihat [Ekspor SDK dan engine mentah](#18-ekspor-sdk-engine) dan [Memakai HSS di game](#12-integrasi).
+- **Game Anda sudah punya dunia sendiri dan hanya butuh "otak" NPC, sistem cinta, moral, atau kejadian acak?** Pakai **engine mentah**. Lihat halaman yang sama (bagian B).
+
+## Arti label status
+Di panduan ini setiap fitur diberi label supaya Anda tahu seberapa bisa diandalkan:
+
+| Label | Artinya |
 |---|---|
-| **Implemented & Tested** | Ada di kode dan sudah dijalankan dalam uji nyata (disebutkan di mana). |
-| **Implemented but Untested** | Kode ditulis, belum dijalankan di lingkungan sasaran. |
-| **Planned** | Direncanakan, belum ada kode. |
-| **Unsupported** | Tidak didukung / di luar cakupan. |
+| **Implemented & Tested** | Sudah dibuat dan sudah dicoba benar-benar. |
+| **Implemented but Untested** | Sudah dibuat, tapi belum pernah dicoba di lingkungan tujuannya. Mungkin masih ada masalah. |
+| **Planned** | Baru rencana. Belum ada. |
+| **Unsupported** | Tidak didukung. |
 
-Implemented tidak sama dengan Tested. Bila sebuah halaman tidak menyebut hasil uji, anggap belum diuji.
+"Dibuat" tidak sama dengan "sudah dicoba". Jika sebuah halaman tidak menyebut hasil uji, anggap fitur itu belum diuji.
 
-## Prinsip
-- **Zero dummy**: setiap angka di layar dihitung dari keadaan simulasi; tidak ada data tiruan.
-- **Dapat dijelaskan**: keputusan NPC, perubahan hubungan, dan event menyimpan penyebabnya (lihat *Engine Inspector*, *Event History*).
-- **Opt-in**: fitur baru (siklus hidup, politik) mati secara bawaan agar perilaku lama tidak berubah.
-- **Offline**: Help Center ini sendiri tersimpan di dalam aplikasi.
+## Prinsip yang dipegang HSS
+- **Tidak ada data palsu.** Setiap angka di layar dihitung dari keadaan dunia.
+- **Bisa dijelaskan.** Keputusan NPC, perubahan hubungan, dan kejadian menyimpan alasannya.
+- **Hasil yang bisa diulang.** Dengan *seed* (angka awal) dan pengaturan yang sama, dunia yang terbentuk selalu sama.
+- **Fitur baru mati secara bawaan.** Kelahiran, kematian, dan pemilu harus dinyalakan sendiri.
+- **Bisa dibaca tanpa internet.** Panduan ini tersimpan di dalam aplikasi.
 
-Lanjut: [Arsitektur](#02-arsitektur), [Instalasi](#03-instalasi), [Tutorial](#13-tutorial).
+## Daftar halaman
+Panduan dibagi dua. **Panduan pengguna** untuk semua orang. **Teknis lanjutan** (API, konfigurasi, detail engine) hanya jika Anda ingin menyelam lebih dalam. Anda tidak perlu membacanya untuk memakai HSS.
+
+Langkah berikutnya: [Pemasangan](#03-instalasi) dan [Tutorial](#13-tutorial).

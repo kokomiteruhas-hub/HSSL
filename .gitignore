@@ -4,5 +4,7 @@ saves/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
 saves*/
-examples/godot_demo/bin/
-examples/godot_demo/.godot/
+tests/godot_native/bin/
+tests/godot_native/.godot/
+tests/godot_native/hsl.gdextension
+tests/godot_native/village.json

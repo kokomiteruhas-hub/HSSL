@@ -53,6 +53,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "hsl-gdext-engines"
+version = "0.1.0"
+dependencies = [
+ "hsl-shared",
+]
+
+[[package]]
 name = "hsl-groups"
 version = "0.1.0"
 dependencies = [

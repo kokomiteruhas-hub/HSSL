@@ -2,7 +2,7 @@
   "title": "HSS SDK User Guide",
   "categories": [
     {
-      "title": "Mulai",
+      "title": "Panduan pengguna: mulai",
       "pages": [
         "01-pengantar",
         "03-instalasi",
@@ -11,7 +11,7 @@
       ]
     },
     {
-      "title": "Konsep dan engine",
+      "title": "Panduan pengguna: memahami HSS",
       "pages": [
         "02-arsitektur",
         "04-engine-npc",
@@ -25,7 +25,7 @@
       ]
     },
     {
-      "title": "Integrasi",
+      "title": "Panduan pengguna: memakai di game",
       "pages": [
         "12-integrasi",
         "18-ekspor-sdk-engine",
@@ -33,10 +33,17 @@
       ]
     },
     {
-      "title": "Referensi",
+      "title": "Bantuan",
+      "pages": [
+        "17-glosarium"
+      ]
+    },
+    {
+      "title": "Teknis lanjutan (untuk developer)",
       "pages": [
         "16-api-reference",
-        "17-glosarium"
+        "19-konfigurasi-lanjutan",
+        "20-detail-engine"
       ]
     }
   ],

@@ -21,25 +21,56 @@ Status: Implemented. Pengujian dilakukan di CI (`.github/workflows/godot.yml`, G
 - Satu panggilan sinkron memblokir thread pemanggil; langkah simulasi panjang sebaiknya di thread lain (satu sesi aman dari banyak thread, panggilan diserialkan).
 - Angka dari `JSON.parse_string` berupa float; id harus dikonversi ke int sebelum dikirim kembali.
 
-## GDExtension native (GDScript murni, tanpa .NET)
+## GDExtension native (GDScript murni, tanpa .NET, tanpa kompilasi oleh pengguna)
 
-Status: Implemented dan Tested di CI (Linux dan Windows, Godot 4.4.1 standar, headless).
+Status: **Implemented** (ditulis ulang dalam Rust). **Tested** hanya dengan anfitrion Godot palsu di Linux (`cargo test`); **belum dijalankan di Godot sungguhan** sampai CI `gdext.yml` berhasil (lihat "Bukti" di bawah, diperbarui setelah CI berjalan). Versi C lama (`hsl_gdext.c`) pernah Tested di Godot 4.4.1 (run 50614895090); versi Rust adalah implementasi baru yang BELUM mewarisi bukti itu.
 
+Dua ekstensi, keduanya tanpa dependensi eksternal dan tanpa kompilasi oleh pengguna:
+
+| Ekstensi | Pustaka | Kelas | Isi |
+|---|---|---|---|
+| Simulasi penuh | `hsl_api.dll` / `libhsl_api.so` (titik masuk `hsl_gdext_init` diekspor pustaka yang SAMA) | `HslSim` (RefCounted) | `call_json(String) -> String`, `abi_version() -> "1.0"`, `set_save_root(String)` |
+| Engine mentah | `hsl_gdext_engines.dll` / `libhsl_gdext_engines.so` (titik masuk `hsl_gdext_engines_init`) | `HslEngine` (RefCounted, tanpa status) | `npc(String)`, `love(String)`, `moral(String)`, `events(String)`, masing-masing -> String |
+
+### Berkas
 | Berkas | Fungsi |
 |---|---|
-| `adapters/godot/gdextension/hsl_gdext.c` | ekstensi C murni (tanpa godot-cpp); kelas `HslSim` (RefCounted): `call_json(String) -> String`, `abi_version()`, `set_save_root(String)` |
-| `adapters/godot/gdextension/gdextension_interface.h` | header resmi Godot 4.4.1 (`--dump-gdextension-interface`, lisensi MIT Godot) |
-| `adapters/godot/gdextension/hsl.gdextension` | deskriptor (`entry_symbol = hsl_gdext_init`, minimum 4.4) |
-| `tests/godot_native/` | proyek uji GDScript murni |
+| `core/shared/src/gdext.rs` | lem GDExtension minimal: deklarasi `#[repr(C)]` dari `gdextension_interface.h` (4.4.1), fungsi Godot diambil lewat `get_proc_address` berdasarkan nama, `catch_unwind` di setiap titik masuk |
+| `core/shared/src/gdext_mock.rs` | anfitrion Godot palsu untuk uji (bukan untuk produksi) |
+| `api/src/gdext.rs` | kelas `HslSim` dan `hsl_gdext_init` (dalam `hsl_api`) |
+| `core/gdext_engines/` | kelas `HslEngine`; memuat `hsl_<engine>` saat dipakai dari folder pustakanya sendiri (`dlopen`/`LoadLibrary`) |
+| `adapters/godot/gdextension/hsl.gdextension` | deskriptor `HslSim` (`res://bin/hsl_api.dll`, `res://bin/libhsl_api.so`) |
+| `adapters/godot/project_template/` | proyek Godot siap pakai untuk SDK penuh (diekspor sebagai `godot_project/`) |
+| `adapters/godot/engine_template/` | proyek Godot siap pakai untuk engine mentah (diekspor sebagai `godot_project/`) |
+| `adapters/godot/gdextension/hsl_gdext.c`, `gdextension_interface.h` | versi C lama (referensi; tidak lagi dibutuhkan) dan header resmi Godot 4.4.1 (lisensi MIT Godot) |
+| `tools/godot_ci.py`, `.github/workflows/gdext.yml` | menjalankan hasil ekspor apa adanya di Godot headless |
 
-Pakai: salin `hsl.gdextension` ke proyek, taruh `libhsl_gdext.so` + `libhsl_api.so` (Linux) atau `hsl_gdext.dll` + `hsl_api.dll` (Windows) di `res://bin/`
-(pustaka hsl_api harus satu folder dengan ekstensi), buka proyek sekali di editor agar terdaftar, lalu:
-`var s = HslSim.new(); var r = JSON.parse_string(s.call_json('{"op":"status"}'))`.
+### Pemakaian (tanpa kompilasi)
+1. Ekspor paket SDK (HSS Lab, menu Project, atau `tools/package_sdk.py --modules api --adapters generic,godot`).
+2. Buka folder `godot_project/` di Godot 4.4+ standar, tekan F5. Pustaka ada di `godot_project/bin/`.
+3. Di skrip: `var s = HslSim.new(); var r = JSON.parse_string(s.call_json('{"op":"status"}'))`.
 
-Bukti: run GitHub Actions 50614895090 (`gdext.yml`): `gdext-linux` (gcc) dan `gdext-windows` (MSVC) sukses; 13 pemeriksaan GDScript lolos
-(ABI 1.0, dua sesi independen identik, 30 NPC, op tak dikenal -> ok=false, UTF-8, dialog, pemain, integrity), "GDEXTENSION NATIVE: LOLOS".
+Engine mentah: ekspor lewat "Ekspor engine mentah" (atau `tools/export_engine.py`), buka `godot_project/`, lalu
+`var e = HslEngine.new(); var r = JSON.parse_string(e.moral('{"op":"standard_norms"}'))`.
+Hanya engine yang dipilih saat ekspor ada di `bin/`; engine lain mengembalikan `{"ok":false,"error":"engine <nama> tidak disertakan dalam paket ini"}`.
+Engine mentah **tidak punya ingatan**: game menyimpan dan mengirim ulang status (mind, bond, state event).
 
-Batasan: belum diuji di Godot selain 4.4.1, belum di build ekspor game, Android, macOS (di luar cakupan), maupun editor non-headless.
+### Mengapa engine mentah memakai pemuatan dinamis (bukan menautkan statis)
+Paket hanya bisa MENYALIN pustaka yang sudah dibangun, tidak membangunnya. Menautkan engine terpilih secara statis ke satu DLL berarti
+15 kombinasi DLL. Jembatan `hsl_gdext_engines` tidak menautkan engine apa pun; ia memuat `hsl_<engine>` dari folder yang sama saat dipakai.
+Engine yang tidak dipilih tidak ada di paket (ukuran dan lisensi tetap minimal), dan satu jembatan prabangun cukup untuk semua pilihan.
+
+### Kompatibilitas versi Godot (asumsi, belum terbukti)
+- Deklarasi struct disalin dari header 4.4.1 dan dipakai lewat `classdb_register_extension_class4`/`..._method`, API yang dipertahankan Godot untuk
+  kompatibilitas ke belakang. `compatibility_minimum = "4.4"`; `compatibility_maximum` sengaja tidak diisi.
+- Pengguna melaporkan memakai Godot 4.8: itu BELUM diuji oleh kami. CI mencoba Godot stabil terbaru (job `latest`, informatif); lihat "Bukti".
+- Header Godot versi baru tidak tersedia di lingkungan pengembangan (tanpa Godot dan jaringan), jadi tidak diperiksa terhadap `--dump-gdextension-interface` versi baru.
+
+### Bukti
+- Linux, lokal: `cargo test --release --offline -p hsl-api --test gdext_mock` (HslSim) dan `-p hsl-gdext-engines` (HslEngine, memuat pustaka engine nyata) lolos; `nm -D` menunjukkan `hsl_gdext_init` dan `hsl_gdext_engines_init` diekspor.
+- Godot sungguhan: lihat hasil CI `gdext.yml` (diperbarui di sini setelah dijalankan).
+
+Batasan: belum diuji di build ekspor game, Android, macOS (di luar cakupan), maupun editor non-headless.
 
 ## Bukti adapter C# (Godot 4.4.1 mono, headless)
 Run 50613939475 (`godot.yml`): job Linux dan Windows sukses; 8 pemeriksaan C# + 13 GDScript lolos, "GODOT ADAPTER: LOLOS", kode keluar 0 di Windows.

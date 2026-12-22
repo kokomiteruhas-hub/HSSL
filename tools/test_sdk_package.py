@@ -24,6 +24,16 @@ with tempfile.TemporaryDirectory() as t:
     check(not [n for n in names if any(f in n.lower().split("/") or n.lower().endswith(f) for f in FORBIDDEN)], "tidak ada GUI/alat/riset/data di paket")
     check(not any(n.endswith(".json") and n.startswith("saves") for n in names), "tidak ada data NPC")
     check(m["abi_version"] == "1.0" and m["schema_version"] >= 3, "manifest memuat versi ABI dan skema")
+    # 1b. proyek Godot standar siap pakai (tanpa skrip build/instal, tanpa kompilasi)
+    for f in ["project.godot", "hsl.gdextension", "main.gd", "main.tscn", "README.md", "data/village.json", ".godot/extension_list.cfg"]:
+        check((full / "godot_project" / f).is_file() and f"godot_project/{f}" in m["files"], f"godot_project/{f} ada dan tercatat di manifest")
+    ext = (full / "godot_project/hsl.gdextension").read_text()
+    check("hsl_gdext_init" in ext and "res://bin/libhsl_api.so" in ext and "res://bin/hsl_api.dll" in ext, "hsl.gdextension menunjuk ke hsl_api")
+    check((full / "godot_project/bin/libhsl_api.so").is_file() and "godot_project/bin/libhsl_api.so" in m["files"], "godot_project/bin berisi pustaka hsl_api")
+    check("C#" not in (full / "godot_project/project.godot").read_text(), "project.godot tanpa fitur C#")
+    check(not [n for n in names if n.endswith((".sh", ".ps1", ".bat", ".cmd")) and n.startswith("godot_project")], "godot_project tanpa skrip build/instal")
+    check(not any(n.startswith("adapters/godot/project_template") or n.startswith("adapters/godot/engine_template") for n in names), "template tidak digandakan di adapters/")
+    check(subprocess.run(["nm", "-D", str(full / "godot_project/bin/libhsl_api.so")], capture_output=True, text=True).stdout.count(" T hsl_gdext_init") == 1, "hsl_gdext_init terlihat sebagai ekspor pustaka")
     # 2. kompilasi dari paket saja
     exe = t / "cabi"
     subprocess.run(["gcc", "-I", str(full / "include"), str(ROOT / "tests/cabi/cabi_test.c"), "-L", str(full / "lib"), "-lhsl_api", "-lpthread", "-o", str(exe)], check=True)

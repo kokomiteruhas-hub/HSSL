@@ -29,7 +29,7 @@ $exe = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Recurse -Filter hsl-d
 if (-not $exe) { throw 'hsl-desktop.exe tidak terpasang' }
 Write-Host "terpasang: $($exe.FullName)"
 $instDir = $exe.DirectoryName
-foreach ($f in 'hsl_api.dll','hsl_npc.dll','hsl_love.dll','hsl_moral.dll','hsl_events.dll') {
+foreach ($f in 'hsl_api.dll','hsl_npc.dll','hsl_love.dll','hsl_moral.dll','hsl_events.dll','hsl_gdext_engines.dll') {
   if (-not (Get-ChildItem $instDir -Recurse -Filter $f -ErrorAction SilentlyContinue)) { Get-ChildItem $instDir -Recurse | ForEach-Object { Write-Host $_.FullName }; throw "pustaka $f tidak ikut terpasang di $instDir" }
 }
 Write-Host 'pustaka SDK terpasang bersama aplikasi'

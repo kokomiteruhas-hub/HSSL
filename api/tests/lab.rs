@@ -152,6 +152,25 @@ fn slots_log_and_sdk_export() {
         assert_eq!(f.str_of("sha256").unwrap(), hsl_api::lab::sha256_hex(&bytes));
     }
     assert!(dir.join("include/hsl.h").exists());
+    // proyek Godot standar siap pakai; .gdextension menunjuk ke hsl_api (satu pustaka, tanpa kompilasi)
+    for f in ["project.godot", "hsl.gdextension", "main.gd", "main.tscn", "README.md", "data/village.json", ".godot/extension_list.cfg"] { assert!(dir.join("godot_project").join(f).exists(), "godot_project/{f}"); }
+    let ext = std::fs::read_to_string(dir.join("godot_project/hsl.gdextension")).unwrap();
+    assert!(ext.contains("hsl_gdext_init") && ext.contains("res://bin/hsl_api.dll") && ext.contains("res://bin/libhsl_api.so") && !ext.contains("hsl_gdext.so"));
+    assert!(!std::fs::read_to_string(dir.join("godot_project/project.godot")).unwrap().contains("C#"));
+    assert!(m.get("warnings").is_some());
+    // dengan pustaka ditemukan (HSL_LIB_DIR), hsl_api masuk lib/ dan godot_project/bin/
+    let rel = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/release");
+    let so = if cfg!(windows) { "hsl_api.dll" } else { "libhsl_api.so" };
+    if rel.join(so).exists() {
+        std::env::set_var("HSL_LIB_DIR", &rel);
+        let r2 = ok(&mut api, r#"{"op":"sdk_export","name":"paket-uji2"}"#);
+        std::env::remove_var("HSL_LIB_DIR");
+        let d2 = std::path::PathBuf::from(r2.str_of("dir").unwrap());
+        assert!(d2.join("lib").join(so).exists() && d2.join("godot_project/bin").join(so).exists());
+        let m2 = Value::parse(&std::fs::read_to_string(d2.join("MANIFEST.json")).unwrap()).unwrap();
+        assert!(arr(&m2, "files").iter().any(|f| f.str_of("path") == Some(&format!("godot_project/bin/{so}"))));
+        assert_eq!(arr(&m2, "warnings").len(), 0);
+    }
     let _ = std::fs::remove_dir_all(dir.parent().unwrap().parent().unwrap());
 }
 
