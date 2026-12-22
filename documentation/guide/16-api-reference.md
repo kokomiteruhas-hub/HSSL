@@ -1,5 +1,7 @@
 # API Reference
 
+> **Halaman teknis lanjutan untuk developer.** Anda tidak perlu membacanya untuk memakai HSS Lab. Jika baru mulai, buka [Mulai di sini](#01-pengantar) atau [Tutorial](#13-tutorial).
+
 Semua operasi lewat satu pintu: `hsl_call(handle, '{"op":"...", ...}')` (C ABI), `POST /api` (hsl-server), atau perintah Tauri `hsl_call`. Respons: `{"ok":true,"result":...,"api_version":"1.0"}` atau `{"ok":false,"error":"...","api_version":"1.0"}`. Daftar ini diperiksa otomatis terhadap implementasi oleh `tools/test_help.py` (tiap op harus dikenali). Kontrak rinci dan skema: [API](#API).
 
 ## C ABI

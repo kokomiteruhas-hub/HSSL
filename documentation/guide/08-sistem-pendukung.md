@@ -1,28 +1,42 @@
-# Supporting Systems, World State, Player, Events, Interactions, Perception
+# Sistem pendukung: keluarga, uang, pekerjaan, dan pemain
 
-## Modul pendukung (`modules/*`)
-| Modul | Fungsi |
+Selain empat engine, HSS punya beberapa bagian pendukung yang membuat dunia terasa hidup. Halaman ini menjelaskan masing-masing dengan singkat.
+
+## Bagian-bagian dunia
+| Bagian | Gunanya |
 |---|---|
-| Family | rumah tangga, orang tua/anak/saudara/pasangan, pernikahan dan perceraian |
-| Economy | buku besar tertutup (total uang = dicetak − dimusnahkan), harga, pajak, tunjangan, bagi hasil usaha |
-| Career | pemberi kerja, lowongan, upah, promosi |
-| Social Groups | kelompok dan keanggotaan |
-| Social Media | akun, posting, komentar, like, repost, tren; konten bersumber dari pengetahuan NPC |
-| Relationship Graph | graf relasi untuk tampilan (op `graph`) |
+| **Keluarga** | Rumah tangga: orang tua, anak, saudara, pasangan. Termasuk menikah dan bercerai |
+| **Ekonomi** | Uang, harga, pajak, tunjangan, dan hasil usaha. Uang tidak muncul dari kekosongan: total uang = yang dicetak dikurangi yang dimusnahkan |
+| **Pekerjaan** | Pemberi kerja, lowongan, gaji, dan promosi |
+| **Kelompok sosial** | Kelompok dan siapa anggotanya |
+| **Media sosial** | Akun, postingan, komentar, like, dan tren. Isi postingan berasal dari apa yang diketahui NPC |
+| **Peta hubungan** | Gambar jaringan hubungan antar NPC (menu Relationship Explorer) |
 
-## World State
-Seluruh keadaan dunia (NPC, ikatan, memori, ekonomi, event, pemain, politik) ada di satu struktur `World`, dapat diekspor sebagai satu dokumen JSON (op `export`) dan diperiksa oleh **Integrity Checker** (op `integrity`, menu Simulation Control).
+## Keadaan dunia dan pemeriksa konsistensi
+Seluruh isi dunia (NPC, hubungan, ingatan, uang, kejadian, pemain, politik) disimpan dalam satu "keadaan dunia". Anda bisa mengambilnya sebagai satu dokumen JSON (perintah `export`).
 
-## Interaksi dan Perception
-NPC hanya berinteraksi dengan yang **hadir di lokasi yang sama**. Apa yang diketahui NPC datang dari pengalaman, pengamatan (saksi), kabar orang lain, atau bacaan, dengan tingkat keyakinan yang menurun saat diteruskan. Tidak ada pengetahuan tanpa sumber.
+**Integrity Checker** memeriksa apakah dunia masih konsisten, misalnya uang tidak bocor dan tidak ada hubungan yang menggantung. Jalankan dari menu **Simulation Control**.
 
-## Player
-Pemain adalah entitas kelas satu (id ≥ 1.000.000) yang **dikendalikan game**: HSS tidak pernah menggerakkannya sendiri. Tindakan: `chat`, `gift`, `help`, `comfort`, `insult`, `steal`, `flirt`, `date`, `tell`, `propose`, `marry`, `breakup`. Respons NPC: `accepted`, `neutral`, `rejected`, `received`, lengkap dengan alasan, saksi, dan penilaian moral. NPC juga dapat **mendekati pemain** (kotak masuk; dijawab dengan `accept`/`decline`/`apologize`). Reputasi pemain dihitung dari bukti. Rincian: [PLAYER](#PLAYER).
+## Siapa bertemu siapa
+NPC hanya berinteraksi dengan orang yang **ada di tempat yang sama**. Apa yang diketahui NPC selalu ada sumbernya: mengalami sendiri, melihat, diberi tahu orang lain, atau membaca. Makin sering diteruskan dari mulut ke mulut, makin berkurang keyakinannya. Tidak ada pengetahuan tanpa sumber.
 
-Di HSS Lab, menu **Player** punya **pemain otomatis**: dengan satu klik pemain menjawab pendekatan NPC, pindah ke tempat yang ramai, lalu berinteraksi sesuai tingkat keakraban, dengan laporan kegiatan berbahasa biasa (op `player_auto`; hanya memakai API pemain yang sudah ada). Kendali manual tetap tersedia.
+## Pemain
+Pemain adalah tokoh khusus yang **dikendalikan game atau Anda**. HSS tidak pernah menggerakkannya sendiri kecuali Anda menyalakan pemain otomatis.
 
-## Events dunia
-Event dunia dapat melibatkan pemain (definisi di `player.rs`); lihat bagian *Event dunia yang melibatkan pemain* di [PLAYER](#PLAYER).
+Hal yang bisa dilakukan pemain: mengobrol, memberi hadiah, menolong, menghibur, menghina, mencuri, merayu, kencan, bercerita, melamar, menikah, dan putus. NPC menjawab: menerima, biasa saja, atau menolak, lengkap dengan alasannya. NPC juga bisa **mendatangi pemain**; Anda menjawab dengan terima, tolak, atau minta maaf. Reputasi pemain dihitung dari kejadian nyata. Rincian: [PLAYER](#PLAYER).
 
-## Siklus hidup dan politik (opsional)
-Kelahiran, kematian, pewarisan, pemilu, kebijakan, perubahan norma. Mati secara bawaan; parameter kelahiran dan kematian **dapat diatur** per dunia (`config.demography`, preset standar/stabil/tumbuh/menua/indonesia; lihat [DEMOGRAPHY](#DEMOGRAPHY)). Nilai bawaan adalah **rancangan yang belum dikalibrasi** ke data demografi nyata. Rincian dan temuan jujur: [SOCIETY](#SOCIETY).
+### Pemain otomatis (di HSS Lab)
+Pemain yang harus digerakkan manual itu melelahkan. Karena itu menu **Player** punya tombol **pemain otomatis**. Satu klik, lalu pemain akan:
+1. menjawab pendekatan dari NPC,
+2. pergi ke tempat yang ramai,
+3. berinteraksi sesuai seberapa akrab ia dengan orang di sana.
+
+Kegiatannya ditulis sebagai laporan berbahasa biasa. Kendali manual tetap tersedia di bagian yang bisa dibuka.
+
+## Kejadian dunia yang melibatkan pemain
+Kejadian dunia bisa mengenai pemain juga. Penjelasannya ada di [PLAYER](#PLAYER).
+
+## Siklus hidup dan politik (opsional, mati secara bawaan)
+Ini mencakup penuaan, kematian, kelahiran, warisan, pemilu, kebijakan, dan perubahan norma. Nyalakan lewat **World Configuration** (`lifecycle` dan `politics`).
+
+Pola kelahiran dan kematian bisa diatur (`demography`): preset standar, stabil, tumbuh, menua, atau indonesia. Penting diketahui: nilai bawaan adalah rancangan, bukan hasil kalibrasi dengan data nyata. Preset `indonesia` memakai angka dari data publik, tetapi belum ada preset yang terbukti menjaga jumlah penduduk tetap stabil dalam jangka panjang di dunia kecil. Penjelasan jujur: [DEMOGRAPHY](#DEMOGRAPHY) dan [SOCIETY](#SOCIETY).

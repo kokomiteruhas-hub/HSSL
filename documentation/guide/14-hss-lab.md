@@ -1,6 +1,6 @@
 # Menggunakan HSS Lab
 
-HSS Lab adalah klien GUI di atas API publik. Menu di sisi kiri:
+HSS Lab adalah aplikasi untuk **menjalankan dan mengamati** dunia HSS: ada tombol, angka, dan grafik, tanpa perlu menulis kode. Menu ada di sisi kiri. Berikut fungsi tiap menu:
 
 | Menu | Untuk apa |
 |---|---|
@@ -24,7 +24,7 @@ HSS Lab adalah klien GUI di atas API publik. Menu di sisi kiri:
 | Logs | log panggilan API dan aktivitas |
 | **Help** | Help Center ini (F1 atau tombol Help di kepala jendela) |
 
-## Alur kerja yang disarankan
+## Alur kerja yang disarankan (urutan untuk pemula)
 1. **World Configuration** → atur populasi/seed (aktifkan *Siklus hidup* bila ingin lahir/mati) → *Buat dunia*.
 2. **Simulation Control** → *Jalankan* (kecepatan jam/detik) atau *+30 hari*.
 3. **Dashboard** dan **Engine Progress** untuk melihat perkembangan.
@@ -32,6 +32,9 @@ HSS Lab adalah klien GUI di atas API publik. Menu di sisi kiri:
 5. **Simulation Control → Periksa integritas** sebelum menyimpan.
 
 ## Tentang tampilan saat berjalan
-Saat simulasi berjalan, halaman diperbarui otomatis tiap 1,5 detik. Halaman **Player** tidak digambar ulang (formulir tidak hilang); hanya panel laporan yang diperbarui.
+Saat simulasi berjalan, layar diperbarui otomatis tiap 1,5 detik. Halaman **Player** tidak digambar ulang, jadi isian Anda tidak hilang. Hanya panel laporannya yang diperbarui.
+
+## Mencari bantuan
+Tekan **F1** atau tombol **Help** untuk membuka panduan ini kapan saja. Panduan tersimpan di dalam aplikasi, jadi bisa dibuka tanpa internet. Gunakan kotak pencarian untuk menemukan topik.
 
 Detail: [LAB](#LAB).

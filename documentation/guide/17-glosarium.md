@@ -1,27 +1,41 @@
 # Glosarium
 
-| Istilah | Arti |
+Arti istilah yang sering muncul, dalam bahasa sehari-hari. Urut abjad.
+
+| Istilah | Artinya |
 |---|---|
-| **Act / tindakan moral** | deskripsi dampak sebuah aksi (harm, deception, unfairness, betrayal, neglect, care) |
-| **Approach** | NPC mendekati pemain atas kemauannya sendiri (kotak masuk) |
-| **Big Five** | lima sifat kepribadian: keterbukaan, ketelitian, ekstraversi, keramahan, neurotisisme |
-| **Bond / ikatan** | hubungan berarah satu orang ke orang lain, 9 dimensi |
-| **C ABI** | antarmuka C stabil: `hsl_create`, `hsl_call`, `hsl_free_string`, `hsl_destroy`, `hsl_abi_version` |
-| **Candidate** | satu pilihan aksi yang dinilai NPC Engine |
-| **Determinisme** | seed dan konfigurasi sama → keadaan sama |
-| **Engine mandiri** | engine yang dipanggil sendiri tanpa dunia (stateless) |
-| **HSS Lab** | aplikasi pengamat/penguji simulasi |
-| **HSS SDK** | runtime yang dibundel ke game |
-| **Integrity Checker** | pemeriksa konsistensi dunia (`integrity`) |
-| **Mind** | keadaan mental satu NPC: kebutuhan, emosi, memori, pengetahuan, tujuan |
-| **Norm / norma** | bobot masyarakat pada tiap jenis pelanggaran moral |
-| **Opt-in** | fitur mati secara bawaan, dinyalakan lewat konfigurasi |
-| **Retensi** | kekuatan sebuah memori setelah dilupakan sebagian |
-| **Schema version** | versi format data simpanan (sekarang 5) |
-| **Slot** | satu folder simpanan bernama |
-| **Standing / kesan** | seberapa terbuka NPC pada pemain |
-| **Tick** | jam simulasi |
-| **Trace / jejak** | catatan alasan satu keputusan NPC |
-| **Utility AI** | memilih aksi dengan skor tertinggi |
-| **Warmth / kehangatan** | ringkasan kekuatan afeksi sebuah ikatan, masukan NPC Engine |
-| **Zero dummy** | tidak ada data/implementasi palsu |
+| **Adapter** | Pembungkus kecil agar HSS mudah dipakai di engine game tertentu (Godot, Unity, Unreal) |
+| **API** | "Pintu" untuk memerintah HSS lewat pesan teks. Daftar perintahnya ada di API Reference |
+| **Approach (mendekati)** | NPC mendatangi pemain atas kemauannya sendiri. Pesannya masuk ke kotak masuk pemain |
+| **Big Five** | Lima sifat kepribadian: keterbukaan, ketelitian, ekstraversi, keramahan, neurotisisme |
+| **Bond (ikatan)** | Hubungan satu arah dari satu orang ke orang lain, diukur dengan 9 ukuran perasaan |
+| **C ABI** | Cara baku bagi program lain (game) untuk memanggil pustaka HSS |
+| **Candidate (kandidat)** | Satu pilihan aksi yang sedang dinilai NPC Engine |
+| **Demografi** | Pola kelahiran dan kematian penduduk |
+| **Determinisme** | Seed dan pengaturan sama selalu menghasilkan dunia yang sama |
+| **DLL / .so** | Berkas pustaka berisi kode yang siap dipakai program lain (Windows: .dll, Linux: .so) |
+| **Engine** | Satu "otak" kecil HSS: NPC, Love, Moral, atau Random Event |
+| **Engine mentah** | Satu engine yang dipakai sendirian tanpa dunia. Tidak punya ingatan: game yang menyimpan datanya |
+| **GDExtension** | Cara Godot memuat pustaka luar. Dengan ini, GDScript bisa memakai HSS tanpa C# |
+| **HSS Lab** | Aplikasi untuk menjalankan dan mengamati dunia HSS |
+| **HSS SDK** | Paket untuk dimasukkan ke game agar game memakai HSS |
+| **Integrity Checker** | Pemeriksa apakah dunia masih konsisten (uang tidak bocor, hubungan tidak menggantung) |
+| **JSON** | Cara menulis data sebagai teks yang mudah dibaca manusia dan komputer |
+| **Mind (pikiran)** | Isi kepala satu NPC: kebutuhan, perasaan, ingatan, pengetahuan, dan tujuan |
+| **Norma** | Seberapa salah masyarakat menganggap tiap jenis pelanggaran |
+| **NPC** | Tokoh dalam dunia yang dijalankan komputer, bukan manusia |
+| **Opt-in** | Fitur yang mati secara bawaan dan harus dinyalakan sendiri |
+| **Pemain otomatis** | Pemain yang digerakkan HSS dengan aturan sederhana, lengkap dengan laporan |
+| **Preset** | Paket pengaturan siap pakai (misalnya preset demografi) |
+| **Pustaka** | Kode jadi yang bisa dipakai program lain. Lihat DLL/.so |
+| **Retensi** | Seberapa kuat sebuah ingatan setelah sebagian terlupa |
+| **Schema version** | Nomor versi format simpanan (sekarang 5) |
+| **Seed** | Angka awal yang menentukan seluruh isi dunia. Seed sama berarti dunia sama |
+| **Simulation Core** | Bagian yang menggabungkan semua engine menjadi satu dunia yang hidup |
+| **Slot** | Satu simpanan bernama |
+| **Standing (kesan)** | Seberapa terbuka NPC kepada pemain |
+| **Tick** | Satu jam di dunia simulasi |
+| **Trace (jejak)** | Catatan alasan satu keputusan NPC |
+| **Utility AI** | Cara memilih tindakan: tiap pilihan diberi nilai, yang tertinggi menang |
+| **Warmth (kehangatan)** | Ringkasan seberapa hangat sebuah hubungan. Dipakai NPC Engine |
+| **Zero dummy** | Aturan proyek: tidak ada data atau fitur palsu |

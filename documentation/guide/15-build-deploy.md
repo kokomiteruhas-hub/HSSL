@@ -1,6 +1,8 @@
-# Build, export, deployment, dan troubleshooting
+# Membangun, menyebarkan, dan mengatasi masalah
 
-## Build
+Bagian **Membangun** di bawah ditujukan bagi developer yang membangun HSS dari sumber. Jika Anda hanya memakai aplikasi, lewati ke **Mengatasi masalah**.
+
+## Membangun (developer)
 | Tujuan | Perintah | Status |
 |---|---|---|
 | Semua pustaka dan alat | `cargo build --release --offline` | Tested (Linux, Windows CI) |
@@ -10,10 +12,10 @@
 | Aplikasi desktop + installer | `cargo tauri build` (Tauri CLI v2) | Tested di CI Windows (`windows.yml`) |
 | Android `.so` | `portable.yml` (NDK, API 24) | Built di CI; tidak dijalankan |
 
-## Deployment ke game
+## Menyertakan HSS ke game (deployment)
 Sertakan **hanya** pustaka `hsl_api` (`.dll`/`.so`), header, dan adapter yang Anda pakai. Jangan sertakan HSS Lab. Sertakan SHA-256 dari `SDK_MANIFEST.json` bila ingin memeriksa integritas. Tidak ada lisensi pihak ketiga di inti (tanpa crate eksternal). **Lisensi proyek ini belum ditetapkan** (tidak ada berkas LICENSE): putuskan sebelum mendistribusikan.
 
-## Troubleshooting
+## Mengatasi masalah (troubleshooting)
 | Gejala | Penyebab / tindakan |
 |---|---|
 | `{"ok":false,"error":"..."}` | baca pesan `error`; semua penolakan berupa kalimat jelas, tanpa crash |

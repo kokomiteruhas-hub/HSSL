@@ -12,6 +12,20 @@ func call_engine(name: String, req: Dictionary) -> Dictionary:
 	var parsed = JSON.parse_string(text)
 	return parsed if parsed is Dictionary else {"ok": false, "error": "respons bukan JSON"}
 
+# PENTING: JSON.parse_string di Godot menghasilkan SEMUA angka sebagai float (1 menjadi 1.0), sedangkan engine meminta
+# bilangan bulat untuk id dan tick. Sebelum mengirim ulang status yang pernah diterima, ubah kembali field bilangan bulat.
+const INT_KEYS := ["from", "to", "since", "tick", "id", "uid", "seed", "next_uid"]
+
+func fix_ints(v):
+	if v is Dictionary:
+		var out := {}
+		for k in v:
+			out[k] = int(v[k]) if (INT_KEYS.has(k) and v[k] is float) else fix_ints(v[k])
+		return out
+	if v is Array:
+		return v.map(func(x): return fix_ints(x))
+	return v
+
 func available(name: String) -> bool:
 	var probe := {"op": "tidak_ada"}
 	var r := call_engine(name, probe)
@@ -50,9 +64,9 @@ func _ready() -> void:
 		var bond = nb.get("result")
 		var temperament := {"extraversion": 0.5, "agreeableness": 0.5, "neuroticism": 0.5, "openness": 0.5}
 		for tick in [1, 2, 3]:
-			var ap := call_engine("love", {"op": "apply", "bond": bond, "stimulus": "chat", "intensity": 0.6,
+			var ap := call_engine("love", {"op": "apply", "bond": fix_ints(bond), "stimulus": "chat", "intensity": 0.6,
 				"temperament": temperament, "tick": tick, "origin": "contoh"})
-			check(ap.get("ok") == true, "love.apply #%d" % tick)
+			check(ap.get("ok") == true, "love.apply #%d %s" % [tick, str(ap.get("error", ""))])
 			bond = ap.get("result", {}).get("bond", bond)
 			print("[HSS] kehangatan: ", ap.get("result", {}).get("warmth"))
 	# Engine yang tidak dipilih harus memberi galat yang jelas, bukan crash.

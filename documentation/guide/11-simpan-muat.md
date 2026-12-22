@@ -1,17 +1,29 @@
-# Save/load dan pengelolaan data
+# Menyimpan dan memuat dunia
 
-## Format
-Simpanan adalah **folder JSON** (`manifest.json` + berkas per bagian: NPC, ikatan, ekonomi, event, dst.). Berkas yang tidak berubah tidak ditulis ulang. Setiap manifest memuat `schema_version` (sekarang **5**). Data dengan skema lebih lama dimigrasi saat dimuat (`persistence::MIGRATIONS`); lebih baru ditolak.
+## Apa yang disimpan?
+Simpanan adalah sebuah **folder berisi berkas JSON** (teks biasa): NPC, hubungan, ekonomi, kejadian, dan seterusnya. Berkas yang tidak berubah tidak ditulis ulang. Setiap simpanan mencatat nomor versi formatnya (sekarang **5**).
 
-## Operasi
-| Tujuan | op |
+- Simpanan dari versi lama dibaca dan disesuaikan otomatis.
+- Simpanan dari versi yang lebih baru ditolak, supaya data tidak rusak.
+
+## Cara memakainya di HSS Lab
+Buka menu **Project**. Di sana Anda bisa:
+1. menyimpan ke sebuah slot dan memuatnya kembali,
+2. melihat dan menghapus slot,
+3. mengekspor atau mengimpor seluruh dunia sebagai satu dokumen JSON,
+4. mengekspor paket untuk game: [Ekspor SDK dan engine](#18-ekspor-sdk-engine).
+
+Nama slot boleh huruf, angka, `-`, dan `_` (1 sampai 40 karakter).
+
+## Perintah yang tersedia
+| Tujuan | Perintah |
 |---|---|
-| Simpan / muat slot | `save`, `load` dengan `slot` `[A-Za-z0-9_-]{1,40}` (di bawah `save_root` yang diberikan ke `hsl_create`) |
+| Simpan atau muat slot | `save`, `load` (dengan `slot`) |
 | Satu dokumen JSON | `export`, `import` |
-| Daftar / hapus slot | `slots`, `slot_delete` |
+| Daftar atau hapus slot | `slots`, `slot_delete` |
 | Periksa konsistensi | `integrity` |
 
-Contoh (diverifikasi): simpan → muat → konsisten.
+Contoh (dijalankan otomatis oleh pengujian panduan): simpan, muat, lalu cek konsistensi.
 ```hss-request
 {"op":"create","seed":5,"config":{"population":20}}
 {"op":"step","hours":48}
@@ -22,8 +34,7 @@ Contoh (diverifikasi): simpan → muat → konsisten.
 {"op":"slot_delete","slot":"contoh-panduan"}
 ```
 
-## Aturan
-- Simpan → muat → lanjut menghasilkan dunia yang sama dengan berjalan tanpa henti (diuji, Linux).
-- Lokasi `save_root` dimiliki host: game menentukannya lewat `hsl_create`.
-- Menu **Project** di HSS Lab: slot, ekspor/impor dunia, ekspor paket SDK.
-- Ukuran: sekitar 35 MB untuk 1000 NPC setelah 20 hari; jejak keputusan (`traces`) adalah bagian terbesar dan disimpan utuh agar bisa dijelaskan.
+## Hal yang perlu diketahui
+- Simpan, muat, lalu lanjut menghasilkan dunia yang **sama** dengan berjalan terus tanpa henti. Ini sudah diuji di Linux.
+- Folder tempat menyimpan ditentukan oleh game atau aplikasi (parameter `save_root`), bukan oleh HSS.
+- Ukuran: sekitar 35 MB untuk 1000 NPC setelah 20 hari. Bagian terbesar adalah catatan alasan keputusan (`traces`). Catatan ini sengaja disimpan utuh agar keputusan tetap bisa dijelaskan.
