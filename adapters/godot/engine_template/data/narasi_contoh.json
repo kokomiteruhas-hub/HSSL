@@ -1,0 +1,15 @@
+{
+ "id": "contoh",
+ "version": 1,
+ "lines": [
+  {"id": "greet_remember_insult", "topic": "greeting", "text": "{listener.name}, saya belum lupa kata-katamu waktu itu.",
+   "when": {"path": "memory.keys", "op": "contains", "value": "insult_received"}, "priority": 6, "cooldown_hours": 24},
+  {"id": "greet_resentful", "topic": "greeting", "text": "Jangan ajak saya bicara sekarang, {listener.name}.",
+   "when": {"all": [{"path": "relationship.resentment", "op": ">", "value": 0.1}, {"path": "relationship.trust", "op": "<", "value": 0.5}]}, "priority": 5},
+  {"id": "greet_friend", "topic": "greeting", "text": "Halo {listener.name}, senang ketemu lagi!",
+   "when": {"path": "relationship.warmth", "op": ">", "value": 0.35}, "priority": 3},
+  {"id": "greet_default", "topic": "greeting", "text": "Halo, {listener.name}. Selamat {time.part}.", "priority": 0},
+  {"id": "weather_rain", "topic": "weather", "text": "Hujan lebat begini, {time.part} jadi suram ya.", "requires_flags": ["heavy_rain"], "priority": 3},
+  {"id": "weather_default", "topic": "weather", "text": "Cuaca hari ini biasa saja.", "priority": 0}
+ ]
+}

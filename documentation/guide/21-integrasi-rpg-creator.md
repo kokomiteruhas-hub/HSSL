@@ -130,6 +130,11 @@ Saat game dimuat, baca data itu lalu jalankan lewat `JSON.parse_string` dan `_fi
 
 Game yang dibuat pengguna aplikasi Anda juga harus membawa pustaka HSS. Artinya hasil ekspor game harus menyertakan `bin/*.dll` (atau `.so`) dan `.gdextension`. **Ini belum diuji.** Uji: ekspor satu game contoh dari aplikasi Anda, jalankan di komputer bersih, lalu pastikan `ClassDB.class_exists("HslEngine")` bernilai benar.
 
+## Dialog dan narasi dari engine mentah
+Engine mentah tidak menulis kalimat, dan modul dialog HSS tidak ikut di dalamnya. Tetapi keluaran engine (perasaan, ikatan, ingatan, kejadian) bisa dipakai untuk memilih kalimat dari pustaka yang ditulis penulis game. Caranya: ubah keluaran engine menjadi "konteks", lalu pilih kalimat yang syaratnya cocok. Penjelasan lengkap, tabel jalur konteks, format pustaka, dan alur satu percakapan ada di dokumen `NARASI_DENGAN_ENGINE.md` di zip serah-terima. Contoh kodenya: `godot_project/hss_narrative.gd` dan `godot_project/data/narasi_contoh.json`.
+
+Zip serah-terima juga memuat `BACA_DULU_UNTUK_AI.md`, petunjuk singkat untuk AI atau developer yang akan membangun aplikasinya: apa isi paket, aturan yang sering membuat kode gagal, dan status uji yang jujur.
+
 ## Batasan yang harus Anda ketahui
 
 - Pustaka tersedia untuk **Windows 64-bit dan Linux 64-bit** saja. Android, macOS, dan web belum didukung.
@@ -139,7 +144,7 @@ Game yang dibuat pengguna aplikasi Anda juga harus membawa pustaka HSS. Artinya 
 
 ## Zip serah-terima
 
-`tools/package_handoff.py` membuat satu zip berisi **keempat engine** (NPC, Love, Moral, Event), jembatan Godot, proyek contoh, dokumen, dan panduan ini. Tanpa sumber dan tanpa berkas yang tidak dipakai:
+`tools/package_handoff.py` membuat satu zip berisi **keempat engine** (NPC, Love, Moral, Event), jembatan Godot, proyek contoh, dokumen, panduan ini, `BACA_DULU_UNTUK_AI.md`, dan `NARASI_DENGAN_ENGINE.md`. Tanpa sumber dan tanpa berkas yang tidak dipakai:
 
 ```
 python tools/package_handoff.py <folder-ekspor> -o hss-engine-handoff.zip

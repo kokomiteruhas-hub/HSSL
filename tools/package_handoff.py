@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Menyusun zip serah-terima dari hasil ekspor engine mentah (op engine_export atau tools/export_engine.py).
 
-Isi zip: godot_project/ (termasuk bin/ dan .gdextension), docs/, PANDUAN_RPG_CREATOR.md, README.txt, MANIFEST.json.
+Isi zip: godot_project/ (termasuk bin/ dan .gdextension), docs/, README.txt, MANIFEST.json, serta tiga dokumen untuk AI/developer
+penerima (documentation/handoff/BACA_DULU_UNTUK_AI.md, NARASI_DENGAN_ENGINE.md dan guide 21 sebagai PANDUAN_RPG_CREATOR.md).
 Secara bawaan keempat engine (npc, love, moral, events) WAJIB ada; --allow-partial membolehkan sebagian.
 Folder source/ hanya bila --with-source. Skrip menolak bila MANIFEST.json punya peringatan, bila SHA-256
 berkas tidak cocok, atau bila jembatan hsl_gdext_engines / pustaka engine terpilih tidak ada di godot_project/bin/.
@@ -69,9 +70,15 @@ def main() -> int:
             rel = p.relative_to(root).as_posix()
             if p.is_file() and (rel in names or any(rel.startswith(x) for x in prefixes)) and "/.godot/imported" not in rel:
                 z.write(p, f"{root.name}/{rel}"); n += 1
-        guide = Path(__file__).resolve().parent.parent / "documentation" / "guide" / "21-integrasi-rpg-creator.md"
-        if guide.is_file():
-            z.write(guide, f"{root.name}/PANDUAN_RPG_CREATOR.md"); n += 1
+        repo = Path(__file__).resolve().parent.parent
+        extra = {"BACA_DULU_UNTUK_AI.md": repo / "documentation/handoff/BACA_DULU_UNTUK_AI.md",
+                 "NARASI_DENGAN_ENGINE.md": repo / "documentation/handoff/NARASI_DENGAN_ENGINE.md",
+                 "PANDUAN_RPG_CREATOR.md": repo / "documentation/guide/21-integrasi-rpg-creator.md"}
+        for name, src in extra.items():
+            if not src.is_file():
+                print(f"GAGAL: dokumen serah-terima tidak ditemukan: {src}", file=sys.stderr)
+                return 1
+            z.write(src, f"{root.name}/{name}"); n += 1
     print(f"ZIP SERAH-TERIMA: {out} ({n} berkas, engine: {', '.join(m.get('engines', []))}; bin/: {', '.join(sorted(bin_names))})")
     print("Belum diuji di dalam aplikasi tujuan (RPG Creator) dan belum diuji pada game hasil ekspor.")
     return 0

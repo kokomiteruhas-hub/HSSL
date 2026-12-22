@@ -105,6 +105,34 @@ func _ready() -> void:
 			check(ap.get("ok") == true, "love.apply #%d %s" % [tick, str(ap.get("error", ""))])
 			bond = ap.get("result", {}).get("bond", bond)
 			print("[HSS] kehangatan: ", ap.get("result", {}).get("warmth"))
+	if "npc" in present and "love" in present:
+		# Narasi: keluaran engine -> konteks -> kalimat dari pustaka. hss_narrative.gd milik game, bukan engine (lihat NARASI_DENGAN_ENGINE.md).
+		var Narr = load("res://hss_narrative.gd")
+		var nar = Narr.new()
+		var lib = JSON.parse_string(FileAccess.get_file_as_string("res://data/narasi_contoh.json"))
+		check(lib is Dictionary and nar.load_library(lib).is_empty(), "narasi: pustaka contoh valid")
+		var m0 = fix_ints(call_engine("npc", {"op": "new_mind", "id": 1, "seed": 7}).get("result"))
+		m0 = fix_ints(call_engine("npc", {"op": "experience", "mind": m0, "tick": 1, "kind": "insult_received", "about": 2, "valence": -0.9, "intensity": 0.8, "origin": "game:narasi"}).get("result", {}).get("mind", m0))
+		var rr := call_engine("npc", {"op": "retrieve", "mind": m0, "tick": 2, "about": 2, "limit": 3})
+		var mems: Array = rr.get("result", {}).get("memories", [])
+		var b0 = call_engine("love", {"op": "new_bond", "from": 1, "to": 2, "context": "acquaintance", "tick": 0}).get("result")
+		var lo := call_engine("love", {"op": "apply", "bond": fix_ints(b0), "stimulus": "insulted", "intensity": 1.0,
+			"temperament": {"extraversion": 0.5, "agreeableness": 0.6, "neuroticism": 0.7, "openness": 0.5}, "tick": 2, "origin": "game:narasi"})
+		var lr: Dictionary = lo.get("result", {})
+		var ctx: Dictionary = nar.build_context({"id": 1, "name": "Sari"}, {"id": 2, "name": "Budi"}, m0, lr.get("bond", {}), float(lr.get("warmth", 0.0)), str(lr.get("love_type", "")), mems, {}, 2)
+		var s1: Dictionary = nar.say("greeting", ctx, 2, 5)
+		check(s1.get("ok") == true and s1["line"]["id"] == "greet_remember_insult", "narasi.say 1: ingatan dihina terpilih (%s)" % str(s1.get("line", s1)))
+		print("[HSS] narasi: ", s1.get("line", {}).get("text"))
+		var s2: Dictionary = nar.say("greeting", ctx, 3, 5)
+		check(s2.get("ok") == true and s2["line"]["id"] == "greet_resentful", "narasi.say 2: baris yang sama ditahan cooldown, baris berikutnya terpilih (%s)" % str(s2.get("line", s2)))
+		var ctx2: Dictionary = nar.build_context({"id": 3, "name": "Dewi"}, {"id": 4, "name": "Tono"}, m0, {}, 0.0, "", [], {"heavy_rain": true}, 30)
+		var s3: Dictionary = nar.say("greeting", ctx2, 30, 5)
+		check(s3.get("ok") == true and s3["line"]["id"] == "greet_default" and str(s3["line"]["text"]).contains("Tono") and str(s3["line"]["text"]).contains("pagi"), "narasi.say 3: tanpa ikatan, baris bawaan (%s)" % str(s3.get("line", s3)))
+		var s4: Dictionary = nar.say("weather", ctx2, 30, 5)
+		check(s4.get("ok") == true and s4["line"]["id"] == "weather_rain", "narasi.say 4: flag heavy_rain memilih baris hujan (%s)" % str(s4.get("line", s4)))
+		var ctx3: Dictionary = nar.build_context({"id": 3, "name": "Dewi"}, {"id": 4, "name": "Tono"}, m0, {}, 0.0, "", [], {}, 30)
+		check(nar.say("weather", ctx3, 30, 5).get("line", {}).get("id") == "weather_default", "narasi.say 5: tanpa flag, baris cadangan")
+		check(nar.say("tidak_ada", ctx3, 30, 5).get("ok") == false, "narasi.say 6: topik tanpa baris memberi galat jelas")
 	# Engine yang tidak dipilih harus memberi galat yang jelas, bukan crash.
 	for n in ["npc", "love", "moral", "events"]:
 		if not (n in present):

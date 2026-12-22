@@ -367,12 +367,14 @@ const GODOT_SDK: [(&str, &str); 7] = [
 ];
 
 /// Proyek Godot standar siap pakai untuk engine mentah (kelas `HslEngine`); ditulis ke `godot_project/`.
-const GODOT_ENGINES: [(&str, &str); 6] = [
+const GODOT_ENGINES: [(&str, &str); 8] = [
     ("project.godot", include_str!("../../adapters/godot/engine_template/project.godot")),
     ("hsl_engines.gdextension", include_str!("../../adapters/godot/engine_template/hsl_engines.gdextension")),
     ("main.tscn", include_str!("../../adapters/godot/engine_template/main.tscn")),
     ("main.gd", include_str!("../../adapters/godot/engine_template/main.gd")),
     ("README.md", include_str!("../../adapters/godot/engine_template/README.md")),
+    ("hss_narrative.gd", include_str!("../../adapters/godot/engine_template/hss_narrative.gd")),
+    ("data/narasi_contoh.json", include_str!("../../adapters/godot/engine_template/data/narasi_contoh.json")),
     (".godot/extension_list.cfg", include_str!("../../adapters/godot/engine_template/.godot/extension_list.cfg")),
 ];
 

@@ -18,7 +18,7 @@ fn exported_raw_engines_build_standalone_and_manifest_is_honest() {
     assert!(dir.join("docs/MORAL_ENGINE.md").exists() && !dir.join("docs/NPC_ENGINE.md").exists());
     assert!(dir.join("include/hsl.h").exists() && dir.join("README.txt").exists());
     // proyek Godot standar siap pakai + sumber jembatan; peringatan jujur karena pustaka tidak diekspor
-    for f in ["project.godot", "hsl_engines.gdextension", "main.gd", "main.tscn", "README.md", ".godot/extension_list.cfg"] { assert!(dir.join("godot_project").join(f).exists(), "godot_project/{f}"); }
+    for f in ["project.godot", "hsl_engines.gdextension", "main.gd", "main.tscn", "README.md", ".godot/extension_list.cfg", "hss_narrative.gd", "data/narasi_contoh.json"] { assert!(dir.join("godot_project").join(f).exists(), "godot_project/{f}"); }
     assert!(dir.join("source/gdext_engines/src/lib.rs").exists() && dir.join("source/shared/src/gdext.rs").exists());
     assert!(!dir.join("godot_project/bin").exists(), "tanpa libraries tidak ada bin/");
     // manifest: ukuran dan SHA-256 cocok dengan berkas di disk
