@@ -98,8 +98,8 @@ HSS tidak menulis cerita, tidak mengarang dialog baru, dan tidak menjalankan que
 
 | Bagian | Status |
 |---|---|
-| Alur engine → konteks → kalimat dijalankan di Godot headless (Windows dan Linux, Godot 4.4.1 dan 4.8) | lihat baris "Bukti" di bawah |
+| Alur engine → konteks → kalimat dijalankan di Godot headless (Windows dan Linux, Godot 4.4.1 dan 4.8) | Tested (CI) |
 | Dipakai di dalam RPG Creator | Not tested |
 | Kecocokan hasil dengan modul dialog SDK | Not tested, tidak dijamin sama |
 
-Bukti: ditambahkan setelah CI selesai (bagian ini diperbarui oleh pembuat paket).
+Bukti: run gdext 51202105681, empat job hijau (Linux dan Windows, Godot 4.4.1 dan 4.8). Enam pemeriksaan `narasi.say` lolos: ingatan dihina memilih "saya belum lupa kata-katamu", baris yang sama ditahan cooldown lalu baris dendam terpilih, tanpa ikatan jatuh ke baris bawaan, flag `heavy_rain` memilih baris hujan, tanpa flag jatuh ke baris cadangan, dan topik tanpa baris memberi galat yang jelas. Uji ini hanya memeriksa contoh kecil (enam baris), bukan pustaka sungguhan.
