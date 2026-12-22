@@ -43,7 +43,7 @@ func build_context(speaker: Dictionary, listener: Dictionary, mind: Dictionary, 
 		"flags": flags,
 	}
 
-func _get(ctx, path: String):
+func _val(ctx, path: String):
 	var cur = ctx
 	for part in path.split("."):
 		if cur is Dictionary and cur.has(part):
@@ -53,7 +53,7 @@ func _get(ctx, path: String):
 	return cur
 
 func _leaf(c: Dictionary, ctx: Dictionary) -> bool:
-	var v = _get(ctx, str(c.get("path", "")))
+	var v = _val(ctx, str(c.get("path", "")))
 	var op := str(c.get("op", "=="))
 	if op == "exists":
 		return not (v is String and v == MISSING)
@@ -108,7 +108,7 @@ func _text(t: String, ctx: Dictionary) -> String:
 	var re := RegEx.new()
 	re.compile("\\{([a-zA-Z0-9_.]+)\\}")
 	for m in re.search_all(t):
-		var v = _get(ctx, m.get_string(1))
+		var v = _val(ctx, m.get_string(1))
 		out = out.replace(m.get_string(0), "" if (v is String and v == MISSING) else str(v))
 	return out
 
