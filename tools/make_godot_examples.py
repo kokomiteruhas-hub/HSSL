@@ -21,6 +21,8 @@ def main():
         if dst.exists(): shutil.rmtree(dst)
         shutil.copytree(src, dst)
         print("contoh:", dst)
+    # zip serah-terima (mis. untuk RPG Creator) dari ekspor engine mentah yang sama; menolak bila ada engine/jembatan hilang
+    subprocess.run([sys.executable, str(ROOT / "tools/package_handoff.py"), str(work / "eng"), "-o", str(out / "hss-engine-handoff.zip")], check=True)
 
 
 if __name__ == "__main__":

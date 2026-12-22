@@ -94,6 +94,13 @@ def main():
     run_godot(godot, ex / "godot-contoh-sdk", ["DEMO GODOT: LOLOS"])
     run_godot(godot, ex / "godot-contoh-sdk", ["Dunia dibuat"], absent=["SCRIPT ERROR", "Parse Error", "GALAT"], ui=True)
     run_godot(godot, ex / "godot-contoh-engine", ["ENGINE GODOT: LOLOS", "ENGINE npc: tersedia", "ENGINE love: tersedia", "ENGINE moral: tersedia", "ENGINE events: tersedia", "npc.retrieve menemukan 1 ingatan", "love.apply #3", "moral.evaluate", "events.step"], absent=["tidak disertakan dalam paket ini"])
+    # zip serah-terima: dibuka dari nol lalu proyek di dalamnya dijalankan apa adanya
+    import zipfile
+    hz = work / "handoff"
+    with zipfile.ZipFile(ex / "hss-engine-handoff.zip") as z: z.extractall(hz)
+    root = next(hz.iterdir())
+    check((root / "PANDUAN_RPG_CREATOR.md").is_file(), "zip serah-terima berisi panduan", str(list(root.iterdir())))
+    run_godot(godot, root / "godot_project", ["ENGINE GODOT: LOLOS", "ENGINE npc: tersedia", "ENGINE love: tersedia", "ENGINE moral: tersedia", "ENGINE events: tersedia", "moral.evaluate", "events.step"], absent=["tidak disertakan dalam paket ini"])
     print("PENGUJIAN GODOT PAKET: " + ("LOLOS" if not fails else f"GAGAL ({len(fails)})"))
     sys.exit(1 if fails else 0)
 
