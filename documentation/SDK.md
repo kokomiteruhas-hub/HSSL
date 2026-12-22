@@ -26,7 +26,7 @@ status). Paket berisi `lib/`, `include/hsl.h`, adapter terpilih, skema JSON, dok
 | Windows DLL | Built dan Tested di CI sebelum Tahap 3 (commit c93351d). Tahap 3, 3b, 4 belum dijalankan di Windows |
 | Unity adapter | Written. Belum dikompilasi/diuji di Unity |
 | Godot .NET adapter | Implemented; diuji di CI Godot 4.4.1 headless (lihat GODOT.md) |
-| Godot GDExtension (GDScript murni, `HslSim` dan `HslEngine`, Rust, tanpa kompilasi pengguna) | Implemented; Tested dengan Godot palsu di Linux; uji Godot sungguhan menunggu CI `gdext.yml` (lihat GODOT.md). Versi C lama Tested di Godot 4.4.1 |
+| Godot GDExtension (GDScript murni, `HslSim` dan `HslEngine`, Rust, tanpa kompilasi pengguna) | Implemented & Tested di CI Linux dan Windows, Godot 4.4.1 dan 4.8 (lihat GODOT.md) |
 | Unreal adapter | Written. Belum dikompilasi/diuji di Unreal |
 | Android .so | Built di CI (aarch64, x86_64); belum dijalankan di perangkat. macOS: di luar cakupan |
 | Narrative & Dialogue Runtime | Implemented & Tested di Linux (lihat DIALOGUE.md) |

@@ -20,7 +20,7 @@ Temuan jujur: populasi menyusut 101→86 (kelahiran 7, kematian 21 selama 15 tah
 ## 4. Evaluasi lintas-engine dan SDK
 - Empat engine dipanggil terpisah lewat C ABI (ctypes dan C di Linux; MSVC C di Windows CI): Tested.
 - Paket SDK modular (`tools/package_sdk.py`, op `sdk_export`): Tested di Linux; hash tiap berkas diverifikasi. Paket belum diuji di Windows CI.
-- Godot .NET: Tested di CI Linux+Windows. GDExtension native (Rust): Implemented, Tested dengan Godot palsu di Linux; uji Godot sungguhan menunggu CI (GODOT.md). Adapter Unity, Unreal: Implemented (ditulis); hanya cek simbol terhadap header. **Tidak dikompilasi, tidak diuji di mesin mana pun** (tidak ada dotnet/Unity/Godot/Unreal di lingkungan ini).
+- Godot .NET: Tested di CI Linux+Windows. GDExtension native (Rust): Tested di CI Linux+Windows, Godot 4.4.1 dan 4.8 (GODOT.md). Adapter Unity, Unreal: Implemented (ditulis); hanya cek simbol terhadap header. **Tidak dikompilasi, tidak diuji di mesin mana pun** (tidak ada dotnet/Unity/Godot/Unreal di lingkungan ini).
 - Paket Android (APK/.so) dan macOS: **Not implemented** (tanpa NDK/macOS di lingkungan ini). Tidak ada klaim.
 
 ## 5. Audit kode dan dokumen
@@ -41,7 +41,7 @@ Temuan jujur: populasi menyusut 101→86 (kelahiran 7, kematian 21 selama 15 tah
 | Performa (Tahap 8) | Implemented, Tested; 1000 NPC ±0,84 dtk/hari-sim |
 | Windows installer | Built dan smoke-tested di CI (belum di PC pengguna) |
 | Adapter Godot .NET | Tested (CI Linux dan Windows, Godot 4.4.1) |
-| GDExtension Godot (HslSim, HslEngine; Rust) | Implemented; Tested dengan Godot palsu (Linux); Godot sungguhan menunggu CI |
+| GDExtension Godot (HslSim, HslEngine; Rust) | Tested (CI Linux dan Windows, Godot 4.4.1 dan 4.8) |
 | Adapter Unity/Unreal | Implemented, belum diuji (ditunda) |
 | Android `libhsl_api.so` | Built (belum dijalankan di perangkat); APK Not implemented |
 | macOS | di luar cakupan |

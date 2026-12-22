@@ -23,7 +23,7 @@ Status: Implemented. Pengujian dilakukan di CI (`.github/workflows/godot.yml`, G
 
 ## GDExtension native (GDScript murni, tanpa .NET, tanpa kompilasi oleh pengguna)
 
-Status: **Implemented** (ditulis ulang dalam Rust). **Tested** hanya dengan anfitrion Godot palsu di Linux (`cargo test`); **belum dijalankan di Godot sungguhan** sampai CI `gdext.yml` berhasil (lihat "Bukti" di bawah, diperbarui setelah CI berjalan). Versi C lama (`hsl_gdext.c`) pernah Tested di Godot 4.4.1 (run 50614895090); versi Rust adalah implementasi baru yang BELUM mewarisi bukti itu.
+Status: **Implemented & Tested** (ditulis ulang dalam Rust) di CI Linux dan Windows, Godot standar 4.4.1 dan 4.8 (rilis stabil terbaru saat CI berjalan), headless: run 50939411078 (`gdext.yml`, 4 job hijau). Belum diuji: editor non-headless, build ekspor game, Android, macOS (di luar cakupan).
 
 Dua ekstensi, keduanya tanpa dependensi eksternal dan tanpa kompilasi oleh pengguna:
 
@@ -60,15 +60,16 @@ Paket hanya bisa MENYALIN pustaka yang sudah dibangun, tidak membangunnya. Menau
 15 kombinasi DLL. Jembatan `hsl_gdext_engines` tidak menautkan engine apa pun; ia memuat `hsl_<engine>` dari folder yang sama saat dipakai.
 Engine yang tidak dipilih tidak ada di paket (ukuran dan lisensi tetap minimal), dan satu jembatan prabangun cukup untuk semua pilihan.
 
-### Kompatibilitas versi Godot (asumsi, belum terbukti)
+### Kompatibilitas versi Godot
 - Deklarasi struct disalin dari header 4.4.1 dan dipakai lewat `classdb_register_extension_class4`/`..._method`, API yang dipertahankan Godot untuk
   kompatibilitas ke belakang. `compatibility_minimum = "4.4"`; `compatibility_maximum` sengaja tidak diisi.
-- Pengguna melaporkan memakai Godot 4.8: itu BELUM diuji oleh kami. CI mencoba Godot stabil terbaru (job `latest`, informatif); lihat "Bukti".
+- Godot 4.4.1 dan 4.8 diuji di CI (Linux dan Windows). Versi di antaranya dan yang lebih baru dari 4.8 tidak diuji; struktur dipertahankan Godot lewat `classdb_register_extension_class4`, tetapi itu asumsi.
 - Header Godot versi baru tidak tersedia di lingkungan pengembangan (tanpa Godot dan jaringan), jadi tidak diperiksa terhadap `--dump-gdextension-interface` versi baru.
 
 ### Bukti
 - Linux, lokal: `cargo test --release --offline -p hsl-api --test gdext_mock` (HslSim) dan `-p hsl-gdext-engines` (HslEngine, memuat pustaka engine nyata) lolos; `nm -D` menunjukkan `hsl_gdext_init` dan `hsl_gdext_engines_init` diekspor.
-- Godot sungguhan: lihat hasil CI `gdext.yml` (diperbarui di sini setelah dijalankan).
+- Godot sungguhan, run 50939411078 (`tools/godot_ci.py`), tiap job menjalankan HASIL EKSPOR apa adanya sebagai proyek Godot headless: proyek `tests/godot_native` (HslSim, 13 pemeriksaan), paket `tools/package_sdk.py`, `sdk_export` dan `engine_export` (moral+events) dari server lokal, serta `tools/export_engine.py love`. Semua lolos di Linux dan Windows pada Godot 4.4.1 dan 4.8. Engine yang tidak dipilih memberi galat "tidak disertakan dalam paket ini" dan tidak ada di `bin/`; `hsl_gdext_init` terlihat diekspor (`nm -D`, `dumpbin`).
+- Temuan: `JSON.parse_string` Godot menghasilkan semua angka sebagai float, sedangkan engine meminta integer untuk id/tick; status yang dikirim ulang harus dikonversi (`fix_ints` di `engine_template/main.gd`). Ini ditemukan oleh CI pada percobaan pertama dan sudah diperbaiki.
 
 Batasan: belum diuji di build ekspor game, Android, macOS (di luar cakupan), maupun editor non-headless.
 

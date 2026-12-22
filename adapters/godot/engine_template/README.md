@@ -22,3 +22,7 @@ dan dikirim ulang pada panggilan berikutnya (lihat alur `love.new_bond` lalu `lo
 Tidak ada dunia, waktu, atau populasi di sini; untuk itu gunakan paket SDK penuh.
 
 Uji tanpa tampilan: `godot --headless --path . -- --selftest`.
+
+## Hati-hati: angka di Godot
+`JSON.parse_string` membuat semua angka menjadi float (1 menjadi 1.0), sedangkan id dan tick harus bilangan bulat. Sebelum mengirim ulang
+status yang diterima dari engine, ubah kembali field bilangan bulat (lihat fungsi `fix_ints` di `main.gd`).

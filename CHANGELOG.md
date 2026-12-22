@@ -21,7 +21,7 @@ dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dib
 - `sdk_export` dan `engine_export` menulis `godot_project/` siap pakai (+ `bin/` berisi pustaka yang ditemukan); peringatan bila pustaka tidak ada. `HSL_LIB_DIR` menambah folder pencarian pustaka. Installer Windows menyertakan `hsl_gdext_engines.dll`.
 **Alat dan dokumentasi**
 - `tools/package_sdk.py` dan `tools/export_engine.py` menyertakan `godot_project/`; template di `adapters/godot/project_template` dan `engine_template`. `.github/workflows/gdext.yml` tidak lagi mengompilasi C dan menjalankan hasil ekspor di Godot headless (`tools/godot_ci.py`); `examples/godot_demo` pindah menjadi template.
-- Status: Tested dengan Godot palsu (Linux); uji Godot sungguhan menunggu CI.
+- Status: Tested di CI Linux dan Windows, Godot 4.4.1 dan 4.8 (run 50939411078), termasuk menjalankan hasil `package_sdk.py`, `sdk_export`, `engine_export`, dan `export_engine.py` apa adanya. Temuan CI: angka JSON Godot berupa float, id harus di-int-kan (demo diperbaiki).
 
 ### Fitur: Proyek contoh Godot
 **Alat dan dokumentasi**

@@ -24,3 +24,4 @@ Dua `HslSim` adalah dua dunia yang terpisah.
 - Pustaka dimuat melalui `hsl.gdextension` (`entry_symbol = "hsl_gdext_init"`, minimum Godot 4.4). Berkas `.godot/extension_list.cfg`
   sudah disertakan agar proyek juga bisa dijalankan tanpa mengimpor dulu.
 - macOS dan Android belum didukung oleh paket ini.
+- `JSON.parse_string` membuat semua angka menjadi float (1 menjadi 1.0). Id dan jam yang dikirim kembali ke `call_json` harus diubah ke `int(...)` lebih dulu.

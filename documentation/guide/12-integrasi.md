@@ -6,7 +6,7 @@
 | **C ABI** (`hsl.h`, C++ `hsl.hpp`) | Implemented & Tested | Linux: `tests/cabi/run.sh` (23 pemeriksaan), g++ `-Wall -Wextra`; Windows: `tools\windows_cabi.cmd` (MSVC) di CI |
 | **Python (ctypes)** | Implemented & Tested | `examples/python/engines.py` (Linux dan Windows CI) |
 | **Godot 4.4.1 .NET (C#)** | Implemented & Tested | CI Linux dan Windows, headless: [GODOT](#GODOT) |
-| **Godot 4 standar, GDScript murni (GDExtension Rust: `HslSim`, `HslEngine`)** | Implemented; Tested dengan Godot palsu di Linux; uji Godot sungguhan menunggu CI | tanpa kompilasi oleh pengguna: [GODOT](#GODOT) |
+| **Godot 4 standar, GDScript murni (GDExtension Rust: `HslSim`, `HslEngine`)** | Implemented & Tested (CI Linux+Windows, Godot 4.4.1 dan 4.8) | tanpa kompilasi oleh pengguna: [GODOT](#GODOT) |
 | **Unity** (`adapters/unity`) | Implemented but Untested | kode ditulis dan dilintas-periksa simbolnya; belum dikompilasi di Unity (ditunda) |
 | **Unreal** (`adapters/unreal`) | Implemented but Untested | idem; belum dikompilasi di Unreal (ditunda) |
 | **Android** (`libhsl_api.so`) | Built, belum dijalankan | CI membangun aarch64 dan x86_64; adapter/APK: Planned |
@@ -51,7 +51,7 @@ Bangun: `gcc -Iadapters/generic contoh.c -Ltarget/release -lhsl_api -o contoh` l
 var s = HslSim.new()
 var r = JSON.parse_string(s.call_json('{"op":"status"}'))
 ```
-Status: Implemented; Tested dengan Godot palsu di Linux. Uji di Godot sungguhan dijalankan oleh CI `gdext.yml`; hasilnya ada di [GODOT](#GODOT). Godot 4.8, ekspor game, dan Android belum diuji.
+Status: Implemented & Tested di CI Linux dan Windows, Godot 4.4.1 dan 4.8 ([GODOT](#GODOT)). Belum diuji: build ekspor game, editor non-headless, Android.
 
 ## Unity dan Unreal
 Ikuti langkah di [SDK](#SDK) (bagian "Uji adapter di mesin Anda"). Statusnya baru naik setelah ada hasil kompilasi/uji nyata.

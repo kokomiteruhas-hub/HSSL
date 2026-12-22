@@ -61,7 +61,7 @@ var hasil = JSON.parse_string(sim.call_json('{"op":"status"}'))
 
 Tiga fungsi `HslSim`: `call_json(teks)`, `abi_version()` (mengembalikan "1.0"), dan `set_save_root(folder)` (panggil sebelum perintah pertama jika ingin mengatur folder simpanan). Dua `HslSim` adalah dua dunia yang terpisah.
 
-**Status jujur:** ditulis dalam Rust dan diuji memakai Godot tiruan di Linux. Pengujian di Godot sungguhan dijalankan otomatis oleh GitHub Actions (`gdext.yml`); hasilnya dicatat di dokumen [GODOT](#GODOT). Godot 4.8 belum pernah diuji.
+**Status jujur:** diuji otomatis di GitHub Actions pada Linux dan Windows dengan Godot 4.4.1 dan 4.8, menjalankan hasil ekspor apa adanya (lihat [GODOT](#GODOT)). Belum diuji: hasil ekspor game (export template), editor yang dibuka manual, Android, dan macOS.
 
 ### Cara lain: lewat baris perintah
 Butuh Python 3 dan hasil `cargo build --release`:
@@ -138,7 +138,9 @@ Contoh alur cinta (data hubungan dibawa oleh game): buat hubungan dengan `love.n
 
 **Cara kerjanya:** `bin/` berisi jembatan `hsl_gdext_engines` ditambah pustaka engine yang dipilih. Jembatan membuka pustaka engine hanya saat dipakai. Itu sebabnya engine yang tidak dipilih benar-benar tidak ikut paket.
 
-**Status jujur:** sama seperti Paket SDK: diuji dengan Godot tiruan di Linux; uji Godot sungguhan menunggu hasil CI.
+**Status jujur:** sama seperti Paket SDK (diuji di CI Linux dan Windows, Godot 4.4.1 dan 4.8).
+
+**Hati-hati angka di Godot:** `JSON.parse_string` mengubah semua angka menjadi desimal (1 menjadi 1.0), padahal id dan tick harus bilangan bulat. Sebelum mengirim ulang data yang diterima dari engine, ubah id dan tick kembali menjadi bilangan bulat. Contoh fungsinya (`fix_ints`) ada di `godot_project/main.gd`.
 
 ### Cara lain: baris perintah
 ```
