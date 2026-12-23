@@ -25,11 +25,11 @@ Dua istilah yang muncul:
 
 ### Langkah demi langkah (di HSS Lab)
 1. Buka HSS Lab, lalu pilih menu **Project**.
-2. Cari kartu **Ekspor paket SDK**.
-3. Isi **Nama**, misalnya `sdk-gameku`. Boleh huruf, angka, `-`, dan `_`.
-4. Klik tombol ekspor.
+2. Cari kartu **Ekspor paket SDK (runtime saja, tanpa GUI)**.
+3. Isi kotak nama (bawaan `sdk-uji`), misalnya `sdk-gameku`. Boleh huruf, angka, `-`, dan `_`.
+4. Klik tombol **Ekspor**.
 5. Baca hasilnya. Jika ada **peringatan**, baca dulu. Peringatan umum: pustaka tidak ditemukan.
-6. Buka folder `exports/sdk-gameku`.
+6. Buka folder `exports/sdk-gameku`. Baris hasil berbunyi `Ditulis ke <folder>: N berkas, M pustaka.`
 
 Hal yang sama bisa dilakukan lewat perintah (dijalankan otomatis oleh pengujian panduan ini):
 ```hss-request
@@ -94,11 +94,11 @@ Artinya **game Anda yang menyimpan datanya** dan menyerahkannya lagi pada panggi
 Engine mentah **tidak** punya dunia, jam, daftar penduduk, kelahiran, atau keluarga. Jika butuh itu, pakai Paket SDK.
 
 ### Langkah demi langkah (di HSS Lab)
-1. Buka menu **Project**, kartu **Ekspor engine mentah**.
-2. Isi **Nama**.
-3. Centang engine yang Anda butuhkan. **Hanya yang dicentang yang ikut.**
-4. Centang **Pustaka** (siap pakai) dan/atau **Sumber** (kode, jika ingin membangun sendiri).
-5. Klik tombol ekspor dan baca peringatan jika ada.
+1. Buka menu **Project**, kartu **Ekspor engine mentah (NPC, Love, Moral, Random Event)**.
+2. Isi kotak nama (bawaan `engine-uji`).
+3. Centang **npc**, **love**, **moral**, **events** sesuai kebutuhan. **Hanya yang dicentang yang ikut.** Bawaannya semua tercentang.
+4. Centang **pustaka** (siap pakai) dan/atau **sumber** (kode, jika ingin membangun sendiri).
+5. Klik **Ekspor engine** dan baca peringatan jika ada.
 
 Lewat perintah (diuji otomatis):
 ```hss-request

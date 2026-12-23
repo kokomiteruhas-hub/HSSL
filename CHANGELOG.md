@@ -8,6 +8,11 @@ Bagian dibedakan: **Engine** (empat engine: NPC, Love, Moral, Random Event), **S
 (`core/simulation`, ekonomi, karier, dst.), **Aplikasi** (GUI, desktop Tauri, API, CLI, server, adapter),
 dan **Alat dan dokumentasi**. Perubahan perilaku berlaku pada seed yang sama dibanding 0.1.0.
 
+### Perbaikan: User Guide HSS Lab disusun ulang dari UI aktual
+- **Dokumentasi:** panduan pengguna kini mengikuti nama menu, tombol, dan pengaturan yang benar-benar ada di HSS Lab. Halaman baru: Mengenal tampilan (14), Dunia dan waktu (22), Mengamati (23), Pemain dan editor (24), Uji dan narasi (25), Mengatasi masalah (27). Tutorial (13) kini murni lewat UI; perintah developer dipindah ke "Contoh perintah" (26). Instalasi, narasi, simulasi, simpan/muat, dan ekspor SDK/engine dirapikan.
+- **Koreksi isi:** satu tahun bawaan 360 hari (sebelumnya tertulis 30); kecepatan di UI 1/4/12/48/120 jam per detik (sebelumnya tertulis 1-240).
+- **Uji:** `tools/guide_flow_test.js` mengikuti tutorial di UI nyata (Playwright); uji Help diperbarui. Perilaku simulasi dan fitur aplikasi tidak diubah.
+
 ### Fitur: Serah-terima engine mentah untuk RPG Creator
 - **Aplikasi/alat:** `tools/package_handoff.py` menyusun zip serah-terima dari hasil ekspor engine mentah: keempat engine (npc, love, moral, events), jembatan `hsl_gdext_engines`, `godot_project/`, dokumen, dan panduan. Menolak membuat zip bila ada engine hilang, peringatan di MANIFEST, atau SHA-256 tidak cocok (`--allow-partial` untuk sebagian). Diuji lokal di Linux; belum diuji di dalam RPG Creator.
 - **Panduan:** halaman baru "Memakai engine mentah di RPG Creator" (pola `HssBrain.gd`, daftar status yang harus disimpan).

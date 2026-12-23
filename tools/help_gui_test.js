@@ -51,8 +51,8 @@ const assert = require('assert');
   await page.getByRole('button', { name: '← Kembali' }).click();
   await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Mulai'));
   // tabel dan blok kode dirender
-  await page.locator('.help-toc button', { hasText: 'Tutorial' }).click();
-  await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Tutorial'));
+  await page.locator('.help-toc button', { hasText: 'Contoh perintah' }).click();
+  await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('Contoh perintah'));
   assert((await page.locator('.codebox').count()) >= 5, 'blok kode tutorial tidak tampil');
   await page.locator('.help-toc button', { hasText: 'API Reference' }).click();
   await page.waitForFunction(() => document.querySelector('.help-main h2')?.textContent.startsWith('API Reference'));

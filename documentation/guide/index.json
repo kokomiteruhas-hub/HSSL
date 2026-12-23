@@ -6,8 +6,17 @@
       "pages": [
         "01-pengantar",
         "03-instalasi",
-        "13-tutorial",
-        "14-hss-lab"
+        "14-hss-lab",
+        "13-tutorial"
+      ]
+    },
+    {
+      "title": "Panduan menu HSS Lab",
+      "pages": [
+        "22-menu-dunia-waktu",
+        "23-menu-mengamati",
+        "24-menu-pemain",
+        "25-menu-uji"
       ]
     },
     {
@@ -29,21 +38,24 @@
       "pages": [
         "12-integrasi",
         "18-ekspor-sdk-engine",
-        "15-build-deploy"
+        "21-integrasi-rpg-creator"
       ]
     },
     {
       "title": "Bantuan",
       "pages": [
+        "27-mengatasi-masalah",
         "17-glosarium"
       ]
     },
     {
       "title": "Teknis lanjutan (untuk developer)",
       "pages": [
+        "15-build-deploy",
         "16-api-reference",
         "19-konfigurasi-lanjutan",
-        "20-detail-engine"
+        "20-detail-engine",
+        "26-contoh-perintah"
       ]
     }
   ],

@@ -1,35 +1,13 @@
 # Pemasangan dan menjalankan HSS Lab
 
-Ada tiga cara. Pilih yang paling mudah untuk Anda.
-
-## Cara 1: pasang aplikasi Windows (paling mudah)
+## Memasang aplikasi Windows
 1. Unduh installer dari hasil build di GitHub (halaman *Actions*, artifact `hsl-windows`).
 2. Jalankan installer, lalu buka **Human Society Simulator Lab** dari menu Start.
 3. Buka menu **World Configuration**, lalu klik **Buat dunia**.
 
 Installer ini hanya untuk Windows 64-bit. macOS tidak didukung.
 
-## Cara 2: jalankan dari sumber di Windows
-Butuh Rust dan C++ Build Tools (diperlukan untuk membangun di Windows).
-1. Buka folder proyek.
-2. Klik dua kali `run-windows.bat`. Skrip ini membangun lalu membuka HSS Lab di browser Anda.
-
-## Cara 3: server lokal (Linux atau Windows)
-```
-cargo build --release --offline
-target/release/hsl-server --port 8787 --saves saves
-```
-Lalu buka `http://127.0.0.1:8787` di browser. Server hanya bisa dibuka dari komputer Anda sendiri.
-
-Tanpa tampilan (hanya angka): `target/release/hsl-cli --npcs 100 --days 30`.
-
-## Yang dibutuhkan untuk membangun sendiri
-| Kebutuhan | Keterangan |
-|---|---|
-| Rust (versi 1.97.0 dipakai di CI) | Bahasa pemrograman untuk membangun inti HSS |
-| C++ Build Tools | Hanya di Windows |
-| Python 3 | Opsional: untuk contoh dan pembuat paket SDK |
-| Tauri CLI v2 | Hanya untuk membangun aplikasi desktop |
+Memasang dari sumber (untuk developer) dijelaskan di [Build dan deploy](#15-build-deploy).
 
 ## Mengatur dunia
 Di **World Configuration** Anda bisa mengatur dunia sebelum membuatnya. Pengaturan yang paling sering dipakai:
@@ -37,12 +15,12 @@ Di **World Configuration** Anda bisa mengatur dunia sebelum membuatnya. Pengatur
 | Pengaturan | Arti | Bawaan |
 |---|---|---|
 | Seed | Angka awal. Seed sama berarti dunia sama | 1 |
-| Jumlah penduduk | Banyaknya NPC (2 sampai 2000) | 100 |
-| Siklus hidup | Menyalakan penuaan, kematian, kelahiran, dan warisan | mati |
-| Politik | Menyalakan pemilu, kebijakan, dan perubahan norma | mati |
-| Demografi | Pola kelahiran dan kematian (hanya jika siklus hidup menyala) | standar |
+| Populasi | Banyaknya NPC (2 sampai 2000) | 100 |
+| Siklus hidup (lahir/mati) | Menyalakan penuaan, kematian, kelahiran, dan warisan | mati |
+| Politik desa (pemilu) | Menyalakan pemilu, kebijakan, dan perubahan norma | mati |
+| Preset (Demografi) | Pola kelahiran dan kematian (hanya jika siklus hidup menyala) | standar |
 
-Daftar lengkap semua pengaturan ada di [Konfigurasi lanjutan](#19-konfigurasi-lanjutan).
+Penjelasan lengkap tiap pengaturan ada di [Dunia dan waktu](#22-menu-dunia-waktu).
 
 Contoh di bawah dijalankan otomatis oleh pengujian panduan ini:
 ```hss-request
