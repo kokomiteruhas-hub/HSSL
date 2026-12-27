@@ -1,0 +1,27 @@
+# Ekspor engine mentah LENGKAP untuk Windows: 4 engine (.dll), jembatan Godot, source/ (gdext_engines, shared, ...), include/hsl.h, docs.
+name: engine-windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  engine-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - name: Bangun pustaka
+        run: cargo build --release --offline
+      - name: Ekspor engine mentah
+        shell: bash
+        run: |
+          python tools/export_engine.py all engine-lengkap-windows
+          python -c "import json;m=json.load(open('engine-lengkap-windows/MANIFEST.json'));print(m.get('warnings'));assert not m.get('warnings')"
+          python tools/package_handoff.py engine-lengkap-windows --with-source -o hss-engine-handoff-windows.zip
+          ls engine-lengkap-windows/lib engine-lengkap-windows/include engine-lengkap-windows/source
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hss-engine-export-lengkap-windows
+          path: |
+            engine-lengkap-windows
+            hss-engine-handoff-windows.zip
