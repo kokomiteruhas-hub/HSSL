@@ -1,6 +1,9 @@
 # Ekspor engine mentah LENGKAP untuk Windows: 4 engine (.dll), jembatan Godot, source/ (gdext_engines, shared, ...), include/hsl.h, docs.
 name: engine-windows
-on: workflow_dispatch
+on:
+  push:
+    paths: [".github/workflows/engine-windows.yml"]
+  workflow_dispatch
 permissions:
   contents: read
 jobs:
