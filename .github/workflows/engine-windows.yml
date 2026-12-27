@@ -3,7 +3,7 @@ name: engine-windows
 on:
   push:
     paths: [".github/workflows/engine-windows.yml"]
-  workflow_dispatch
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
